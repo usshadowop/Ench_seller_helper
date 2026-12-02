@@ -52,6 +52,15 @@ no-spam rule): over 255 characters it is refused, shown in red, never split. A s
 three or so fit; if the owner wants more per post, the honest options are a shorter message or fewer links, not
 several lines from one click.
 
+## Shipped: 0.7.0
+
+The owner asked to "make each window minimizeable like item sniper". Item Sniper's windows (its `Windows.lua`,
+1.79.0) fold to their title bar with a - / + button beside the close button and stay open while folded; done the same
+way here for the main window and the whisper panel, with Item Sniper's look (button and 28 px title bar). Simpler
+inside than Item Sniper's: there, a generic sweep hides every part of any window; here each window keeps its body in
+one frame. The two popups (an enchant's message box, "Whisper again?") do not fold, as Item Sniper leaves out its
+popups that want an answer.
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
@@ -66,14 +75,16 @@ Ask the owner to check, in this order:
    enchant's tooltip.
 2. The ticked list (0.6.0): tick two enchants, Say on the bar: one line with both links, each working. The window
    is 24 pixels taller; check the bar and the tick boxes do not overlap anything.
-3. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
-4. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
-5. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
+3. Minimizing (0.7.0): the - beside each window's close button folds it to its title bar and back; the title bar
+   stays put; the whisper panel goes and comes back with the main window; after `/reload` each opens as it was left.
+4. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
+5. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
+6. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
    otherwise target someone, or wait for someone to /say. Click a name: they get the whisper and a check; click
    again: the box asks first.
-6. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
+7. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
    window popping open (the scan sets `SetWhoToUi(true)` for its answer, then back to false).
-7. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
+8. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
 
 ## Open threads / ideas for later
 

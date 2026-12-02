@@ -489,6 +489,59 @@ ESH.char.ticked[#ESH.char.ticked + 1] = 99999
 check(#ESH.Enchants.tickedIDs() == 1, "a ticked enchant no longer on the list is left out")
 wh.recipeID = 7867
 
+print("== folding windows (0.7.0)")
+local frame = win.frame
+local fold, wfold = EnchSellerHelperFrameCollapseButton, EnchSellerHelperWhisperFrameCollapseButton
+wh.open(7867)
+W.run(1)
+check(fold ~= nil and wfold ~= nil, "the main window and the whisper panel each have a - / + button")
+check(fold._normal:find("UI-MinusButton-Up", 1, true) and wfold._normal:find("UI-MinusButton-Up", 1, true), "it shows - while the window is open in full")
+check(EnchSellerHelperOwnMessageFrameCollapseButton == nil and EnchSellerHelperAskFrameCollapseButton == nil, "popups that want an answer do not fold (as in Item Sniper)")
+local aRow = personRow("Aelinn")
+check(aRow ~= nil, "(the panel lists Aelinn)")
+-- the window is placed by its centre: folded, its title bar stays where it is
+frame.GetLeft, frame.GetTop = function() return 300 end, function() return 700 end
+W.click(fold)
+check(frame.isCollapsed and frame:GetHeight() == 28 and not win.body:IsShown(), "a click folds the main window to its title bar")
+check(win.isShown() and fold:IsVisible() and fold._normal:find("UI-PlusButton-Up", 1, true), "it stays open, with its title bar, and the button shows +")
+local p, rel, rp, x, y = frame:GetPoint(1)
+check(p == "TOPLEFT" and rel == UIParent and rp == "BOTTOMLEFT" and x == 300 and y == 700, "placed by its top left corner now, where that was")
+check(ESH.db.pos[1] == "TOPLEFT" and ESH.db.pos[3] == 300 and ESH.db.pos[4] == 700, "and that place is kept")
+check(ESH.db.collapsed.EnchSellerHelperFrame == true, "the fold is kept for next time")
+check(not W.click(rowFor(7867).send.SAY) and not W.click(EnchSellerHelperListSay) and not W.click(EnchSellerHelperOpenButton), "the enchants and their buttons are put away")
+check(wh.isOpen() and not wh.panel:IsVisible() and not W.click(aRow), "the whisper panel, part of the window, is out of sight too (still open)")
+W.units.nameplate5 = { name = "Pell", player = true, faction = "Alliance", class = "MAGE", level = 30 }
+W.run(1.5)
+check(N.people.pell ~= nil, "folded, the addon keeps working: who comes by is still listed")
+W.click(fold)
+check(not frame.isCollapsed and frame:GetHeight() == win.HEIGHT and win.body:IsShown() and ESH.db.collapsed.EnchSellerHelperFrame == nil, "a second click unfolds it")
+check(fold._normal:find("UI-MinusButton-Up", 1, true), "and the button shows - again")
+W.run(1)
+check(wh.panel:IsVisible() and personRow("Pell") ~= nil, "the whisper panel is back, with whoever came by meanwhile")
+
+W.click(wfold)
+check(wh.panel.isCollapsed and wh.panel:GetHeight() == 28 and not wh.body:IsShown() and wh.isOpen(), "the whisper panel folds on its own, and stays open")
+check(not frame.isCollapsed and win.body:IsShown(), "the main window stays as it is")
+check(not W.click(personRow("Aelinn")), "its names are put away")
+local pp, prel = wh.panel:GetPoint(1)
+check(pp == "TOPLEFT" and prel == frame, "it stays beside the main window")
+check(ESH.db.collapsed.EnchSellerHelperWhisperFrame == true, "its fold is kept too")
+W.click(wfold)
+check(not wh.panel.isCollapsed and wh.body:IsShown() and wh.panel:GetHeight() == win.HEIGHT and ESH.db.collapsed.EnchSellerHelperWhisperFrame == nil, "and it unfolds")
+
+-- the next session (or the next time it opens): each window opens the way it was left
+W.slash("")
+ESH.db.collapsed = { EnchSellerHelperFrame = true, EnchSellerHelperWhisperFrame = true }
+W.slash("")
+check(win.isShown() and frame.isCollapsed and not win.body:IsShown(), "the main window opens folded, as it was left")
+W.click(fold)
+wh.open(7867)
+check(wh.panel.isCollapsed and not wh.body:IsShown(), "the whisper panel opens folded, as it was left")
+W.click(wfold)
+check(not frame.isCollapsed and not wh.panel.isCollapsed and next(ESH.db.collapsed) == nil, "both unfolded again")
+frame.GetLeft, frame.GetTop = nil, nil
+check(#W.violations == 0, "no restricted call along the way")
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

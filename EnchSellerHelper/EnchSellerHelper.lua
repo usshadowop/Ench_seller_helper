@@ -4,7 +4,7 @@
 	one global table, EnchSellerHelper.
 
 	* Saved settings (account): EnchSellerHelperDB = { message, messages, tradeChannel, forgetAfter, nearbyMinutes,
-	  showAll, pos, minimap (Minimap.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
+	  showAll, pos, collapsed (Window.lua), minimap (Minimap.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
 	  (Enchants.lua), whispered (Whisper.lua), skill, maxSkill, readAt }. A newer build fills in what an older one did
 	  not save.
 	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
@@ -38,6 +38,7 @@ local DEFAULTS = {
 	forgetAfter = 60,    -- minutes a whisper check lasts (0 = until cleared)
 	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
 	showAll = false,     -- list every Enchanting recipe, not only the enchants
+	collapsed = {},      -- [window name] = true: folded to its title bar (Window.lua)
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
 

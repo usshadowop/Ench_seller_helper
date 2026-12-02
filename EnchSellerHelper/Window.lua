@@ -13,6 +13,8 @@
 	  that enchant (Whisper.lua). Msg: a message for this enchant alone; a gold * on the button means it has one.
 	* Find: only enchants whose name has that text. All recipes: rods, wands and oils too.
 	* Escape closes the window; it can be dragged, and remembers where it was (db.pos).
+	* (0.7.0) The - / + button beside the close button folds the window to its title bar and back (ESH.collapsible,
+	  below; the whisper panel has one too).
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -56,6 +58,66 @@ end
 ESH.backdrop = Backdrop
 
 -- puts a link into the chat box being typed in (or opens one), as a shift-click on an item does
+-------------------------------------------------------------------------------
+-- (0.7.0) Folding a window to its title bar: the - / + button beside its close button, as Item Sniper's windows
+-- have (its Windows.lua, 1.79.0; in game there). A folded window stays open and keeps working (the whisper list
+-- keeps filling): only its body is hidden, and it is as tall as its title bar. db.collapsed[window name] = true keeps
+-- it so between sessions. Each window keeps everything but its title and the buttons beside it in one body frame, so
+-- folding is: hide the body, set the height. Popups that want an answer (an enchant's message box, "Whisper again?")
+-- do not fold, as in Item Sniper.
+-------------------------------------------------------------------------------
+
+ESH.COLLAPSED_H = 28 -- Item Sniper's title bar height
+
+local function CollapseLook(frame)
+	local which = frame.isCollapsed and "Plus" or "Minus"
+	frame.collapseButton:SetNormalTexture("Interface\\Buttons\\UI-" .. which .. "Button-Up")
+	frame.collapseButton:SetPushedTexture("Interface\\Buttons\\UI-" .. which .. "Button-Down")
+end
+
+-- Folds (on) or unfolds a window given a button by ESH.collapsible, and keeps that for the next session.
+function ESH.setCollapsed(frame, on)
+	if type(frame) ~= "table" or not frame.collapseButton then return end
+	on = on and true or false
+	if ESH.db then ESH.db.collapsed[frame:GetName()] = on or nil end
+	if (frame.isCollapsed or false) == on then return end
+	-- the title bar stays where it is: a window placed by any point but its top is placed by its top left corner
+	local p, rel = frame:GetPoint(1)
+	if type(p) == "string" and not p:find("^TOP") and (rel == nil or rel == UIParent) then
+		local left, top = frame:GetLeft(), frame:GetTop()
+		if left and top then
+			frame:ClearAllPoints()
+			frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+			if frame.savePlace then frame.savePlace(frame) end
+		end
+	end
+	frame.isCollapsed = on
+	frame.collapseBody:SetShown(not on)
+	frame:SetHeight(on and ESH.COLLAPSED_H or frame.fullHeight)
+	CollapseLook(frame)
+end
+
+-- Puts a window back the way it was left (db.collapsed): each time it is shown.
+function ESH.syncCollapsed(frame)
+	if type(frame) == "table" and frame.collapseButton and ESH.db then ESH.setCollapsed(frame, ESH.db.collapsed[frame:GetName()]) end
+end
+
+-- Gives a (named) window its - / + button. body: the frame that holds everything but the title bar; height: the
+-- window's unfolded height.
+function ESH.collapsible(frame, body, height)
+	local b = CreateFrame("Button", frame:GetName() .. "CollapseButton", frame)
+	b:SetSize(16, 16)
+	b:SetPoint("TOPRIGHT", -26, -7)
+	b:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
+	b:SetScript("OnClick", function() ESH.setCollapsed(frame, not frame.isCollapsed) end)
+	Tip(b, function()
+		return frame.isCollapsed and "Expand this window." or "Collapse this window to its title bar. It stays open and keeps working; click again to expand it."
+	end)
+	frame.collapseButton, frame.collapseBody, frame.fullHeight = b, body, height
+	CollapseLook(frame)
+	return b
+end
+
 local function InsertLink(link)
 	if ChatFrameUtil and ChatFrameUtil.InsertLink and ChatFrameUtil.InsertLink(link) then return true end
 	if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return true end
@@ -82,13 +144,23 @@ win:SetClampedToScreen(true)
 win:Hide()
 Backdrop(win)
 win:SetScript("OnDragStart", function(self) self:StartMoving() end)
-win:SetScript("OnDragStop", function(self)
-	self:StopMovingOrSizing()
+local function SavePlace(self)
 	local point, _, relPoint, x, y = self:GetPoint(1)
 	if ESH.db then ESH.db.pos = { point, relPoint, x, y } end
+end
+win.savePlace = SavePlace
+win:SetScript("OnDragStop", function(self)
+	self:StopMovingOrSizing()
+	SavePlace(self)
 end)
 if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperFrame") end
 Win.frame = win
+Win.HEIGHT = HEIGHT
+-- everything but the title bar (the title, close, - / +): hidden while the window is folded
+local body = CreateFrame("Frame", "EnchSellerHelperFrameBody", win)
+body:SetPoint("TOPLEFT")
+body:SetSize(WIDTH, HEIGHT)
+Win.body = body
 local ui = { rows = {}, offset = 0, list = {}, find = "" }
 Win.ui = ui
 
@@ -99,11 +171,12 @@ do -- the title, the default message and its preview
 	local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", function() win:Hide() end)
+	ESH.collapsible(win, body, HEIGHT)
 
-	local label = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	label:SetPoint("TOPLEFT", 12, -38)
 	label:SetText("Message:")
-	local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit", win, "InputBoxTemplate")
+	local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit", body, "InputBoxTemplate")
 	edit:SetSize(WIDTH - 90, 20)
 	edit:SetPoint("TOPLEFT", 76, -33)
 	edit:SetAutoFocus(false)
@@ -118,7 +191,7 @@ do -- the title, the default message and its preview
 	Tip(edit, "The message each button sends, unless an enchant has its own (its Msg button). {enchant} is where the enchant's link goes; without it the link goes in front. Enter keeps it.")
 	ui.edit = edit
 
-	local preview = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	local preview = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	preview:SetPoint("TOPLEFT", 14, -58)
 	preview:SetPoint("RIGHT", win, "RIGHT", -14, 0)
 	preview:SetJustifyH("LEFT")
@@ -127,10 +200,10 @@ do -- the title, the default message and its preview
 end
 
 do -- Find, All recipes, Open Enchanting
-	local label = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	label:SetPoint("TOPLEFT", 12, -80)
 	label:SetText("Find:")
-	local find = CreateFrame("EditBox", "EnchSellerHelperFindEdit", win, "InputBoxTemplate")
+	local find = CreateFrame("EditBox", "EnchSellerHelperFindEdit", body, "InputBoxTemplate")
 	find:SetSize(160, 20)
 	find:SetPoint("TOPLEFT", 50, -75)
 	find:SetAutoFocus(false)
@@ -140,17 +213,17 @@ do -- Find, All recipes, Open Enchanting
 	Tip(find, "Only enchants whose name has this text: boots, agility, minor ...")
 	ui.find_edit = find
 
-	local all = CreateFrame("CheckButton", "EnchSellerHelperAllCheck", win, "UICheckButtonTemplate")
+	local all = CreateFrame("CheckButton", "EnchSellerHelperAllCheck", body, "UICheckButtonTemplate")
 	all:SetSize(22, 22)
 	all:SetPoint("TOPLEFT", 222, -74)
 	all:SetScript("OnClick", function(self) ESH.db.showAll = self:GetChecked() and true or false; ui.offset = 0; Win.refresh() end)
 	Tip(all, "Show every Enchanting recipe you know, rods, wands and oils too, not only the enchants.")
-	local allText = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local allText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	allText:SetPoint("LEFT", all, "RIGHT", 2, 0)
 	allText:SetText("All recipes")
 	ui.all = all
 
-	local open = Button(win, "Open Enchanting", 120, "EnchSellerHelperOpenButton")
+	local open = Button(body, "Open Enchanting", 120, "EnchSellerHelperOpenButton")
 	open:SetPoint("TOPRIGHT", -14, -75)
 	open:SetScript("OnClick", function() ESH.Enchants.open() end)
 	Tip(open, "Opens your Enchanting window. Your enchants are read each time it opens, so new ones you learn show up here.")
@@ -188,24 +261,24 @@ local function SendTip(kind, list)
 end
 
 do -- the list bar: what is ticked, and the buttons that send it all in one line
-	local count = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local count = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	count:SetPoint("TOPLEFT", 14, -106)
 	count:SetJustifyH("LEFT")
 	count:SetWordWrap(false)
 	ui.tickCount = count
 
-	local untick = Button(win, "Untick all", 80, "EnchSellerHelperUntickButton")
+	local untick = Button(body, "Untick all", 80, "EnchSellerHelperUntickButton")
 	untick:SetPoint("TOPRIGHT", -14, -101)
 	untick:SetScript("OnClick", function() ESH.Enchants.untickAll() end)
 	Tip(untick, "Empty the ticked list.")
-	local whisper = Button(win, "Whisper", 66, "EnchSellerHelperListWhisper")
+	local whisper = Button(body, "Whisper", 66, "EnchSellerHelperListWhisper")
 	whisper:SetPoint("RIGHT", untick, "LEFT", -10, 0)
 	whisper:SetScript("OnClick", function() ESH.Whisper.open(ESH.LIST) end)
 	Tip(whisper, "Opens the whisper list for the ticked list: click a name to whisper them every ticked enchant in one line; a check marks who you have whispered.")
 	ui.listSend = { WHISPER = whisper }
 	local prev = whisper
 	for _, kind in ipairs({ "TRADE", "YELL", "SAY" }) do
-		local b = Button(win, KIND_TEXT[kind], kind == "TRADE" and 52 or 46, "EnchSellerHelperList" .. KIND_TEXT[kind])
+		local b = Button(body, KIND_TEXT[kind], kind == "TRADE" and 52 or 46, "EnchSellerHelperList" .. KIND_TEXT[kind])
 		b:SetPoint("RIGHT", prev, "LEFT", -4, 0)
 		b:SetScript("OnClick", function() ESH.send(ESH.LIST, kind) end)
 		Tip(b, SendTip(kind, true))
@@ -213,7 +286,7 @@ do -- the list bar: what is ticked, and the buttons that send it all in one line
 		prev = b
 	end
 	count:SetPoint("RIGHT", prev, "LEFT", -8, 0)
-	local line = win:CreateTexture(nil, "ARTWORK")
+	local line = body:CreateTexture(nil, "ARTWORK")
 	line:SetColorTexture(1, 1, 1, 0.12)
 	line:SetHeight(1)
 	line:SetPoint("TOPLEFT", 12, ROWS_Y + 3)
@@ -225,7 +298,7 @@ end
 -------------------------------------------------------------------------------
 
 local function MakeRow(i)
-	local row = CreateFrame("Frame", nil, win)
+	local row = CreateFrame("Frame", nil, body)
 	row:SetSize(WIDTH - 40, ROW_H)
 	row:SetPoint("TOPLEFT", 12, ROWS_Y - (i - 1) * ROW_H)
 
@@ -325,7 +398,7 @@ end
 
 -- the scroll bar, beside the rows
 do
-	local bar = CreateFrame("Slider", "EnchSellerHelperScrollBar", win)
+	local bar = CreateFrame("Slider", "EnchSellerHelperScrollBar", body)
 	bar:SetOrientation("VERTICAL")
 	bar:EnableMouse(true)
 	bar:SetSize(12, ROWS * ROW_H)
@@ -350,14 +423,14 @@ win:SetScript("OnMouseWheel", function(_, delta)
 	Win.refresh()
 end)
 
-local status = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local status = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 status:SetPoint("BOTTOMLEFT", 14, 12)
 status:SetPoint("RIGHT", win, "RIGHT", -14, 0)
 status:SetJustifyH("LEFT")
 status:SetWordWrap(false)
 ui.status = status
 
-local empty = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+local empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 empty:SetPoint("TOPLEFT", 30, ROWS_Y - 40)
 empty:SetPoint("RIGHT", win, "RIGHT", -30, 0)
 empty:SetJustifyH("CENTER")
@@ -458,6 +531,7 @@ function Win.show()
 		win:SetPoint(p[1], UIParent, p[2] or p[1], p[3] or 0, p[4] or 0)
 	end
 	win:Show()
+	ESH.syncCollapsed(win)
 	Win.refresh()
 end
 function Win.hide() win:Hide() end

@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.6.0
+## 0.7.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Every window can be minimized, like Item Sniper's.** The main window and the whisper list each have a **-**
+  button beside their close button. Click it and the window shrinks to its title bar; click the **+** to bring it
+  back. A minimized window stays open and keeps working (the whisper list keeps collecting the people around you).
+- Minimizing the main window also tucks away the whisper list beside it; it comes back when you expand the window.
+  The whisper list can also be minimized on its own.
+- Each window remembers whether it was minimized, between sessions and when you close and reopen it.
+- The title bar stays where it is when you minimize. If you never moved the window, it is now placed by its top-left
+  corner instead of its centre, so it stays there from then on.
+- The two small boxes that ask for an answer (an enchant's own message, "Whisper again?") do not minimize, as in
+  Item Sniper.
+
+Watch for: the - / + button sitting just left of the close button, as in Item Sniper. Not tested in game yet. Saved
+settings: one new setting, `collapsed` (which windows are minimized), in `EnchSellerHelperDB`. Nothing else changed.
+
+## 0.6.0
+
+Build: `0d27a05a806b0158977318c1a2407a26a6657697` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/0d27a05a806b0158977318c1a2407a26a6657697.zip))
 
 - **Send several enchants in one line.** Every enchant row now has a **tick box** at its left. Tick the enchants you
   want, and the new bar above the list sends them all in one message: **Say**, **Yell**, **Trade**, or **Whisper**.

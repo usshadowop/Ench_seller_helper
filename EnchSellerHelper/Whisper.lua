@@ -16,6 +16,8 @@
 	* Order: people not yet whispered first, then whoever has a nameplate up, then the most recently seen.
 	* Scan zone runs a /who of your zone (Nearby.scanZone). The Name box whispers anyone by name, with the same
 	  check.
+	* (0.7.0) The panel folds to its title bar like the main window (ESH.collapsible); it is part of the main
+	  window's body, so folding the main window puts it away too, and unfolding brings it back.
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -140,8 +142,8 @@ end
 -------------------------------------------------------------------------------
 
 local main = ESH.Window.frame
-local panel = CreateFrame("Frame", "EnchSellerHelperWhisperFrame", main, BackdropTemplateMixin and "BackdropTemplate" or nil)
-panel:SetSize(WIDTH, main:GetHeight())
+local panel = CreateFrame("Frame", "EnchSellerHelperWhisperFrame", ESH.Window.body, BackdropTemplateMixin and "BackdropTemplate" or nil)
+panel:SetSize(WIDTH, ESH.Window.HEIGHT)
 panel:SetPoint("TOPLEFT", main, "TOPRIGHT", -2, 0)
 panel:EnableMouse(true)
 panel:EnableMouseWheel(true)
@@ -150,6 +152,11 @@ ESH.backdrop(panel)
 Wh.panel = panel
 local ui = { rows = {}, offset = 0, list = {} }
 Wh.ui = ui
+-- everything but the title bar (the title, close, - / +): hidden while the panel is folded
+local body = CreateFrame("Frame", "EnchSellerHelperWhisperFrameBody", panel)
+body:SetPoint("TOPLEFT")
+body:SetSize(WIDTH, ESH.Window.HEIGHT)
+Wh.body = body
 
 do
 	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -158,8 +165,9 @@ do
 	local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", function() Wh.close() end)
+	ESH.collapsible(panel, body, ESH.Window.HEIGHT)
 
-	local enchant = CreateFrame("Button", nil, panel)
+	local enchant = CreateFrame("Button", nil, body)
 	enchant:SetPoint("TOPLEFT", 12, -30)
 	enchant:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
 	enchant:SetHeight(16)
@@ -174,7 +182,7 @@ do
 	end)
 	ui.enchant = enchant
 
-	local scan = Button(panel, "Scan zone (/who)", 130, "EnchSellerHelperScanButton")
+	local scan = Button(body, "Scan zone (/who)", 130, "EnchSellerHelperScanButton")
 	scan:SetPoint("TOPLEFT", 12, -50)
 	scan:SetScript("OnClick", function() ESH.Nearby.scanZone() end)
 	Tip(scan, function()
@@ -182,7 +190,7 @@ do
 			.. (ESH.Nearby.whoWait() > 0 and ("\n\nReady again in " .. math.ceil(ESH.Nearby.whoWait()) .. " s.") or "")
 	end)
 	ui.scan = scan
-	local clear = Button(panel, "Clear checks", 110, "EnchSellerHelperClearButton")
+	local clear = Button(body, "Clear checks", 110, "EnchSellerHelperClearButton")
 	clear:SetPoint("LEFT", scan, "RIGHT", 6, 0)
 	clear:SetScript("OnClick", function() Wh.clear() end)
 	Tip(clear, function()
@@ -191,14 +199,14 @@ do
 			.. (m == 0 and "never (/esh forget <minutes> changes it)" or (m .. " min (/esh forget <minutes>)")) .. "."
 	end)
 
-	local count = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	local count = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	count:SetPoint("TOPLEFT", 12, -78)
 	count:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
 	count:SetJustifyH("LEFT")
 	count:SetWordWrap(false)
 	ui.count = count
 
-	local empty = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	empty:SetPoint("TOPLEFT", 16, ROWS_Y - 20)
 	empty:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
 	empty:SetJustifyH("LEFT")
@@ -206,14 +214,14 @@ do
 	ui.empty = empty
 
 	-- whisper anyone by name
-	local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	label:SetPoint("BOTTOMLEFT", 12, 16)
 	label:SetText("Name:")
-	local name = CreateFrame("EditBox", "EnchSellerHelperWhisperName", panel, "InputBoxTemplate")
+	local name = CreateFrame("EditBox", "EnchSellerHelperWhisperName", body, "InputBoxTemplate")
 	name:SetSize(150, 20)
 	name:SetPoint("BOTTOMLEFT", 52, 12)
 	name:SetAutoFocus(false)
-	local send = Button(panel, "Whisper", 70, "EnchSellerHelperWhisperNameButton")
+	local send = Button(body, "Whisper", 70, "EnchSellerHelperWhisperNameButton")
 	send:SetPoint("LEFT", name, "RIGHT", 6, 0)
 	local function Send()
 		local who = ESH.trim(name:GetText())
@@ -255,7 +263,7 @@ local function RowTip(row)
 end
 
 for i = 1, ROWS do
-	local row = CreateFrame("Button", nil, panel)
+	local row = CreateFrame("Button", nil, body)
 	row:SetSize(WIDTH - 24, ROW_H)
 	row:SetPoint("TOPLEFT", 12, ROWS_Y - (i - 1) * ROW_H)
 	row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
@@ -364,6 +372,7 @@ function Wh.open(recipeID)
 	if recipeID then Wh.recipeID = recipeID end
 	if not main:IsShown() then ESH.Window.show() end
 	panel:Show()
+	ESH.syncCollapsed(panel)
 	Wh.refresh()
 	ESH.Window.refresh()
 end

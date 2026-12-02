@@ -27,6 +27,8 @@ have whispered so you never whisper anyone twice by accident.
   every ticked link where `{enchant}` is. Chat takes 255 characters and each link is about 60, so three or so fit; a
   line that is too long shows in red and is not sent. **Untick all** empties the list.
 - **Shift-click** an enchant's name to put its link in your chat box.
+- **Minimize** a window with the **-** beside its close button: it shrinks to its title bar and keeps working; **+**
+  brings it back. Each window remembers it.
 
 Who is "around you": players whose nameplates are up (turn on friendly player nameplates in the game's options),
 your target and mouseover, anyone who says something or emotes near you, and everyone a **Scan zone** (/who) finds.

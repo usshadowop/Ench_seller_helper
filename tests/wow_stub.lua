@@ -124,6 +124,8 @@ function Frame:SetFocus() if not self._focus then self._focus = true; Fire(self,
 function Frame:ClearFocus() if self._focus then self._focus = false; Fire(self, "OnEditFocusLost") end end
 function Frame:HasFocus() return self._focus or false end
 function Frame:SetChecked(b) self._checked = b end
+-- a button's look: the texture is kept, so a test can tell the - from the + of a window's fold button
+function Frame:SetNormalTexture(t) self._normal = t end
 function Frame:GetChecked() return self._checked end
 function Frame:SetEnabled(b) self._disabled = not b end
 function Frame:Enable() self._disabled = false end
