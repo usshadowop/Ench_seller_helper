@@ -3,9 +3,20 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.2.0
+## 0.3.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **The whisper list no longer adds people who yell**: a yell reaches the whole zone, so they are not "around you".
+  Who is on the list now: nameplates, your target and mouseover, anyone who says something or emotes near you
+  (marked "said"), and Scan zone.
+- The Yell *button* is unchanged: it still yells your enchant.
+
+Not tested in game yet: nothing new beyond 0.1.0's list (below). Saved settings: unchanged.
+
+## 0.2.0
+
+Build: `768c1698d4e5717a64e81bf8728f69cb4217e64d` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/768c1698d4e5717a64e81bf8728f69cb4217e64d.zip))
 
 - **The whisper list no longer adds people who post in Trade chat** (or any other channel): Trade reaches far
   beyond where you stand, so they are not "around you". Who is on the list now: nameplates, your target and

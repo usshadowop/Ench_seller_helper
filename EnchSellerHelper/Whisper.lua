@@ -200,7 +200,7 @@ do
 	empty:SetPoint("TOPLEFT", 16, ROWS_Y - 20)
 	empty:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
 	empty:SetJustifyH("LEFT")
-	empty:SetText("Nobody seen yet.\n\nPeople show up here when their nameplate is up (turn on friendly player nameplates), when you target or mouse over them, when they say or yell something, or after Scan zone.")
+	empty:SetText("Nobody seen yet.\n\nPeople show up here when their nameplate is up (turn on friendly player nameplates), when you target or mouse over them, when they say something or emote near you, or after Scan zone.")
 	ui.empty = empty
 
 	-- whisper anyone by name
@@ -285,7 +285,7 @@ panel:SetScript("OnMouseWheel", function(_, delta)
 	Wh.refresh()
 end)
 
--- where someone was seen last (near, say, yell, who)
+-- where someone was seen last (near, say, who)
 local function LastSource(p)
 	local best, at
 	for source, t in pairs(p.seen) do

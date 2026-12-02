@@ -24,6 +24,11 @@ The owner's call: people who post in Trade chat are not added to the whisper lis
 who says something (or emotes) near you is. `main` was created from this line and made the repository's default
 branch, as the owner asked.
 
+## Shipped: 0.3.0
+
+The owner's call: people who yell are not added to the whisper list either (a yell reaches the zone). The list is
+now nameplates, target/mouseover, says and emotes, and Scan zone.
+
 ## Not tested in game yet (everything)
 
 Ask the owner to check, in this order:

@@ -25,8 +25,8 @@ have whispered so you never whisper anyone twice by accident.
 - **Shift-click** an enchant's name to put its link in your chat box.
 
 Who is "around you": players whose nameplates are up (turn on friendly player nameplates in the game's options),
-your target and mouseover, anyone who says something, emotes or yells near you, and everyone a **Scan zone** (/who)
-finds. People who only post in Trade chat are not added: Trade reaches far beyond where you stand.
+your target and mouseover, anyone who says something or emotes near you, and everyone a **Scan zone** (/who) finds.
+People who only yell or post in Trade chat are not added: those reach far beyond where you stand.
 
 ## Commands
 
