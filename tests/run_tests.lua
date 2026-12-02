@@ -1,0 +1,427 @@
+-- Ench Seller Helper's headless tests: loads the addon the way the game does (every file the .toc lists, in order,
+-- each given the addon's name and namespace) on the fake client (wow_stub.lua), then drives it as the player would:
+-- clicks, chat lines, nameplates, a /who answer. `python3 tests/run.py` runs it.
+
+local HARNESS, ADDON = ...
+local W = assert(loadfile(HARNESS .. "/wow_stub.lua"))()
+local NAME = "EnchSellerHelper"
+
+for line in io.lines(ADDON .. "/" .. NAME .. ".toc") do W.version = W.version or line:match("^## Version:%s*(%S+)") end
+local namespace, tocFiles = {}, {}
+for line in io.lines(ADDON .. "/" .. NAME .. ".toc") do
+	local file = line:match("^%s*([%w_%-]+%.lua)%s*$")
+	if file then tocFiles[#tocFiles + 1] = file end
+end
+assert(tocFiles[1] == NAME .. ".lua", "the .toc lists the core file first")
+for _, file in ipairs(tocFiles) do
+	local chunk = assert(loadfile(ADDON .. "/" .. file))
+	chunk(NAME, namespace)
+end
+
+local failures = 0
+local function check(cond, msg)
+	if cond then print("  ok   " .. msg) else failures = failures + 1; print("  FAIL " .. msg) end
+end
+local function lastChat(pat)
+	for i = #W.chat, 1, -1 do if W.chat[i]:find(pat, 1, true) then return W.chat[i] end end
+end
+local function lastSent() return W.sent[#W.sent] end
+
+local ESH = EnchSellerHelper
+
+print("== load")
+W.fire("ADDON_LOADED", NAME)
+W.fire("PLAYER_LOGIN")
+check(type(EnchSellerHelperDB) == "table" and type(EnchSellerHelperCharDB) == "table", "saved variables initialised")
+check(ESH.db.message == ESH.DEFAULT_MESSAGE and ESH.db.message:find("{enchant}", 1, true), "the default message has {enchant} in it")
+check(ESH.db.tradeChannel == "Trade" and ESH.db.forgetAfter == 60 and ESH.db.nearbyMinutes == 15, "defaults: Trade channel, checks last 60 min, nearby list 15 min")
+check(SendChatMessage == nil, "(the fake client, like Forever, has no global SendChatMessage)")
+EnchSellerHelperDB.message = nil
+W.fire("ADDON_LOADED", NAME)
+check(ESH.db.message == ESH.DEFAULT_MESSAGE, "a setting an older build did not save is filled in")
+
+print("== version: the .toc and the changelog agree")
+check(W.version and W.version:match("^%d+%.%d+%.%d+$") ~= nil, "the .toc has a MAJOR.MINOR.PATCH version: " .. tostring(W.version))
+local logVersion, logEntries, logNoBuild = nil, {}, {}
+local logFile = io.open(ADDON .. "/../CHANGELOG.md")
+if logFile then
+	for line in logFile:lines() do
+		local v = line:match("^## (%d+%.%d+%.%d+)")
+		if v then
+			logVersion = logVersion or v
+			logEntries[#logEntries + 1] = { version = v }
+		elseif #logEntries > 0 and line:match("^Build: `%x%x%x%x%x%x%x+`") and line:find("/archive/%x+%.zip") then
+			logEntries[#logEntries].build = true
+		end
+	end
+	logFile:close()
+end
+check(logVersion == W.version, "the newest entry in CHANGELOG.md is that version: " .. tostring(logVersion))
+for i = 2, #logEntries do if not logEntries[i].build then logNoBuild[#logNoBuild + 1] = logEntries[i].version end end
+check(#logEntries >= 1 and #logNoBuild == 0, "every earlier version in CHANGELOG.md names its build and zip link (missing: " .. table.concat(logNoBuild, ", ") .. ")")
+W.chat = {}
+W.slash("version")
+check(lastChat("version " .. W.version) ~= nil, "/esh version prints it")
+
+print("== the owner's rule: never the whisper sound")
+local soundUse = {}
+for _, file in ipairs(tocFiles) do
+	local f = io.open(ADDON .. "/" .. file)
+	local text = f:read("*a")
+	f:close()
+	if text:find("TELL_MESSAGE", 1, true) then soundUse[#soundUse + 1] = file end
+end
+check(#soundUse == 0, "no addon file names SOUNDKIT.TELL_MESSAGE (" .. table.concat(soundUse, ", ") .. ")")
+
+-------------------------------------------------------------------------------
+print("== the window before anything is read")
+W.slash("")
+local win = ESH.Window
+check(win.isShown(), "/esh opens the window")
+check(win.ui.empty:IsShown() and win.ui.empty:GetText():find("Open your Enchanting window", 1, true), "with no enchants yet it says how to get them")
+check(#UISpecialFrames >= 1 and UISpecialFrames[1] == "EnchSellerHelperFrame", "Escape closes it")
+W.click(EnchSellerHelperOpenButton)
+check(W.openedTrade == 333, "Open Enchanting opens skill line 333")
+
+-------------------------------------------------------------------------------
+print("== reading Enchanting")
+local RECIPES = {
+	[7418] = { name = "Enchant Bracer - Minor Health", isEnchantingRecipe = true },
+	[7745] = { name = "Enchant 2H Weapon - Minor Impact", isEnchantingRecipe = true },
+	[7867] = { name = "Enchant Boots - Minor Agility", isEnchantingRecipe = true },
+	[13935] = { name = "Enchant Boots - Agility", isEnchantingRecipe = true },
+	[7454] = { name = "Enchant Cloak - Minor Resistance" }, -- (not flagged by the game: an enchant by its name)
+	[13846] = { name = "Enchant Bracer - Lesser Spirit", isEnchantingRecipe = true, learned = false },
+	[7421] = { name = "Runed Copper Rod" },
+	[25124] = { name = "Minor Wizard Oil" },
+}
+local ENCHANTING = { professionID = 333, professionName = "Enchanting", skillLevel = 150, maxSkillLevel = 225 }
+
+W.trade = { prof = { professionID = 197, professionName = "Tailoring", skillLevel = 100, maxSkillLevel = 150 }, recipes = { [3915] = { name = "Brown Linen Shirt" } } }
+W.fire("TRADE_SKILL_SHOW")
+W.run(1)
+check(next(ESH.char.enchants) == nil, "another profession's window is not read")
+W.trade = { prof = ENCHANTING, recipes = RECIPES, linked = true }
+W.fire("TRADE_SKILL_SHOW")
+W.run(3)
+check(next(ESH.char.enchants) == nil, "someone else's (linked) Enchanting is not read")
+W.trade = { prof = ENCHANTING, recipes = RECIPES, ready = false }
+W.fire("TRADE_SKILL_SHOW")
+W.run(3)
+check(next(ESH.char.enchants) == nil, "a window still loading is not read yet")
+
+W.chat = {}
+W.trade = { prof = ENCHANTING, recipes = RECIPES }
+W.fire("TRADE_SKILL_SHOW")
+W.run(0.3)
+check(next(ESH.char.enchants) == nil, "not read at once: the list arrives in pieces")
+W.run(3)
+local kept = 0
+for _ in pairs(ESH.char.enchants) do kept = kept + 1 end
+check(kept == 7, "every learned recipe is kept (7), the unlearned one is not: " .. kept)
+check(ESH.char.enchants[13846] == nil, "an unlearned recipe is not kept")
+check(ESH.char.enchants[7867].link == W.recipeLink(7867, "Enchant Boots - Minor Agility"), "the link is the game's recipe link")
+check(ESH.char.enchants[7867].slot == "Boots" and ESH.char.enchants[7745].slot == "2H Weapon", "the slot comes from the name")
+check(ESH.char.enchants[7454].enchant == true, "an enchant the game does not flag is an enchant by its name")
+check(ESH.char.enchants[7421].enchant == false and ESH.char.enchants[25124].enchant == false, "a rod and an oil are recipes, not enchants")
+check(ESH.char.skill == 150 and ESH.char.maxSkill == 225, "the skill is kept")
+check(lastChat("Enchanting read: 7 recipe(s) known, 7 new") ~= nil, "it says what it read")
+
+local rows, count = ESH.Enchants.rows(false, "")
+local headers = {}
+for _, r in ipairs(rows) do if r.header then headers[#headers + 1] = r.header end end
+check(count == 5 and table.concat(headers, ",") == "2H Weapon,Boots,Bracer,Cloak", "the list: 5 enchants under their slots, A to Z: " .. table.concat(headers, ","))
+check(rows[3].header == "Boots" and rows[4].id == 13935 and rows[5].id == 7867, "enchants of one slot by name")
+rows, count = ESH.Enchants.rows(true, "")
+check(count == 7 and rows[#rows - 2].header == "Other", "All recipes: rods and oils too, under Other, last")
+rows, count = ESH.Enchants.rows(false, "agil")
+check(count == 2, "Find: only names with the text")
+
+W.trade.recipes = { [7418] = RECIPES[7418] }
+W.fire("TRADE_SKILL_LIST_UPDATE")
+W.run(3)
+check(ESH.char.enchants[7867] ~= nil, "a read never drops a recipe (the window's filters can hide some)")
+W.trade.recipes = RECIPES
+
+-- the link when the client has no GetRecipeLink
+W.noRecipeLink = true
+RECIPES[7418].hyperlink = "|cffffd000|Henchant:7418|h[Bracer Health]|h|r"
+ESH.char.enchants = {}
+check(ESH.Enchants.read() == 7, "read again")
+check(ESH.char.enchants[7418].link == RECIPES[7418].hyperlink, "without GetRecipeLink: the recipe info's hyperlink")
+check(ESH.char.enchants[7867].link:find("|Hspell:7867", 1, true) ~= nil, "without either: C_Spell.GetSpellLink")
+W.noRecipeLink = nil
+RECIPES[7418].hyperlink = nil
+ESH.char.enchants = {}
+ESH.Enchants.read()
+W.trade = nil
+W.fire("TRADE_SKILL_CLOSE")
+local BOOTS = W.recipeLink(7867, "Enchant Boots - Minor Agility")
+
+-------------------------------------------------------------------------------
+print("== messages")
+check(ESH.fill("{enchant} - your mats", "[X]") == "[X] - your mats", "{enchant} is where the link goes")
+check(ESH.fill("LF customers? {ENCHANT}, 1g", "[X]") == "LF customers? [X], 1g", "{enchant} in any letter case")
+check(ESH.fill("your mats, tips welcome", "[X]") == "[X] your mats, tips welcome", "no {enchant}: the link goes in front")
+check(ESH.fill("", "[X]") == "[X]", "an empty message is just the link")
+check(ESH.buildMessage(7867) == BOOTS .. " - your mats, tips welcome. Whisper me!", "an enchant's line: the default message with its link")
+ESH.setTemplate(7867, "  Swift boots! {enchant} 2g  ")
+check(ESH.buildMessage(7867) == "Swift boots! " .. BOOTS .. " 2g", "an enchant's own message (trimmed)")
+check(select(2, ESH.template(7867)) == true and select(2, ESH.template(7418)) == false, "only that enchant has its own")
+ESH.setTemplate(7867, "")
+check(ESH.db.messages[7867] == nil and ESH.buildMessage(7867):find("Whisper me!", 1, true), "an empty own message: back to the default")
+ESH.setTemplate(7418, string.rep("x", 250))
+local tooLong, why = ESH.buildMessage(7418)
+check(tooLong == nil and why:find("at most 255", 1, true), "a line over 255 characters with the link is refused: " .. tostring(why))
+ESH.setTemplate(7418, nil)
+check(ESH.buildMessage(99999) == nil, "an enchant not on the list has no line")
+
+-------------------------------------------------------------------------------
+print("== the window: Say, Yell, Trade")
+W.slash("") -- (closes)
+W.slash("") -- (opens)
+local function rowFor(id)
+	for _, r in ipairs(win.ui.rows) do if r:IsShown() and r.id == id then return r end end
+end
+local boots = rowFor(7867)
+check(boots ~= nil and boots.name.text:GetText() == "Enchant Boots - Minor Agility", "the window lists the enchant")
+check(win.ui.rows[1].header:GetText() == "2H Weapon" and win.ui.rows[1].header:IsShown() and not win.ui.rows[1].send.SAY:IsShown(), "slot headings are rows without buttons")
+check(win.ui.status:GetText():find("5 enchant(s) listed. Enchanting 150/225", 1, true) ~= nil, "the status line: how many, the skill")
+check(win.ui.preview:GetText():find("Goes out as (", 1, true) and win.ui.preview:GetText():find("|Henchant:", 1, true), "under the message: what goes out, with a link")
+
+W.sent = {}
+check(W.click(boots.send.SAY), "click Say")
+check(#W.sent == 1 and lastSent().chatType == "SAY" and lastSent().msg == ESH.buildMessage(7867), "Say sends the enchant's line to /say")
+W.click(boots.send.SAY)
+check(#W.sent == 1, "a double click sends once")
+W.run(2.5)
+W.click(boots.send.SAY)
+check(#W.sent == 2, "a later click sends again")
+W.click(boots.send.YELL)
+check(lastSent().chatType == "YELL" and lastSent().msg:find(BOOTS, 1, true), "Yell yells it")
+W.click(boots.send.TRADE)
+check(lastSent().chatType == "CHANNEL" and lastSent().target == 2, "Trade posts it in the Trade channel (2: Trade - City)")
+W.sent, W.chat = {}, {}
+W.channels[2] = nil
+W.run(3)
+W.click(boots.send.TRADE)
+check(#W.sent == 0 and lastChat("not in the Trade channel here") ~= nil, "not in Trade (outside a city): nothing sent, and it says why")
+W.channels[5] = "Trade - City"
+W.click(boots.send.TRADE)
+check(lastSent() and lastSent().target == 5, "Trade finds the channel by its name, whatever its number")
+W.slash("channel 4")
+W.run(3)
+W.click(boots.send.TRADE)
+check(lastSent().target == 4 and ESH.db.tradeChannel == "4", "/esh channel <number> picks another channel")
+W.slash("channel Trade")
+W.channels[2], W.channels[5] = "Trade - City", nil
+check(#W.violations == 0, "every line went out inside a click (C_ChatInfo.SendChatMessage is restricted)")
+ESH.send(7867, "SAY")
+check(W.violations[1] == "SendChatMessage", "(the fake client catches a send outside a click)")
+W.violations = {}
+
+W.sent, W.chat = {}, {}
+W.run(3)
+ESH.setTemplate(7418, string.rep("x", 250))
+W.click(rowFor(7418).send.SAY)
+check(#W.sent == 0 and lastChat("Not sent: the message is") ~= nil, "a line too long for chat is not sent, and it says why")
+ESH.setTemplate(7418, nil)
+
+print("== the window: Msg, shift-click, Find")
+W.click(boots.msg)
+check(win.box:IsShown() and win.box.title:GetText() == "Message for Enchant Boots - Minor Agility", "Msg opens the enchant's own message")
+W.type(win.box.edit, "Fast feet {enchant} 1g")
+check(not win.box:IsShown() and ESH.db.messages[7867] == "Fast feet {enchant} 1g", "Enter saves it")
+check(boots.msg:GetText():find("*", 1, true) ~= nil, "Msg shows a * when the enchant has its own message")
+W.run(3)
+W.click(boots.send.SAY)
+check(lastSent().msg == "Fast feet " .. BOOTS .. " 1g", "and the buttons send it")
+W.click(boots.msg)
+W.click(EnchSellerHelperOwnMessageDefault)
+check(ESH.db.messages[7867] == nil and not boots.msg:GetText():find("*", 1, true), "Use default forgets it")
+
+W.shift = true
+W.click(boots.name)
+W.shift = false
+check(W.inserted == BOOTS, "shift-click on a name puts the link in the chat box")
+
+W.type(win.ui.edit, "WTS {enchant} - PST")
+check(ESH.db.message == "WTS {enchant} - PST", "the message box sets the default message")
+check(ESH.buildMessage(7418) == "WTS " .. W.recipeLink(7418, "Enchant Bracer - Minor Health") .. " - PST", "every enchant without its own message uses it")
+
+W.type(win.ui.find_edit, "boots")
+check(rowFor(7867) and not rowFor(7418), "Find narrows the list")
+W.type(win.ui.find_edit, "")
+W.click(EnchSellerHelperAllCheck) -- (the stub does not tick it: set as a click would)
+EnchSellerHelperAllCheck:SetChecked(true)
+W.click(EnchSellerHelperAllCheck)
+check(ESH.db.showAll == true and rowFor(7421) ~= nil, "All recipes lists the rod too")
+EnchSellerHelperAllCheck:SetChecked(false)
+W.click(EnchSellerHelperAllCheck)
+check(ESH.db.showAll == false and rowFor(7421) == nil, "and off again")
+boots = rowFor(7867)
+
+-------------------------------------------------------------------------------
+print("== who is around")
+local N = ESH.Nearby
+W.units.nameplate1 = { name = "Aelinn", player = true, faction = "Alliance", class = "PRIEST", level = 42 }
+W.units.nameplate2 = { name = "Gromash", player = true, faction = "Horde", class = "WARRIOR", level = 50 }
+W.units.nameplate3 = { name = "Stormwind Guard", player = false, faction = "Alliance" }
+W.units.nameplate4 = W.units.player
+W.run(1.5)
+check(N.people.aelinn and N.people.aelinn.near and N.people.aelinn.class == "PRIEST", "a player of your faction with a nameplate up is near")
+check(N.people.gromash == nil, "the other faction is left out (they cannot be whispered)")
+check(N.people["stormwind guard"] == nil and N.people.tester == nil, "no NPCs, and never you")
+W.guids["Player-1-B"] = { class = "WARRIOR" }
+W.fire("CHAT_MSG_SAY", "anyone enchant?", "Bryn-Forever", "Common", "", "Bryn", "", 0, 0, "", 0, 1, "Player-1-B")
+check(N.people.bryn and N.people.bryn.name == "Bryn" and N.people.bryn.seen.say and N.people.bryn.class == "WARRIOR", "someone who says something, of your realm: Bryn (class from the line)")
+W.fire("CHAT_MSG_YELL", "hi", "Cass-Other Realm")
+check(N.people["cass-otherrealm"] and N.people["cass-otherrealm"].name == "Cass-OtherRealm", "another realm's player keeps the realm: Cass-OtherRealm")
+W.fire("CHAT_MSG_CHANNEL", "LF enchanter boots", "Dorn", "Common", "2. Trade - City", "Dorn", "", 0, 2, "Trade - City")
+check(N.people.dorn and N.people.dorn.seen.trade, "someone posting in Trade")
+W.fire("CHAT_MSG_CHANNEL", "hello", "Eve", "Common", "1. General - Stormwind City", "Eve", "", 0, 1, "General - Stormwind City")
+check(N.people.eve == nil, "not someone in General")
+W.fire("CHAT_MSG_SAY", "WTS enchants", "Tester-Forever")
+check(N.people.tester == nil, "not you, saying your own line")
+W.secret = "Hidden"
+W.fire("CHAT_MSG_SAY", "x", "Hidden")
+check(N.people.hidden == nil, "a name the game keeps secret is left out")
+W.secret = nil
+W.units.target = { name = "Fara", player = true, faction = "Alliance", class = "MAGE" }
+W.fire("PLAYER_TARGET_CHANGED")
+check(N.people.fara and N.people.fara.seen.near, "your target")
+W.units.nameplate1 = nil
+W.run(1.5)
+check(N.people.aelinn and N.people.aelinn.near == false, "a nameplate gone: no longer near, still on the list")
+
+print("== zone scan (/who)")
+W.chat = {}
+W.slash("") -- (closes; the panel opens with the window)
+ESH.Whisper.open(7867)
+local wh = ESH.Whisper
+check(win.isShown() and wh.isOpen() and wh.recipeID == 7867, "Whisper opens the panel for that enchant (and the window)")
+W.click(EnchSellerHelperScanButton)
+check(#W.who.sent == 1 and W.who.sent[1].filter == 'z-"Stormwind City"' and W.who.sent[1].origin == 1, "Scan zone sends /who z-\"Stormwind City\"")
+check(W.who.sent[1].toUi == true and #W.violations == 0, "with the answer going to the who list, from the click")
+W.run(0.5)
+check(not EnchSellerHelperScanButton:IsEnabled(), "the button waits while the server answers")
+W.press(function() N.scanZone() end)
+check(#W.who.sent == 1 and lastChat("One zone scan every") ~= nil, "a second scan right away does not go out")
+W.answerWho({
+	{ fullName = "Gale", level = 38, filename = "MAGE", area = "Stormwind City", fullGuildName = "Knights" },
+	{ fullName = "Tester", level = 60, filename = "MAGE", area = "Stormwind City", fullGuildName = "" },
+	{ fullName = "Hollis-Other Realm", level = 20, filename = "WARRIOR", area = "Stormwind City", fullGuildName = "" },
+}, 72)
+check(N.people.gale and N.people.gale.seen.who and N.people.gale.guild == "Knights", "who answered is on the list")
+check(N.people["hollis-otherrealm"] ~= nil and N.people.tester == nil, "another realm's too; never you")
+check(W.who.toUi == false and N.whoPending == nil, "the game's /who goes back to its usual way")
+check(lastChat("Zone scan: 2 player(s) in Stormwind City (the game lists 3 of 72)") ~= nil, "it says how many (and that the game lists only some)")
+W.answerWho({ { fullName = "Ivo", level = 10, filename = "MAGE", area = "Goldshire", fullGuildName = "" } })
+check(N.people.ivo == nil, "someone else's /who is not taken as who is around")
+W.run(6)
+W.click(EnchSellerHelperScanButton)
+W.run(7)
+check(N.whoPending == nil and W.who.toUi == false and lastChat("no answer from the server") ~= nil, "a scan with no answer gives up")
+
+-------------------------------------------------------------------------------
+print("== whispering")
+local function personRow(name)
+	for _, r in ipairs(wh.ui.rows) do if r:IsShown() and r.person and r.person.name == name then return r end end
+end
+local function personIndex(name)
+	for i, p in ipairs(wh.people()) do if p.name == name then return i end end
+end
+W.sent, W.chat = {}, {}
+wh.refresh()
+check(personRow("Aelinn") and personRow("Gale") and personRow("Cass-OtherRealm"), "the panel lists them")
+check(not personRow("Aelinn").check:IsShown(), "no check before a whisper")
+check(W.click(personRow("Aelinn")), "click Aelinn")
+check(#W.sent == 1 and lastSent().chatType == "WHISPER" and lastSent().target == "Aelinn" and lastSent().msg == ESH.buildMessage(7867), "Aelinn is whispered the enchant's line")
+local rec = ESH.char.whispered.aelinn
+check(rec and rec.n == 1 and rec.enchant == "Enchant Boots - Minor Agility" and rec.name == "Aelinn", "the whisper is kept (who, which enchant)")
+wh.refresh()
+check(personRow("Aelinn").check:IsShown() and personRow("Aelinn").info:GetText():find("whispered", 1, true), "a check beside Aelinn")
+check(personIndex("Aelinn") == #wh.people(), "whispered people go to the bottom")
+
+W.run(3)
+W.chat = {}
+W.click(personRow("Aelinn"))
+check(#W.sent == 1, "clicking Aelinn again does not whisper")
+check(wh.askFrame:IsShown() and wh.askFrame.text:GetText():find("You already whispered |cffffd100Aelinn|r", 1, true), "it asks first")
+check(lastChat("You already whispered Aelinn") ~= nil, "and says so in chat")
+W.click(EnchSellerHelperAskCancel)
+check(not wh.askFrame:IsShown() and #W.sent == 1, "Cancel: nothing sent")
+W.click(personRow("Aelinn"))
+W.click(EnchSellerHelperAskAgain)
+check(#W.sent == 2 and lastSent().target == "Aelinn" and ESH.char.whispered.aelinn.n == 2, "Whisper again sends, and counts it")
+check(not wh.askFrame:IsShown(), "the box closes")
+
+W.run(3)
+W.type(wh.ui.name, "aelinn")
+check(#W.sent == 2 and wh.askFrame:IsShown(), "a typed name is the same person, whatever the letter case: it asks")
+W.click(EnchSellerHelperAskCancel)
+W.type(wh.ui.name, "Jory")
+check(lastSent().target == "Jory" and ESH.char.whispered.jory ~= nil and wh.ui.name:GetText() == "", "the Name box whispers anyone by name")
+W.click(personRow("Cass-OtherRealm"))
+check(lastSent().target == "Cass-OtherRealm", "another realm's player is whispered Name-Realm")
+check(#W.violations == 0, "every whisper went out inside a click")
+
+-- another enchant: the check is for the person, whatever the enchant
+W.click(rowFor(7418).whisper)
+check(wh.recipeID == 7418 and rowFor(7418).sel:IsShown() and not rowFor(7867).sel:IsShown(), "another enchant's Whisper button switches the panel to it")
+W.run(3)
+local before = #W.sent
+W.click(personRow("Gale"))
+check(#W.sent == before + 1 and lastSent().msg:find("Minor Health", 1, true), "Gale is whispered the bracer enchant")
+W.click(personRow("Aelinn"))
+check(#W.sent == before + 1 and wh.askFrame:IsShown(), "Aelinn, already whispered about boots, is asked about first")
+W.click(EnchSellerHelperAskCancel)
+
+print("== checks run out, and clear")
+W.run(61 * 60, 1)
+check(wh.checked("aelinn") == nil, "after 60 min a check is gone")
+W.units.nameplate1 = { name = "Aelinn", player = true, faction = "Alliance", class = "PRIEST", level = 42 }
+W.run(1.5)
+before = #W.sent
+W.click(personRow("Aelinn"))
+check(#W.sent == before + 1 and not wh.askFrame:IsShown(), "so Aelinn is whispered again without asking")
+W.slash("forget 0")
+W.run(5 * 3600, 5)
+check(wh.checked("aelinn") ~= nil and ESH.db.forgetAfter == 0, "/esh forget 0: checks last until cleared")
+check(N.people.gale == nil and N.people.aelinn ~= nil, "people not seen for the nearby time drop off; a nameplate still up keeps Aelinn")
+W.click(EnchSellerHelperClearButton)
+check(next(ESH.char.whispered) == nil and lastChat("Every whisper check is cleared") ~= nil, "Clear checks forgets every check")
+W.slash("forget 60")
+ESH.char.whispered.old = { t = time() - 2 * 3600, name = "Old", n = 1 }
+W.fire("ADDON_LOADED", NAME)
+check(ESH.char.whispered.old == nil, "checks that ran out are dropped at login")
+
+wh.recipeID = nil
+W.chat = {}
+W.type(wh.ui.name, "Kale")
+check(lastChat("Pick an enchant first") ~= nil, "no enchant picked: it says so")
+wh.recipeID = 7867
+
+print("== closing")
+W.slash("")
+check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")
+
+print("== slash commands")
+W.chat = {}
+W.slash("help")
+check(lastChat("/esh forget <minutes>") ~= nil, "/esh help lists the commands")
+W.slash("message LF work? {enchant}")
+check(ESH.db.message == "LF work? {enchant}", "/esh message sets the default message")
+W.slash("nearby 5")
+check(ESH.db.nearbyMinutes == 5, "/esh nearby sets how long people stay on the list")
+W.slash("forgetenchants")
+check(next(ESH.char.enchants) == nil, "/esh forgetenchants forgets the list")
+
+print("== never")
+check(W.whisperSounds == nil, "the whisper sound was never played")
+check(W.tooLong == nil, "no line over 255 characters was ever sent")
+check(#W.violations == 0, "no restricted call outside a click")
+
+print(failures == 0 and "\nALL TESTS PASSED" or ("\n" .. failures .. " FAILURE(S)"))
+if arg and failures > 0 then os.exit(1) end
+return failures

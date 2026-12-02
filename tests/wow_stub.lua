@@ -1,0 +1,295 @@
+-- A fake World of Warcraft: Forever client, for running Ench Seller Helper headlessly under Lua 5.1.
+--
+-- Its frame, event and hardware-event core is Item Sniper's tests/wow_stub.lua (usshadowop/item_sniper), cut down
+-- to what this addon uses, with what it needs added: chat sending and channels, the profession window
+-- (C_TradeSkillUI), units and nameplates, and /who. Like Item Sniper's, it is only what we believe the game does:
+-- when the game disagrees, the game wins (fix the stub and say where the knowledge came from).
+--
+-- The hardware-event rule: W.press(fn) runs fn as a click or key press. A restricted call (HasRestrictions in the
+-- forever branch's API documentation: C_ChatInfo.SendChatMessage, C_FriendList.SendWho) made outside one is
+-- logged in W.violations. W.click(button) clicks a button that way.
+
+local W = {}
+_G.WOWSTUB = W
+
+W.now = 0
+W.frames = {}
+W.chat = {}             -- lines the addon printed
+W.hw = false            -- true while simulating a click / key press
+W.violations = {}       -- restricted calls made outside a hardware event
+W.sent = {}             -- chat lines sent: { msg, chatType, language, target, t }
+
+function GetTime() return W.now end
+function time() return 1700000000 + math.floor(W.now) end
+function date() return "d" end
+function InCombatLockdown() return false end
+function GetBuildInfo() return "1.60.1", "71139", "Nov 25 2026", 16001 end
+C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and W.version or nil end } -- W.version: from the .toc
+SOUNDKIT = { ALARM_CLOCK_WARNING_3 = 12889, RAID_WARNING = 8959, TELL_MESSAGE = 3081, LOOT_WINDOW_COIN_SOUND = 120 }
+function PlaySound(kit)
+	W.sounds = (W.sounds or 0) + 1
+	if kit == SOUNDKIT.TELL_MESSAGE then W.whisperSounds = (W.whisperSounds or 0) + 1 end -- (never: the owner's rule)
+end
+function IsShiftKeyDown() return W.shift or false end
+function IsControlKeyDown() return W.ctrl or false end
+function IsAltKeyDown() return W.alt or false end
+SlashCmdList = {}
+UISpecialFrames = {}
+Constants = { ChatFrameConstants = { MaxChatChannels = 20 } } -- [doc] ChatConstantsDocumentation
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) W.chat[#W.chat + 1] = msg; if W.verbose then print("  [chat] " .. msg) end end }
+W.tooltipLines = {}
+GameTooltip = setmetatable({
+	SetText = function(_, text) W.tooltipLines[#W.tooltipLines + 1] = tostring(text) end,
+	AddLine = function(_, text) W.tooltipLines[#W.tooltipLines + 1] = tostring(text) end,
+	SetHyperlink = function(_, link) W.tooltipLink = link end,
+}, { __index = function() return function() end end })
+RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, PRIEST = { r = 1, g = 1, b = 1 } }
+
+-- the chat box: a shift-clicked link goes into it
+ChatFrameUtil = { InsertLink = function(link) W.inserted = link; return true end }
+
+-------------------------------------------------------------------------------
+-- frames (Item Sniper's, cut down)
+-------------------------------------------------------------------------------
+
+local Frame = {}
+Frame.__index = function(t, k)
+	if Frame[k] then return Frame[k] end
+	-- widget methods are PascalCase; anything else is a plain field
+	if type(k) == "string" and k:match("^%u") then return function() end end
+	return nil
+end
+local function NewRegion(parent)
+	return setmetatable({ _text = "", _parent = parent, _shown = true }, {
+		__index = function(t, k)
+			if k == "SetText" then return function(self, s) self._text = s end end
+			if k == "GetText" then return function(self) return self._text end end
+			if k == "Show" then return function(self) self._shown = true end end
+			if k == "Hide" then return function(self) self._shown = false end end
+			if k == "SetShown" then return function(self, v) self._shown = v and true or false end end
+			if k == "IsShown" then return function(self) return self._shown end end
+			if k == "GetParent" then return function(self) return self._parent end end
+			if k == "SetTexture" then return function(self, tex) self._texture = tex end end
+			if k == "SetTextColor" then return function(self, r, g, b, a) self._tc = { r, g, b, a or 1 } end end
+			if k == "GetTextColor" then return function(self) local c = self._tc or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] end end
+			return function() end
+		end })
+end
+function CreateFrame(kind, name, parent, template)
+	local f = setmetatable({ _scripts = {}, _events = {}, _shown = true, _kind = kind, _name = name, _parent = parent, _text = "", _template = template }, Frame)
+	if name then _G[name] = f end
+	W.frames[#W.frames + 1] = f
+	return f
+end
+local function Fire(self, script, ...)
+	local fn = self._scripts[script]
+	if fn then return fn(self, ...) end
+end
+function Frame:SetScript(h, fn) self._scripts[h] = fn end
+function Frame:GetScript(h) return self._scripts[h] end
+function Frame:GetName() return self._name end
+function Frame:RegisterEvent(e) self._events[e] = true end
+function Frame:UnregisterEvent(e) self._events[e] = nil end
+-- shown, and visible (shown with every parent shown); OnShow and OnHide fire as the frame's own state changes
+function Frame:Show() if not self._shown then self._shown = true; Fire(self, "OnShow") end end
+function Frame:Hide() if self._shown then self._shown = false; Fire(self, "OnHide") end end
+function Frame:SetShown(b) if b then self:Show() else self:Hide() end end
+function Frame:IsShown() return self._shown end
+function Frame:IsVisible()
+	local f = self
+	while f do
+		if f._shown == false then return false end
+		f = f._parent
+	end
+	return true
+end
+function Frame:GetParent() return self._parent end
+function Frame:CreateTexture() local r = NewRegion(self); self._regions = self._regions or {}; self._regions[#self._regions + 1] = r; return r end
+function Frame:CreateFontString(name) local r = NewRegion(self); self._regions = self._regions or {}; self._regions[#self._regions + 1] = r; if name then _G[name] = r end; return r end
+function Frame:SetSize(w, h) self._w, self._h = w, h end
+function Frame:SetWidth(w) self._w = w end
+function Frame:SetHeight(h) self._h = h end
+function Frame:GetWidth() return self._w or 0 end
+function Frame:GetHeight() return self._h or 0 end
+function Frame:SetPoint(...) self._points = self._points or {}; self._points[#self._points + 1] = { ... } end
+function Frame:GetPoint() local p = self._points and self._points[#self._points]; if p then return p[1], p[2], p[3], p[4], p[5] end end
+function Frame:ClearAllPoints() self._points = nil end
+-- text: a button's label, an edit box's contents (setting an edit box's text fires OnTextChanged, as in the game)
+function Frame:SetText(s)
+	self._text = s
+	if self._kind == "EditBox" then Fire(self, "OnTextChanged", false) end
+end
+function Frame:GetText() return self._text end
+function Frame:SetFocus() if not self._focus then self._focus = true; Fire(self, "OnEditFocusGained") end end
+function Frame:ClearFocus() if self._focus then self._focus = false; Fire(self, "OnEditFocusLost") end end
+function Frame:HasFocus() return self._focus or false end
+function Frame:SetChecked(b) self._checked = b end
+function Frame:GetChecked() return self._checked end
+function Frame:SetEnabled(b) self._disabled = not b end
+function Frame:Enable() self._disabled = false end
+function Frame:Disable() self._disabled = true end
+function Frame:IsEnabled() return not self._disabled end
+function Frame:SetMinMaxValues(a, b) self._min, self._max = a, b end
+function Frame:GetMinMaxValues() return self._min or 0, self._max or 0 end
+function Frame:SetValue(v) self._value = v end
+function Frame:GetValue() return self._value or 0 end
+UIParent = CreateFrame("Frame", "UIParent")
+
+function W.fire(event, ...)
+	for _, f in ipairs(W.frames) do
+		if f._events[event] and f._scripts.OnEvent then f._scripts.OnEvent(f, event, ...) end
+	end
+end
+-- time goes on: OnUpdate runs for every visible frame, as in the game
+function W.tick(dt)
+	W.now = W.now + (dt or 0.05)
+	for _, p in ipairs(W.pending) do if not p.done and p.at <= W.now then p.done = true; p.fn() end end
+	for _, f in ipairs(W.frames) do
+		if f._scripts.OnUpdate and f:IsVisible() then f._scripts.OnUpdate(f, dt) end
+	end
+end
+W.pending = {} -- { at, fn }: the server's answers, due at a time
+function W.later(seconds, fn) W.pending[#W.pending + 1] = { at = W.now + seconds, fn = fn } end
+function W.run(seconds, dt)
+	dt = dt or 0.05
+	for _ = 1, math.floor(seconds / dt + 0.5) do W.tick(dt) end
+end
+function W.press(fn) -- a hardware event: a click or a key press
+	W.hw = true
+	local ok, err = pcall(fn)
+	W.hw = false
+	if not ok then error(err, 0) end
+end
+-- clicks a button as the player would: nothing happens when it is disabled or not visible
+function W.click(button, mouseButton)
+	if not button or button._disabled or not button:IsVisible() then return false end
+	W.press(function() Fire(button, "OnClick", mouseButton or "LeftButton") end)
+	return true
+end
+-- types into an edit box and presses Enter
+function W.type(edit, text)
+	edit:SetFocus()
+	edit:SetText(text)
+	W.press(function() Fire(edit, "OnEnterPressed") end)
+end
+function W.slash(msg) SlashCmdList.ENCHSELLERHELPER(msg) end
+local function restricted(name)
+	if not W.hw then W.violations[#W.violations + 1] = name end
+end
+
+-------------------------------------------------------------------------------
+-- chat: sending and channels
+-------------------------------------------------------------------------------
+
+-- [doc] ChatInfoDocumentation: C_ChatInfo.SendChatMessage(message, chatType, languageID, target), HasRestrictions.
+-- No global SendChatMessage: on Forever it exists only while "loadDeprecationFallbacks" is on, which it is not to
+-- start with [source: Blizzard_DeprecatedChatInfo].
+C_ChatInfo = {
+	SendChatMessage = function(msg, chatType, language, target)
+		restricted("SendChatMessage")
+		W.sent[#W.sent + 1] = { msg = msg, chatType = chatType or "SAY", language = language, target = target, t = W.now }
+		if #msg > 255 then W.tooLong = (W.tooLong or 0) + 1 end
+	end,
+}
+-- W.channels[number] = name: the channels you are in. GetChannelName(number) answers 0 for one you are not in.
+W.channels = { [1] = "General - Stormwind City", [2] = "Trade - City", [4] = "LocalDefense - Stormwind City" }
+function GetChannelName(x)
+	if type(x) == "number" then
+		local name = W.channels[x]
+		if name then return x, name end
+		return 0, nil
+	end
+	for n, name in pairs(W.channels) do if name == x then return n, name end end
+	return 0, nil
+end
+
+-------------------------------------------------------------------------------
+-- units and nameplates
+-------------------------------------------------------------------------------
+
+-- W.units[token] = { name, realm, player, faction, class, level }; "player" is you. A nameplate is a token
+-- "nameplateN" that exists. W.guids[guid] = the same for a chat line's sender (GetPlayerInfoByGUID).
+W.units = { player = { name = "Tester", player = true, faction = "Alliance", class = "MAGE", level = 60 } }
+W.guids = {}
+function GetRealmName() return "Forever" end
+function GetNormalizedRealmName() return "Forever" end
+function UnitExists(u) return W.units[u] ~= nil end
+function UnitName(u) local x = W.units[u]; if x then return x.name, x.realm end end
+function UnitIsPlayer(u) local x = W.units[u]; return x and x.player or false end
+function UnitIsUnit(a, b) return W.units[a] ~= nil and W.units[a] == W.units[b] end
+function UnitFactionGroup(u) local x = W.units[u]; if x then return x.faction, x.faction end end
+function UnitClass(u) local x = W.units[u]; if x then return x.class, x.class end end
+function UnitLevel(u) local x = W.units[u]; return x and x.level or 0 end
+function GetPlayerInfoByGUID(guid) local x = W.guids[guid]; if x then return x.class, x.class, "Human", "Human", 2, x.name, x.realm end end
+-- (secret values: W.secret is a value the game would not let the addon read)
+function issecretvalue(v) return W.secret ~= nil and v == W.secret end
+
+-------------------------------------------------------------------------------
+-- zones and /who
+-------------------------------------------------------------------------------
+
+W.zone = "Stormwind City"
+function GetRealZoneText() return W.zone end
+function GetZoneText() return W.zone end
+WHO_TAG_ZONE = "z-"
+Enum = { SocialWhoOrigin = { Unknown = 0, Social = 1, Chat = 2, Item = 3 } }
+-- [doc] FriendListDocumentation: SendWho(filter, origin, filters) is HasRestrictions; the answer is WHO_LIST_UPDATE
+W.who = { toUi = false, sent = {}, results = {} }
+C_FriendList = {
+	SendWho = function(filter, origin)
+		restricted("SendWho")
+		W.who.sent[#W.who.sent + 1] = { filter = filter, origin = origin, toUi = W.who.toUi, t = W.now }
+	end,
+	SetWhoToUi = function(b) W.who.toUi = b and true or false end,
+	GetNumWhoResults = function() return #W.who.results, W.who.total or #W.who.results end,
+	GetWhoInfo = function(i) return W.who.results[i] end,
+}
+-- the server answers the last /who: results = { { fullName, level, classStr, filename, area, fullGuildName } }
+function W.answerWho(results, total)
+	W.who.results, W.who.total = results, total
+	W.fire("WHO_LIST_UPDATE")
+end
+
+-------------------------------------------------------------------------------
+-- the profession window (C_TradeSkillUI)
+-------------------------------------------------------------------------------
+
+-- W.trade = nil (no window open) or { prof = { professionID, professionName, skillLevel, maxSkillLevel },
+-- recipes = { [id] = { name, learned, icon, isEnchantingRecipe, hyperlink } }, linked, guild, npc, ready }.
+-- W.noRecipeLink: this client has no C_TradeSkillUI.GetRecipeLink (the addon falls back).
+local function T() return W.trade end
+C_TradeSkillUI = {
+	GetBaseProfessionInfo = function() return T() and T().prof end,
+	IsTradeSkillReady = function() return T() ~= nil and T().ready ~= false end,
+	IsTradeSkillLinked = function() return T() and T().linked or false end,
+	IsTradeSkillGuild = function() return T() and T().guild or false end,
+	IsNPCCrafting = function() return T() and T().npc or false end,
+	GetAllRecipeIDs = function()
+		local ids = {}
+		for id in pairs(T() and T().recipes or {}) do ids[#ids + 1] = id end
+		table.sort(ids)
+		return ids
+	end,
+	GetRecipeInfo = function(id)
+		local r = T() and T().recipes[id]
+		if not r then return nil end
+		return { recipeID = id, name = r.name, learned = r.learned ~= false, icon = r.icon or 136244, isEnchantingRecipe = r.isEnchantingRecipe or false,
+			isDummyRecipe = false, hyperlink = r.hyperlink }
+	end,
+	GetRecipeSchematic = function(id) return { recipeID = id, outputItemID = nil, reagentSlotSchematics = {} } end,
+	OpenTradeSkill = function(skillLine) W.openedTrade = skillLine end,
+}
+setmetatable(C_TradeSkillUI, { __index = function(_, k)
+	if k == "GetRecipeLink" and not W.noRecipeLink then
+		return function(id)
+			local r = T() and T().recipes[id]
+			if not r then return nil end
+			return "|cffffd000|Henchant:" .. id .. "|h[" .. r.name .. "]|h|r"
+		end
+	end
+end })
+C_Spell = { GetSpellLink = function(id) return "|cff71d5ff|Hspell:" .. id .. ":0|h[spell " .. id .. "]|h|r" end }
+
+function W.recipeLink(id, name) return "|cffffd000|Henchant:" .. id .. "|h[" .. name .. "]|h|r" end
+
+return W

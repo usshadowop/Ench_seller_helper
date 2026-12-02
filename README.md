@@ -1,0 +1,47 @@
+# Ench Seller Helper
+
+A World of Warcraft: Forever addon for selling enchants. It lists every enchant you know and announces any of them
+with one click: say, yell, Trade chat, or a whisper to the people around you, with a check beside everyone you
+have whispered so you never whisper anyone twice by accident.
+
+## Install
+
+1. Download the zip (the newest build is in [CHANGELOG.md](CHANGELOG.md); older builds there too, to go back).
+2. Copy the `EnchSellerHelper` folder into `World of Warcraft\_forever_\Interface\AddOns\` (delete an older copy
+   first).
+3. In game: `/reload`, or log in.
+
+## Use
+
+- **`/esh`** opens the window. The first time, open your Enchanting window once (the **Open Enchanting** button):
+  your enchants are read from it and kept.
+- **The message box** at the top is what gets sent. `{enchant}` is where the enchant's link goes, for example
+  `WTS {enchant} - your mats, tips welcome!`. The line under the box shows exactly what goes out.
+- **Next to each enchant:**
+  - **Say**, **Yell**, **Trade**: send its message there.
+  - **Whisper**: opens the whisper list beside the window: the people around you. Click a name to whisper them;
+    they get a check. Clicking someone with a check asks before whispering them again.
+  - **Msg**: a message for that enchant alone (a gold * shows it has one).
+- **Shift-click** an enchant's name to put its link in your chat box.
+
+Who is "around you": players whose nameplates are up (turn on friendly player nameplates in the game's options),
+your target and mouseover, anyone who says, yells or posts in Trade, and everyone a **Scan zone** (/who) finds.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/esh` | open or close the window |
+| `/esh message <text>` | the default message (`{enchant}` = the link) |
+| `/esh channel <name or number>` | the channel the Trade button posts in (`Trade`) |
+| `/esh forget <minutes>` | how long a whisper check lasts (60; 0 = until cleared) |
+| `/esh nearby <minutes>` | how long someone stays on the whisper list after last seen (15) |
+| `/esh clear` | clear every whisper check |
+| `/esh read` | read the open Enchanting window now |
+| `/esh forgetenchants` | forget this character's enchant list |
+| `/esh version` | the version you are running |
+
+## For developers
+
+`CLAUDE.md` has the rules for changes (versions, changelog, tests). `docs/CODE-OVERVIEW.md` maps the code;
+`docs/WOW-ADDON-QUICKSTART.md` collects what is known about the Forever client. Tests: `python3 tests/run.py`.

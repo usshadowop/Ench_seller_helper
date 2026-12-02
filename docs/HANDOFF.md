@@ -1,0 +1,46 @@
+# Handoff
+
+Where the last chat left off. Bring it up to date when you end a stretch of work.
+
+## Shipped: 0.1.0 (the first build)
+
+The owner asked for:
+
+1. A window listing all their enchants. Done: `/esh`, read from the Enchanting window, grouped by slot.
+2. Next to each enchant:
+   1. Yell a message with the enchant linked and a message of their choosing. Done (Yell; the message box, and
+      Msg for a per-enchant message).
+   2. Say it. Done.
+   3. Trade chat it. Done.
+   4. Whisper it, from a list of people nearby; a click whispers them and puts a check beside them; whispering a
+      checked person again warns first. Done (the whisper panel, the "Whisper again?" box).
+
+Also copied `docs/WOW-ADDON-QUICKSTART.md` from Item Sniper unchanged (Item Sniper commit
+`3d6e200e4ff2970b8a1710de1fb054caeffb19ab`), and set up `CLAUDE.md`, the changelog and the tests the same way.
+
+## Not tested in game yet (everything)
+
+Ask the owner to check, in this order:
+
+1. `/esh` opens the window; the empty list says to open Enchanting. **Open Enchanting** opens it (if it does not,
+   opening it from the spellbook does the same job), and the enchants appear, grouped by slot. If none appear:
+   `/esh read` with the Enchanting window open prints why.
+2. **Say** on an enchant: the line shows in /say with a **working link** (hover it). The link comes from
+   `C_TradeSkillUI.GetRecipeLink`; if the game drops or garbles it, that is the first thing to look at.
+3. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
+4. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
+   otherwise target someone, or wait for someone to /say. Click a name: they get the whisper and a check; click
+   again: the box asks first.
+5. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
+   window popping open (the scan sets `SetWhoToUi(true)` for its answer, then back to false).
+6. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
+
+## Open threads / ideas for later
+
+- The owner said more features are coming. Ideas that fit: a minimap button; a key binding to open the window;
+  a timer that reminds (never auto-sends: sends must come from a click) when it is time to post in Trade again;
+  watching Trade for "LF enchanter" / an enchant's name and highlighting those people at the top of the whisper
+  list; prices per enchant (`{price}` in the message); a customer log (who was whispered what, and who answered).
+- Whisper checks are per character. If the owner sells from two enchanters, they may want them shared.
+- `Nearby.lua` leaves out the other faction only where the game says which faction someone is (units); a /say from
+  the other faction (in their language) is still listed.

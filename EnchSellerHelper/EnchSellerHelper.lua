@@ -1,0 +1,273 @@
+--[[
+	Ench Seller Helper  -  the core: namespace, saved settings, events, the slash command, and building and sending
+	the announcements (Say, Yell, Trade chat, Whisper). Loaded first (see the .toc); every other file hangs off the
+	one global table, EnchSellerHelper.
+
+	* Saved settings (account): EnchSellerHelperDB = { message, messages, tradeChannel, forgetAfter, nearbyMinutes,
+	  showAll, pos }. Per character: EnchSellerHelperCharDB = { enchants (Enchants.lua), whispered (Whisper.lua),
+	  skill, maxSkill, readAt }. A newer build fills in what an older one did not save.
+	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
+	  in front. Each enchant can have a message of its own (messages[recipeID]); an empty one means "the default".
+	* Sending. On Forever (1.60.1) chat goes through C_ChatInfo.SendChatMessage, which is HasRestrictions [doc]: it
+	  works only inside a hardware event (a click or a key press). The global SendChatMessage exists only while the
+	  game's "loadDeprecationFallbacks" setting is on [source: Blizzard_DeprecatedChatInfo], so it is the fallback
+	  here, not the first choice. Every send in this addon comes straight from a button click.
+	* Trade chat is a numbered channel: the first joined channel whose name starts with db.tradeChannel ("Trade",
+	  e.g. "Trade - City") or, when that setting is a number, that channel number.
+	* Chat lines are at most 255 characters, the link's hidden part included; a longer message is not sent.
+	* Never the whisper ("pst") sound: the owner's rule for every addon (the tests fail if a file names it).
+]]
+
+local ADDON_NAME = ...
+local ESH = {}
+_G.EnchSellerHelper = ESH
+ESH.name = type(ADDON_NAME) == "string" and ADDON_NAME or "EnchSellerHelper"
+
+ESH.MAX_CHAT = 255
+ESH.DEFAULT_MESSAGE = "{enchant} - your mats, tips welcome. Whisper me!"
+
+local DEFAULTS = {
+	message = ESH.DEFAULT_MESSAGE,
+	messages = {},       -- [recipeID] = this enchant's own message
+	tradeChannel = "Trade",
+	forgetAfter = 60,    -- minutes a whisper check lasts (0 = until cleared)
+	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
+	showAll = false,     -- list every Enchanting recipe, not only the enchants
+}
+local CHAR_DEFAULTS = { enchants = {}, whispered = {} }
+
+local function Fill(t, defaults)
+	for k, v in pairs(defaults) do
+		if t[k] == nil then t[k] = type(v) == "table" and {} or v end
+	end
+end
+
+-------------------------------------------------------------------------------
+-- Printing
+-------------------------------------------------------------------------------
+
+function ESH.print(fmt, ...)
+	local text = select("#", ...) > 0 and fmt:format(...) or fmt
+	DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffEnch Seller:|r " .. text)
+end
+
+function ESH.version()
+	local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+	return get and get(ESH.name, "Version") or "?"
+end
+
+-- "3 min ago", "1 h 5 min ago": seconds as the windows show them
+function ESH.ago(seconds)
+	seconds = math.max(0, math.floor(seconds or 0))
+	if seconds < 60 then return seconds .. " s ago" end
+	local m = math.floor(seconds / 60)
+	if m < 60 then return m .. " min ago" end
+	local h = math.floor(m / 60)
+	m = m % 60
+	return h .. " h" .. (m > 0 and (" " .. m .. " min") or "") .. " ago"
+end
+
+function ESH.trim(s) return (tostring(s or "")):match("^%s*(.-)%s*$") end
+
+-------------------------------------------------------------------------------
+-- Events: every file can listen with ESH.on(event, fn)
+-------------------------------------------------------------------------------
+
+local handlers = {}
+local events = CreateFrame("Frame")
+events:SetScript("OnEvent", function(_, event, ...)
+	for _, fn in ipairs(handlers[event] or {}) do fn(...) end
+end)
+function ESH.on(event, fn)
+	if not handlers[event] then
+		handlers[event] = {}
+		events:RegisterEvent(event)
+	end
+	table.insert(handlers[event], fn)
+end
+
+-- the window and panels redraw through this; Window.lua and Whisper.lua fill it in
+ESH.refreshers = {}
+function ESH.refresh()
+	for _, fn in ipairs(ESH.refreshers) do fn() end
+end
+
+ESH.on("ADDON_LOADED", function(name)
+	if name ~= ESH.name then return end
+	EnchSellerHelperDB = type(EnchSellerHelperDB) == "table" and EnchSellerHelperDB or {}
+	EnchSellerHelperCharDB = type(EnchSellerHelperCharDB) == "table" and EnchSellerHelperCharDB or {}
+	ESH.db, ESH.char = EnchSellerHelperDB, EnchSellerHelperCharDB
+	Fill(ESH.db, DEFAULTS)
+	Fill(ESH.char, CHAR_DEFAULTS)
+	if type(ESH.db.message) ~= "string" then ESH.db.message = ESH.DEFAULT_MESSAGE end
+	ESH.loaded = true
+	if ESH.Whisper and ESH.Whisper.prune then ESH.Whisper.prune() end
+end)
+
+-------------------------------------------------------------------------------
+-- Messages
+-------------------------------------------------------------------------------
+
+-- The message an enchant goes out with, as typed: its own when it has one, else the default. Second value: true
+-- when it is the enchant's own.
+function ESH.template(recipeID)
+	local own = ESH.db and ESH.db.messages[recipeID]
+	if type(own) == "string" and own:match("%S") then return own, true end
+	return (ESH.db and ESH.db.message) or ESH.DEFAULT_MESSAGE, false
+end
+
+-- Sets an enchant's own message; nil or blank goes back to the default.
+function ESH.setTemplate(recipeID, text)
+	text = ESH.trim(text)
+	ESH.db.messages[recipeID] = text ~= "" and text or nil
+	ESH.refresh()
+end
+
+function ESH.setDefaultTemplate(text)
+	text = ESH.trim(text)
+	ESH.db.message = text ~= "" and text or ESH.DEFAULT_MESSAGE
+	ESH.refresh()
+end
+
+-- A template with the link in it. {enchant}, in any letter case, is where the link goes; without one the link
+-- goes in front.
+function ESH.fill(template, link)
+	template = ESH.trim(template)
+	local out, n = template:gsub("{[Ee][Nn][Cc][Hh][Aa][Nn][Tt]}", function() return link end)
+	if n == 0 then out = link .. (template ~= "" and (" " .. template) or "") end
+	return ESH.trim(out)
+end
+
+-- The line that goes out for an enchant, or nil and why not.
+function ESH.buildMessage(recipeID)
+	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
+	if not e then return nil, "that enchant is not on your list" end
+	local msg = ESH.fill((ESH.template(recipeID)), ESH.Enchants.link(recipeID))
+	if #msg > ESH.MAX_CHAT then
+		return nil, ("the message is %d characters with the link, and chat takes at most %d. Shorten it."):format(#msg, ESH.MAX_CHAT)
+	end
+	return msg
+end
+
+-------------------------------------------------------------------------------
+-- Sending (only ever from a click: C_ChatInfo.SendChatMessage is restricted)
+-------------------------------------------------------------------------------
+
+ESH.KINDS = { SAY = "Say", YELL = "Yell", TRADE = "Trade", WHISPER = "Whisper" }
+ESH.lastSent = {} -- [kind] = time(): the last time each button sent something (tooltips show it)
+local recent = {} -- [kind:recipe:target] = GetTime(): a double click sends once
+
+local function MaxChannels()
+	return (Constants and Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatChannels) or 20
+end
+
+-- The Trade channel's number and name, or nil when you are not in it here.
+function ESH.tradeChannel()
+	local want = ESH.trim(ESH.db and ESH.db.tradeChannel or "Trade")
+	local number = tonumber(want)
+	if number then
+		local id, name = GetChannelName(number)
+		if id and id > 0 then return id, name end
+		return nil
+	end
+	want = want:lower()
+	for i = 1, MaxChannels() do
+		local id, name = GetChannelName(i)
+		if id and id > 0 and type(name) == "string" and name:lower():sub(1, #want) == want then return id, name end
+	end
+	return nil
+end
+
+local function SendChat(msg, chatType, target)
+	local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+	if not send then ESH.print("This client has no way for an addon to send chat.") return false end
+	send(msg, chatType, nil, target)
+	return true
+end
+
+-- Sends an enchant's message: kind is "SAY", "YELL", "TRADE" or "WHISPER" (target: the name to whisper).
+-- Returns true when the line went out.
+function ESH.send(recipeID, kind, target)
+	if not ESH.KINDS[kind] then return false, "unknown kind" end
+	local msg, why = ESH.buildMessage(recipeID)
+	if not msg then ESH.print("Not sent: %s", why) return false, why end
+	local chatType, to = kind, nil
+	if kind == "TRADE" then
+		local id = ESH.tradeChannel()
+		if not id then
+			ESH.print("Not sent: you are not in the %s channel here (Trade chat is only in cities). /esh channel <name or number> picks another channel.", ESH.db.tradeChannel)
+			return false, "no channel"
+		end
+		chatType, to = "CHANNEL", id
+	elseif kind == "WHISPER" then
+		target = ESH.trim(target)
+		if target == "" then return false, "no name" end
+		to = target
+	end
+	local key = kind .. ":" .. tostring(recipeID) .. ":" .. tostring(to or "")
+	if recent[key] and GetTime() - recent[key] < 2 then return false, "double click" end
+	if not SendChat(msg, chatType, to) then return false, "no chat" end
+	recent[key] = GetTime()
+	ESH.lastSent[kind] = time()
+	return true
+end
+
+-------------------------------------------------------------------------------
+-- The slash command: /esh (also /enchseller)
+-------------------------------------------------------------------------------
+
+local function Help()
+	ESH.print("v%s commands:", ESH.version())
+	ESH.print("  /esh                      - open or close the window")
+	ESH.print("  /esh message <text>       - the default message; {enchant} is where the link goes")
+	ESH.print("  /esh channel <name|number> - the channel the Trade button posts in (now %s)", tostring(ESH.db.tradeChannel))
+	ESH.print("  /esh forget <minutes>     - how long a whisper check lasts, 0 = until cleared (now %s)", tostring(ESH.db.forgetAfter))
+	ESH.print("  /esh nearby <minutes>     - how long someone stays on the nearby list (now %s)", tostring(ESH.db.nearbyMinutes))
+	ESH.print("  /esh clear                - clear every whisper check")
+	ESH.print("  /esh read                 - read the open Enchanting window now")
+	ESH.print("  /esh forgetenchants       - forget this character's enchant list")
+	ESH.print("  /esh version")
+end
+
+function ESH.slash(msg)
+	if not ESH.loaded then ESH.print("still loading.") return end
+	local cmd, rest = ESH.trim(msg):match("^(%S*)%s*(.-)$")
+	cmd = (cmd or ""):lower()
+	if cmd == "" or cmd == "show" then
+		if ESH.Window then ESH.Window.toggle() end
+	elseif cmd == "message" or cmd == "msg" then
+		if rest == "" then ESH.print("Default message: %s", ESH.db.message)
+		else ESH.setDefaultTemplate(rest); ESH.print("Default message: %s", ESH.db.message) end
+	elseif cmd == "channel" then
+		if rest ~= "" then ESH.db.tradeChannel = rest end
+		local id, name = ESH.tradeChannel()
+		ESH.print("The Trade button posts in %q: %s", ESH.db.tradeChannel, id and ("channel " .. id .. ", " .. tostring(name)) or "not joined here")
+	elseif cmd == "forget" then
+		local n = tonumber(rest)
+		if n and n >= 0 then ESH.db.forgetAfter = math.floor(n) end
+		ESH.print("Whisper checks last %s.", ESH.db.forgetAfter == 0 and "until you clear them" or (ESH.db.forgetAfter .. " min"))
+		ESH.refresh()
+	elseif cmd == "nearby" then
+		local n = tonumber(rest)
+		if n and n >= 1 then ESH.db.nearbyMinutes = math.floor(n) end
+		ESH.print("Someone stays on the nearby list for %d min after they were last seen.", ESH.db.nearbyMinutes)
+		ESH.refresh()
+	elseif cmd == "clear" then
+		if ESH.Whisper then ESH.Whisper.clear() end
+	elseif cmd == "read" then
+		local n, new = ESH.Enchants.read()
+		if n then ESH.print("Enchanting read: %d recipe(s), %d new.", n, new) else ESH.print("Open your Enchanting window first (%s).", tostring(new)) end
+	elseif cmd == "forgetenchants" then
+		ESH.char.enchants = {}
+		ESH.print("This character's enchant list is forgotten. Open your Enchanting window to read it again.")
+		ESH.refresh()
+	elseif cmd == "version" then
+		ESH.print("version %s", ESH.version())
+	else
+		Help()
+	end
+end
+
+SLASH_ENCHSELLERHELPER1 = "/esh"
+SLASH_ENCHSELLERHELPER2 = "/enchseller"
+SlashCmdList.ENCHSELLERHELPER = function(msg) ESH.slash(msg) end

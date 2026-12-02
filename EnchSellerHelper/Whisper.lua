@@ -1,0 +1,368 @@
+--[[
+	Ench Seller Helper  -  the whisper panel: the people around you (Nearby.lua), click one to whisper them the
+	enchant's message.
+
+	* The panel opens beside the main window from an enchant's Whisper button, for that enchant (its row is
+	  highlighted; a click on another enchant's name switches to it while the panel is open).
+	* A click on a name whispers them at once (ESH.send, inside the click) and puts a check beside them:
+	  EnchSellerHelperCharDB.whispered[key] = { t = time(), name, enchant, n }, kept between sessions.
+	* Clicking someone with a check does not whisper: a box asks first ("You whispered X 4 min ago ... Whisper
+	  again?"). Its Whisper again button sends (that click is the hardware event). So nobody is whispered twice by
+	  accident.
+	* A check lasts db.forgetAfter minutes (60 to start with; 0 = until cleared). Clear checks, or /esh clear,
+	  forgets them all.
+	* Order: people not yet whispered first, then whoever has a nameplate up, then the most recently seen.
+	* Scan zone runs a /who of your zone (Nearby.scanZone). The Name box whispers anyone by name, with the same
+	  check.
+]]
+
+local ESH = _G.EnchSellerHelper
+local Wh = {}
+ESH.Whisper = Wh
+local Tip, Button = ESH.tip, ESH.button
+
+local WIDTH, ROW_H, ROWS, ROWS_Y = 300, 20, 16, -100
+local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+
+-------------------------------------------------------------------------------
+-- The checks
+-------------------------------------------------------------------------------
+
+local function Records() return ESH.char and ESH.char.whispered or {} end
+
+local function Expired(rec)
+	local minutes = ESH.db and tonumber(ESH.db.forgetAfter) or 60
+	return minutes > 0 and (time() - (rec.t or 0)) > minutes * 60
+end
+
+-- The check for a player's key, or nil when they have none (or it has run out).
+function Wh.checked(key)
+	local rec = key and Records()[key]
+	if type(rec) ~= "table" or Expired(rec) then return nil end
+	return rec
+end
+
+-- drops the checks that have run out
+function Wh.prune()
+	local recs = Records()
+	for key, rec in pairs(recs) do
+		if type(rec) ~= "table" or Expired(rec) then recs[key] = nil end
+	end
+end
+
+function Wh.clear()
+	if ESH.char then ESH.char.whispered = {} end
+	ESH.print("Every whisper check is cleared.")
+	ESH.refresh()
+end
+
+-------------------------------------------------------------------------------
+-- Whispering (from a click only)
+-------------------------------------------------------------------------------
+
+-- Whispers a player (a name, "Name-Realm" for another realm) the enchant's message. With a check on them it asks
+-- first, unless force. Returns true when the whisper went out.
+function Wh.whisper(target, recipeID, force)
+	recipeID = recipeID or Wh.recipeID
+	if not (recipeID and ESH.Enchants.get(recipeID)) then
+		ESH.print("Pick an enchant first: the Whisper button on its row.")
+		return false, "no enchant"
+	end
+	local key, full = ESH.Nearby.key(target)
+	if not key then return false, "no name" end
+	local rec = Wh.checked(key)
+	if rec and not force then
+		Wh.ask(full, recipeID, rec)
+		return false, "already whispered"
+	end
+	local ok, why = ESH.send(recipeID, "WHISPER", full)
+	if ok then
+		local old = Records()[key]
+		local e = ESH.Enchants.get(recipeID)
+		Records()[key] = { t = time(), name = full, enchant = e and e.name, n = ((type(old) == "table" and old.n) or 0) + 1 }
+		ESH.refresh()
+	end
+	return ok, why
+end
+
+-------------------------------------------------------------------------------
+-- "Whisper again?"
+-------------------------------------------------------------------------------
+
+local ask = CreateFrame("Frame", "EnchSellerHelperAskFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+ask:SetSize(360, 124)
+ask:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
+ask:SetFrameStrata("DIALOG")
+ask:SetToplevel(true)
+ask:EnableMouse(true)
+ask:Hide()
+ESH.backdrop(ask)
+if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperAskFrame") end
+Wh.askFrame = ask
+do
+	local text = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	text:SetPoint("TOPLEFT", 16, -16)
+	text:SetPoint("RIGHT", ask, "RIGHT", -16, 0)
+	text:SetJustifyH("LEFT")
+	ask.text = text
+	local again = Button(ask, "Whisper again", 120, "EnchSellerHelperAskAgain")
+	again:SetPoint("BOTTOMRIGHT", ask, "BOTTOM", -4, 14)
+	again:SetScript("OnClick", function()
+		local name, id = ask.name, ask.recipeID
+		ask:Hide()
+		if name and id then Wh.whisper(name, id, true) end
+	end)
+	ask.again = again
+	local cancel = Button(ask, "Cancel", 120, "EnchSellerHelperAskCancel")
+	cancel:SetPoint("BOTTOMLEFT", ask, "BOTTOM", 4, 14)
+	cancel:SetScript("OnClick", function() ask:Hide() end)
+	ask.cancel = cancel
+	ask:SetScript("OnHide", function() ask.name, ask.recipeID = nil, nil end)
+end
+
+function Wh.ask(name, recipeID, rec)
+	local e = ESH.Enchants.get(recipeID)
+	ask.name, ask.recipeID = name, recipeID
+	ask.text:SetText(("You already whispered |cffffd100%s|r %s%s%s.\n\nWhisper them %s again?"):format(
+		name, ESH.ago(time() - (rec.t or 0)),
+		rec.enchant and (" (" .. rec.enchant .. ")") or "",
+		(rec.n or 1) > 1 and (", " .. rec.n .. " times in all") or "",
+		e and e.name or "this enchant"))
+	ask:Show()
+	if ask.Raise then ask:Raise() end
+	ESH.print("You already whispered %s %s: not sent. Click Whisper again in the box to send anyway.", name, ESH.ago(time() - (rec.t or 0)))
+end
+
+-------------------------------------------------------------------------------
+-- The panel
+-------------------------------------------------------------------------------
+
+local main = ESH.Window.frame
+local panel = CreateFrame("Frame", "EnchSellerHelperWhisperFrame", main, BackdropTemplateMixin and "BackdropTemplate" or nil)
+panel:SetSize(WIDTH, main:GetHeight())
+panel:SetPoint("TOPLEFT", main, "TOPRIGHT", -2, 0)
+panel:EnableMouse(true)
+panel:EnableMouseWheel(true)
+panel:Hide()
+ESH.backdrop(panel)
+Wh.panel = panel
+local ui = { rows = {}, offset = 0, list = {} }
+Wh.ui = ui
+
+do
+	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	title:SetPoint("TOPLEFT", 12, -10)
+	title:SetText("Whisper")
+	local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+	close:SetPoint("TOPRIGHT", 2, 2)
+	close:SetScript("OnClick", function() Wh.close() end)
+
+	local enchant = CreateFrame("Button", nil, panel)
+	enchant:SetPoint("TOPLEFT", 12, -30)
+	enchant:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+	enchant:SetHeight(16)
+	local et = enchant:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	et:SetAllPoints()
+	et:SetJustifyH("LEFT")
+	et:SetWordWrap(false)
+	enchant.text = et
+	Tip(enchant, function()
+		local msg, why = Wh.recipeID and ESH.buildMessage(Wh.recipeID)
+		return msg and ("A click on a name whispers:\n|cffffffff" .. msg .. "|r") or ("Will not send: " .. tostring(why))
+	end)
+	ui.enchant = enchant
+
+	local scan = Button(panel, "Scan zone (/who)", 130, "EnchSellerHelperScanButton")
+	scan:SetPoint("TOPLEFT", 12, -50)
+	scan:SetScript("OnClick", function() ESH.Nearby.scanZone() end)
+	Tip(scan, function()
+		return "Asks the game who is in your zone (/who, at most 50 names) and adds them to this list."
+			.. (ESH.Nearby.whoWait() > 0 and ("\n\nReady again in " .. math.ceil(ESH.Nearby.whoWait()) .. " s.") or "")
+	end)
+	ui.scan = scan
+	local clear = Button(panel, "Clear checks", 110, "EnchSellerHelperClearButton")
+	clear:SetPoint("LEFT", scan, "RIGHT", 6, 0)
+	clear:SetScript("OnClick", function() Wh.clear() end)
+	Tip(clear, function()
+		local m = ESH.db and ESH.db.forgetAfter or 60
+		return "Forget who you have whispered: everyone can be whispered again without the warning.\n\nChecks also run out by themselves after "
+			.. (m == 0 and "never (/esh forget <minutes> changes it)" or (m .. " min (/esh forget <minutes>)")) .. "."
+	end)
+
+	local count = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	count:SetPoint("TOPLEFT", 12, -78)
+	count:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+	count:SetJustifyH("LEFT")
+	count:SetWordWrap(false)
+	ui.count = count
+
+	local empty = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	empty:SetPoint("TOPLEFT", 16, ROWS_Y - 20)
+	empty:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+	empty:SetJustifyH("LEFT")
+	empty:SetText("Nobody seen yet.\n\nPeople show up here when their nameplate is up (turn on friendly player nameplates), when you target or mouse over them, when they say, yell or post in Trade, or after Scan zone.")
+	ui.empty = empty
+
+	-- whisper anyone by name
+	local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	label:SetPoint("BOTTOMLEFT", 12, 16)
+	label:SetText("Name:")
+	local name = CreateFrame("EditBox", "EnchSellerHelperWhisperName", panel, "InputBoxTemplate")
+	name:SetSize(150, 20)
+	name:SetPoint("BOTTOMLEFT", 52, 12)
+	name:SetAutoFocus(false)
+	local send = Button(panel, "Whisper", 70, "EnchSellerHelperWhisperNameButton")
+	send:SetPoint("LEFT", name, "RIGHT", 6, 0)
+	local function Send()
+		local who = ESH.trim(name:GetText())
+		if who == "" then return end
+		if Wh.whisper(who) then name:SetText("") end
+		name:ClearFocus()
+	end
+	send:SetScript("OnClick", Send)
+	name:SetScript("OnEnterPressed", Send)
+	name:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	Tip(name, "Whisper someone who is not on the list: type their name (Name-Realm for another realm) and press Enter.")
+	ui.name = name
+end
+
+local function ClassColor(class)
+	local c = class and ((C_ClassColor and C_ClassColor.GetClassColor and C_ClassColor.GetClassColor(class)) or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]))
+	if type(c) == "table" and c.r then return c.r, c.g, c.b end
+	return 1, 1, 1
+end
+
+local function RowTip(row)
+	local p = row.person
+	if not p then return end
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	GameTooltip:SetText(p.name, ClassColor(p.class))
+	local bits = {}
+	if p.level then bits[#bits + 1] = "Level " .. p.level end
+	if p.guild and p.guild ~= "" then bits[#bits + 1] = "<" .. p.guild .. ">" end
+	if p.zone and p.zone ~= "" then bits[#bits + 1] = p.zone end
+	if #bits > 0 then GameTooltip:AddLine(table.concat(bits, "  "), 0.8, 0.8, 0.8, true) end
+	GameTooltip:AddLine("Seen: " .. ESH.Nearby.sourcesText(p) .. (p.near and " (nameplate up now)" or (", " .. ESH.ago(GetTime() - (p.last or 0)))), 0.8, 0.8, 0.8, true)
+	local rec = Wh.checked(p.key)
+	if rec then
+		GameTooltip:AddLine(("Whispered %s%s%s. A click asks before whispering again."):format(ESH.ago(time() - rec.t), rec.enchant and (": " .. rec.enchant) or "", (rec.n or 1) > 1 and (" (" .. rec.n .. " times)") or ""), 1, 0.82, 0, true)
+	else
+		GameTooltip:AddLine("Click to whisper them this enchant's message.", 0.6, 1, 0.6, true)
+	end
+	GameTooltip:Show()
+end
+
+for i = 1, ROWS do
+	local row = CreateFrame("Button", nil, panel)
+	row:SetSize(WIDTH - 24, ROW_H)
+	row:SetPoint("TOPLEFT", 12, ROWS_Y - (i - 1) * ROW_H)
+	row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+	local check = row:CreateTexture(nil, "ARTWORK")
+	check:SetSize(14, 14)
+	check:SetPoint("LEFT", 2, 0)
+	check:SetTexture(CHECK)
+	row.check = check
+	local name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	name:SetPoint("LEFT", 20, 0)
+	name:SetWidth(140)
+	name:SetJustifyH("LEFT")
+	name:SetWordWrap(false)
+	row.nameText = name
+	local info = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	info:SetPoint("RIGHT", -2, 0)
+	info:SetPoint("LEFT", name, "RIGHT", 4, 0)
+	info:SetJustifyH("RIGHT")
+	info:SetWordWrap(false)
+	row.info = info
+	row:SetScript("OnClick", function(self) if self.person then Wh.whisper(self.person.name) end end)
+	row:SetScript("OnEnter", RowTip)
+	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	ui.rows[i] = row
+end
+
+panel:SetScript("OnMouseWheel", function(_, delta)
+	ui.offset = math.max(0, math.min(math.max(0, #ui.list - ROWS), ui.offset - delta * 3))
+	Wh.refresh()
+end)
+
+-- where someone was seen last (near, say, yell, trade, who)
+local function LastSource(p)
+	local best, at
+	for source, t in pairs(p.seen) do
+		if not at or t > at then best, at = source, t end
+	end
+	return best
+end
+
+-- the people in the panel's order: not whispered first, then nameplate up, then most recently seen
+function Wh.people()
+	local list = ESH.Nearby.list()
+	local checked = {}
+	for _, p in ipairs(list) do checked[p] = Wh.checked(p.key) and true or false end
+	table.sort(list, function(a, b)
+		if checked[a] ~= checked[b] then return not checked[a] end
+		if (a.near or false) ~= (b.near or false) then return a.near and true or false end
+		if (a.last or 0) ~= (b.last or 0) then return (a.last or 0) > (b.last or 0) end
+		return a.key < b.key
+	end)
+	return list
+end
+
+function Wh.refresh()
+	if not (ESH.db and panel:IsShown()) then return end
+	local e = Wh.recipeID and ESH.Enchants.get(Wh.recipeID)
+	ui.enchant.text:SetText("Sends: " .. (e and ESH.Enchants.link(Wh.recipeID) or "|cffff6060pick an enchant|r"))
+	local wait = ESH.Nearby.whoWait()
+	ui.scan:SetEnabled(wait <= 0)
+	ui.scan:SetText(ESH.Nearby.whoPending and "Scanning..." or "Scan zone (/who)")
+
+	local list = Wh.people()
+	ui.list = list
+	ui.offset = math.max(0, math.min(ui.offset, math.max(0, #list - ROWS)))
+	local done = 0
+	for _, p in ipairs(list) do if Wh.checked(p.key) then done = done + 1 end end
+	ui.count:SetText(("%d around you, %d whispered. Click a name to whisper."):format(#list, done))
+	ui.empty:SetShown(#list == 0)
+
+	local now = GetTime()
+	for i, row in ipairs(ui.rows) do
+		local p = list[ui.offset + i]
+		row.person = p
+		if p then
+			local rec = Wh.checked(p.key)
+			row.check:SetShown(rec ~= nil)
+			row.nameText:SetText(p.name)
+			local r, g, b = ClassColor(p.class)
+			if rec then r, g, b = r * 0.55, g * 0.55, b * 0.55 end
+			row.nameText:SetTextColor(r, g, b)
+			local seen = p.near and "nearby" or ((ESH.Nearby.SOURCES[LastSource(p)] or "seen") .. " " .. ESH.ago(now - (p.last or now)))
+			row.info:SetText(rec and ("whispered " .. ESH.ago(time() - rec.t)) or seen)
+			row:Show()
+		else
+			row:Hide()
+		end
+	end
+end
+table.insert(ESH.refreshers, Wh.refresh)
+
+do -- the ages in the list move on, and new people come in: redraw a couple of times a second while open
+	local nextAt = 0
+	panel:SetScript("OnUpdate", function()
+		local now = GetTime()
+		if now < nextAt then return end
+		nextAt = now + 0.5
+		Wh.refresh()
+	end)
+end
+panel:SetScript("OnHide", function() ask:Hide(); ESH.Window.refresh() end)
+
+-- Opens the panel for an enchant (from its Whisper button).
+function Wh.open(recipeID)
+	if recipeID then Wh.recipeID = recipeID end
+	if not main:IsShown() then ESH.Window.show() end
+	panel:Show()
+	Wh.refresh()
+	ESH.Window.refresh()
+end
+function Wh.close() panel:Hide() end
+function Wh.isOpen() return panel:IsShown() and true or false end

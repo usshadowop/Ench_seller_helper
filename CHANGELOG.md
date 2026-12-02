@@ -1,0 +1,34 @@
+# Ench Seller Helper changelog
+
+Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
+changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
+
+## 0.1.0
+
+Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+The first build.
+
+- **`/esh`** opens the window: every enchant you know, grouped by slot (Boots, Bracer, ...). The list is read from
+  your Enchanting window each time it opens (the **Open Enchanting** button opens it), and kept per character, so
+  it is there with the window closed. Rods, wands and oils show only with **All recipes** ticked. **Find** narrows
+  the list. Shift-click a name to put its link in your chat box.
+- **The message box** at the top is what every button sends. `{enchant}` is where the enchant's link goes; without
+  it the link goes in front. The line under it shows exactly what goes out and how long it is (chat takes 255
+  characters, the link included; a longer line is not sent).
+- **Each enchant's buttons:** **Say**, **Yell** and **Trade** send its line there at once (Trade: the first channel
+  you are in whose name starts with "Trade"; `/esh channel <name or number>` changes it). **Msg** gives that enchant
+  a message of its own (a gold * shows it has one; **Use default** goes back). **Whisper** opens the whisper panel.
+- **The whisper panel:** the people around you, from nameplates, your target and mouseover, who says, yells or posts
+  in Trade, and **Scan zone** (a /who of your zone). Click a name: they are whispered the enchant's line and get a
+  check. Clicking someone with a check does not whisper: a box asks first, and **Whisper again** sends anyway.
+  Checks last 60 min (`/esh forget <minutes>`, 0 = until cleared) and are kept between sessions; **Clear checks**
+  forgets them. The **Name** box whispers anyone by name, with the same check.
+
+Not tested in game yet (all of it is new): that enchant links sent from the addon show as links in chat; that
+`C_TradeSkillUI` hands over Enchanting's recipes the way it hands over Item Sniper's crafting recipes; that Scan zone's
+/who answer arrives (and does not also print in chat or open the Who window); that friendly nameplates list nearby
+players; the window layout.
+
+Saved settings: new. `EnchSellerHelperDB` (account: messages, Trade channel, times) and `EnchSellerHelperCharDB`
+(per character: the enchant list, whisper checks).

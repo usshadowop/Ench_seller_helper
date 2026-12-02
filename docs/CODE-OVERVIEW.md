@@ -1,0 +1,47 @@
+# Code overview
+
+Ench Seller Helper, version 0.1.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+part off it. Files load in `.toc` order.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.buildMessage`), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command. |
+| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the rows the window shows (`rows`), Open Enchanting (`open`). |
+| `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/yell/emote and Trade chat, and the zone scan (`scanZone`, a /who). Not saved. |
+| `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, a row per enchant with Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`). |
+| `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window, the checks (`checked`, `prune`, `clear`), whispering (`whisper`) and the "Whisper again?" box (`ask`). |
+
+## Saved data
+
+- `EnchSellerHelperDB` (account): `message` (the default message), `messages[recipeID]` (an enchant's own message),
+  `tradeChannel` ("Trade", or a channel number), `forgetAfter` (minutes a whisper check lasts, 0 = until cleared),
+  `nearbyMinutes`, `showAll`, `pos` (the window's place).
+- `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant }`,
+  `whispered[key] = { t, name, enchant, n }` (key: the lower-case name, `name-realm` for another realm), `skill`,
+  `maxSkill`, `readAt`.
+
+## Main flows
+
+- **Reading enchants.** `TRADE_SKILL_SHOW` / `_LIST_UPDATE` / `_DATA_SOURCE_CHANGED` schedule a read half a second
+  later (`Enchants.lua`, its own frame's `OnUpdate`). `Enchants.read` takes only your own Enchanting (skill line
+  333), every learned recipe, with the game's link (`C_TradeSkillUI.GetRecipeLink`, else the recipe's `hyperlink`,
+  else `C_Spell.GetSpellLink`). A read adds and updates, never drops.
+- **Sending.** A button's `OnClick` calls `ESH.send(recipeID, kind, target)`: builds the line (`buildMessage`:
+  refused over 255 characters), finds the Trade channel for `TRADE`, and calls `C_ChatInfo.SendChatMessage` inside
+  that click (it is restricted). A second identical send within 2 s is dropped (double clicks).
+- **Whispering.** A click on a name in the panel calls `Whisper.whisper(name)`: with a check on that person it shows
+  the "Whisper again?" box instead; otherwise it sends and records the check. The box's Whisper again button calls
+  `whisper(name, recipeID, true)` (its own click). Checks run out after `forgetAfter` minutes; they are pruned at
+  login.
+- **Who is around.** `Nearby.see(name, realm, source, extra)` is the one way in; a once-a-second ticker reads the
+  nameplates (`nameplate1..40`). The zone scan sets `C_FriendList.SetWhoToUi(true)`, sends the /who from the click,
+  reads `WHO_LIST_UPDATE` only when it asked, then sets `SetWhoToUi(false)` again (unless the game's Who window is
+  open); with no answer in 6 s it gives up.
+
+## Tests
+
+`tests/run.py` runs `tests/run_tests.lua` on the fake client `tests/wow_stub.lua` (cut down from Item Sniper's;
+it adds chat channels, `C_ChatInfo`, `C_TradeSkillUI`, units and nameplates, `C_FriendList` /who). `W.click(button)`
+clicks as the player would; a restricted call outside a click lands in `W.violations`.
