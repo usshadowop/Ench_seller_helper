@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.3.0
+## 0.4.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **A minimap button** with the Enchanting icon. Click it to open or close the window (as `/esh` does). Drag it
+  along the edge of the minimap to move it; it stays where you put it. It starts low on the left (west-south-west),
+  a little below where Item Sniper's button starts, so the two do not sit on top of each other.
+- `/esh minimap off` hides it, `/esh minimap on` shows it again (`/esh minimap` alone switches).
+
+Watch for: the button overlapping another addon's button (drag one of them away), and the icon sitting centred in
+its ring (it is built the same way as Item Sniper's, which is right in game). Not tested in game yet.
+
+Saved settings: one new setting, `minimap` (shown or not, and where), in `EnchSellerHelperDB`. Nothing else changed.
+
+## 0.3.0
+
+Build: `e3557b8f48c1af59bddddb3bda184e57c612f747` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e3557b8f48c1af59bddddb3bda184e57c612f747.zip))
 
 - **The whisper list no longer adds people who yell**: a yell reaches the whole zone, so they are not "around you".
   Who is on the list now: nameplates, your target and mouseover, anyone who says something or emotes near you

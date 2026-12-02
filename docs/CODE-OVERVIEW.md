@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.3.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.4.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -12,12 +12,14 @@ part off it. Files load in `.toc` order.
 | `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0), nor yells (0.3.0). Not saved. |
 | `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, a row per enchant with Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`). |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window, the checks (`checked`, `prune`, `clear`), whispering (`whisper`) and the "Whisper again?" box (`ask`). |
+| `Minimap.lua` | `ESH.Minimap` (0.4.0, loaded last): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a drag moves it along the minimap's edge. |
 
 ## Saved data
 
 - `EnchSellerHelperDB` (account): `message` (the default message), `messages[recipeID]` (an enchant's own message),
   `tradeChannel` ("Trade", or a channel number), `forgetAfter` (minutes a whisper check lasts, 0 = until cleared),
-  `nearbyMinutes`, `showAll`, `pos` (the window's place).
+  `nearbyMinutes`, `showAll`, `pos` (the window's place), `minimap = { show, angle }` (the minimap button: shown or
+  not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant }`,
   `whispered[key] = { t, name, enchant, n }` (key: the lower-case name, `name-realm` for another realm), `skill`,
   `maxSkill`, `readAt`.

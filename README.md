@@ -13,7 +13,7 @@ have whispered so you never whisper anyone twice by accident.
 
 ## Use
 
-- **`/esh`** opens the window. The first time, open your Enchanting window once (the **Open Enchanting** button):
+- **`/esh`**, or a click on the **minimap button** (the Enchanting icon), opens the window. The first time, open your Enchanting window once (the **Open Enchanting** button):
   your enchants are read from it and kept.
 - **The message box** at the top is what gets sent. `{enchant}` is where the enchant's link goes, for example
   `WTS {enchant} - your mats, tips welcome!`. The line under the box shows exactly what goes out.
@@ -40,6 +40,7 @@ People who only yell or post in Trade chat are not added: those reach far beyond
 | `/esh clear` | clear every whisper check |
 | `/esh read` | read the open Enchanting window now |
 | `/esh forgetenchants` | forget this character's enchant list |
+| `/esh minimap [on or off]` | show or hide the minimap button (drag it along the edge to move it) |
 | `/esh version` | the version you are running |
 
 ## For developers

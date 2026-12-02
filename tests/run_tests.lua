@@ -413,10 +413,41 @@ print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")
 
+print("== the minimap button (0.4.0)")
+local mmb = EnchSellerHelperMinimapButton
+check(mmb and mmb:IsShown(), "the minimap button is shown to start with")
+check(ESH.db.minimap.show == true and ESH.db.minimap.angle == 235, "at 235 degrees (clear of Item Sniper's button, at 200)")
+local mp, mrel, _, mx, my = mmb:GetPoint()
+check(mp == "CENTER" and mrel == Minimap and math.abs(mx - math.cos(math.rad(235)) * 80) < 0.01 and math.abs(my - math.sin(math.rad(235)) * 80) < 0.01,
+	"on the edge of the minimap (80 from its centre)")
+check(mmb.icon._texture == "Interface\\Icons\\Trade_Engraving", "with the addon's icon")
+W.click(mmb)
+check(win.isShown(), "a click opens the window")
+W.click(mmb)
+check(not win.isShown(), "another click closes it")
+W.tooltipLines = {}
+mmb._scripts.OnEnter(mmb)
+check(W.tooltipLines[1] == "Ench Seller Helper", "hover: its name and what it does")
+mmb._scripts.OnDragStart(mmb)
+W.cursorX, W.cursorY = W.minimapX, W.minimapY + 100
+W.run(0.2)
+mmb._scripts.OnDragStop(mmb)
+check(math.abs(ESH.db.minimap.angle - 90) < 0.01, "dragged to the top of the minimap: 90 degrees, kept")
+_, _, _, mx, my = mmb:GetPoint()
+check(math.abs(mx) < 0.01 and math.abs(my - 80) < 0.01, "and it sits there")
+check(mmb._scripts.OnUpdate == nil, "letting go stops the drag")
+W.chat = {}
+W.slash("minimap off")
+check(not mmb:IsShown() and ESH.db.minimap.show == false and lastChat("minimap button is hidden") ~= nil, "/esh minimap off hides it")
+W.fire("PLAYER_ENTERING_WORLD")
+check(not mmb:IsShown(), "and it stays hidden after a loading screen")
+W.slash("minimap")
+check(mmb:IsShown() and ESH.db.minimap.show == true, "/esh minimap shows it again")
+
 print("== slash commands")
 W.chat = {}
 W.slash("help")
-check(lastChat("/esh forget <minutes>") ~= nil, "/esh help lists the commands")
+check(lastChat("/esh forget <minutes>") ~= nil and lastChat("/esh minimap [on|off]") ~= nil, "/esh help lists the commands")
 W.slash("message LF work? {enchant}")
 check(ESH.db.message == "LF work? {enchant}", "/esh message sets the default message")
 W.slash("nearby 5")

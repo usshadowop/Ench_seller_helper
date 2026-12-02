@@ -134,6 +134,14 @@ function Frame:GetMinMaxValues() return self._min or 0, self._max or 0 end
 function Frame:SetValue(v) self._value = v end
 function Frame:GetValue() return self._value or 0 end
 UIParent = CreateFrame("Frame", "UIParent")
+-- the minimap: 140 across, its centre where W.minimapX/Y say; the cursor where W.cursorX/Y say (GetCursorPosition
+-- answers in screen pixels, which the effective scale turns into UI units: 1 here)
+Minimap = CreateFrame("Frame", "Minimap", UIParent)
+Minimap:SetSize(140, 140)
+W.minimapX, W.minimapY = 1000, 600
+function Minimap:GetCenter() return W.minimapX, W.minimapY end
+function Minimap:GetEffectiveScale() return 1 end
+function GetCursorPosition() return W.cursorX or 0, W.cursorY or 0 end
 
 function W.fire(event, ...)
 	for _, f in ipairs(W.frames) do

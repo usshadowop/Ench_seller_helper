@@ -4,7 +4,7 @@
 	one global table, EnchSellerHelper.
 
 	* Saved settings (account): EnchSellerHelperDB = { message, messages, tradeChannel, forgetAfter, nearbyMinutes,
-	  showAll, pos }. Per character: EnchSellerHelperCharDB = { enchants (Enchants.lua), whispered (Whisper.lua),
+	  showAll, pos, minimap (Minimap.lua) }. Per character: EnchSellerHelperCharDB = { enchants (Enchants.lua), whispered (Whisper.lua),
 	  skill, maxSkill, readAt }. A newer build fills in what an older one did not save.
 	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
 	  in front. Each enchant can have a message of its own (messages[recipeID]); an empty one means "the default".
@@ -226,6 +226,7 @@ local function Help()
 	ESH.print("  /esh clear                - clear every whisper check")
 	ESH.print("  /esh read                 - read the open Enchanting window now")
 	ESH.print("  /esh forgetenchants       - forget this character's enchant list")
+	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
 	ESH.print("  /esh version")
 end
 
@@ -261,6 +262,8 @@ function ESH.slash(msg)
 		ESH.char.enchants = {}
 		ESH.print("This character's enchant list is forgotten. Open your Enchanting window to read it again.")
 		ESH.refresh()
+	elseif cmd == "minimap" then
+		if ESH.Minimap and ESH.Minimap.slash then ESH.Minimap.slash(rest) else ESH.print("This client has no minimap.") end
 	elseif cmd == "version" then
 		ESH.print("version %s", ESH.version())
 	else

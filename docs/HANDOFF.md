@@ -29,6 +29,12 @@ branch, as the owner asked.
 The owner's call: people who yell are not added to the whisper list either (a yell reaches the zone). The list is
 now nameplates, target/mouseover, says and emotes, and Scan zone.
 
+## Shipped: 0.4.0
+
+A minimap button (the owner asked for one): click toggles the window, drag moves it, `/esh minimap on|off`. Built
+the same way as Item Sniper's (which looks right in game), starting at 235 degrees so the two buttons do not
+overlap. Not checked in game yet: that it sits where expected and is clear of other buttons.
+
 ## Not tested in game yet (everything)
 
 Ask the owner to check, in this order:
@@ -48,7 +54,7 @@ Ask the owner to check, in this order:
 
 ## Open threads / ideas for later
 
-- The owner said more features are coming. Ideas that fit: a minimap button; a key binding to open the window;
+- The owner said more features are coming. Ideas that fit: a key binding to open the window;
   a timer that reminds (never auto-sends: sends must come from a click) when it is time to post in Trade again;
   prices per enchant (`{price}` in the message); a customer log (who was whispered what, and who answered).
 - Whisper checks are per character. If the owner sells from two enchanters, they may want them shared.
