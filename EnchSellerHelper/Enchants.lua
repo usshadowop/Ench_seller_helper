@@ -17,6 +17,8 @@
 	  [source: Blizzard_ProfessionsFrame.lua]; it went out fine in /say [game, 0.4.0]. That is the fallback now, then
 	  the recipe info's hyperlink. A link kept by an older build gives way to the spell link the next time the enchant
 	  is sent or shown.
+	* The ticked list (0.6.0): EnchSellerHelperCharDB.ticked = { recipeID, ... } in the order they were ticked; the
+	  window's list bar sends them together in one line (ESH.LIST, see the core).
 	* An enchant is a recipe the game flags isEnchantingRecipe, or one named "Enchant <slot> - <effect>"; its slot
 	  heads its group in the window. Rods, wands and oils are recipes but not enchants: they show only with
 	  "All recipes" ticked.
@@ -80,6 +82,38 @@ function E.link(recipeID)
 	link = GameLink(recipeID)
 	if link and e then e.link = link end
 	return link or ("[" .. tostring(e and e.name or recipeID) .. "]")
+end
+
+-------------------------------------------------------------------------------
+-- The ticked list (0.6.0): enchants sent together in one line, in the order they were ticked
+-------------------------------------------------------------------------------
+
+local function Ticked() return ESH.char and ESH.char.ticked or {} end
+
+function E.isTicked(recipeID)
+	for _, id in ipairs(Ticked()) do if id == recipeID then return true end end
+	return false
+end
+
+-- Ticks (on) or unticks an enchant. One ticked now goes at the end of the line.
+function E.tick(recipeID, on)
+	if not (ESH.char and E.get(recipeID)) then return end
+	local t = ESH.char.ticked
+	for i = #t, 1, -1 do if t[i] == recipeID then table.remove(t, i) end end
+	if on then t[#t + 1] = recipeID end
+	ESH.refresh()
+end
+
+-- The ticked enchants still on this character's list, in the order they were ticked.
+function E.tickedIDs()
+	local ids = {}
+	for _, id in ipairs(Ticked()) do if E.get(id) then ids[#ids + 1] = id end end
+	return ids
+end
+
+function E.untickAll()
+	if ESH.char then ESH.char.ticked = {} end
+	ESH.refresh()
 end
 
 -------------------------------------------------------------------------------

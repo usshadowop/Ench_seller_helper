@@ -43,6 +43,15 @@ The owner's call, from their screenshots: the addon sent the yellow recipe link 
 `Enchants.link` now asks for the spell link first, every time, and keeps it (old saved yellow links are replaced);
 the recipe link is the fallback. The name's tooltip uses the same link.
 
+## Shipped: 0.6.0
+
+The owner asked for "a list of them for the messages": a tick box on each enchant row, and the ticked enchants go
+out together. Built as a list bar above the rows (Say, Yell, Trade, Whisper, Untick all) that sends one line: the
+default message with every ticked link where `{enchant}` is, in the order ticked. Kept to one line (the owner's
+no-spam rule): over 255 characters it is refused, shown in red, never split. A spell link is about 60 characters, so
+three or so fit; if the owner wants more per post, the honest options are a shorter message or fewer links, not
+several lines from one click.
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
@@ -55,14 +64,16 @@ Ask the owner to check, in this order:
 
 1. The blue spell link (0.5.0): Say on an enchant shows `[Enchant ...]` in blue, and clicking it in chat opens the
    enchant's tooltip.
-2. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
-3. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
-4. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
+2. The ticked list (0.6.0): tick two enchants, Say on the bar: one line with both links, each working. The window
+   is 24 pixels taller; check the bar and the tick boxes do not overlap anything.
+3. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
+4. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
+5. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
    otherwise target someone, or wait for someone to /say. Click a name: they get the whisper and a check; click
    again: the box asks first.
-5. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
+6. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
    window popping open (the scan sets `SetWhoToUi(true)` for its answer, then back to false).
-6. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
+7. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
 
 ## Open threads / ideas for later
 

@@ -3,7 +3,9 @@
 	enchant's message.
 
 	* The panel opens beside the main window from an enchant's Whisper button, for that enchant (its row is
-	  highlighted; a click on another enchant's name switches to it while the panel is open).
+	  highlighted; a click on another enchant's name switches to it while the panel is open), or from the list
+	  bar's Whisper, for the ticked list (ESH.LIST: every ticked enchant in one line; the ticked rows are
+	  highlighted).
 	* A click on a name whispers them at once (ESH.send, inside the click) and puts a check beside them:
 	  EnchSellerHelperCharDB.whispered[key] = { t = time(), name, enchant, n }, kept between sessions.
 	* Clicking someone with a check does not whisper: a box asks first ("You whispered X 4 min ago ... Whisper
@@ -60,16 +62,18 @@ end
 -- Whispering (from a click only)
 -------------------------------------------------------------------------------
 
--- Whispers a player (a name, "Name-Realm" for another realm) the enchant's message. With a check on them it asks
--- first, unless force. Returns true when the whisper went out.
+-- Whispers a player (a name, "Name-Realm" for another realm) the enchant's message (ESH.LIST: the ticked
+-- list's). With a check on them it asks first, unless force. Returns true when the whisper went out.
 function Wh.whisper(target, recipeID, force)
 	recipeID = recipeID or Wh.recipeID
-	if not (recipeID and ESH.Enchants.get(recipeID)) then
-		ESH.print("Pick an enchant first: the Whisper button on its row.")
+	if not recipeID then
+		ESH.print("Pick an enchant first: the Whisper button on its row, or above the list for the ticked ones.")
 		return false, "no enchant"
 	end
 	local key, full = ESH.Nearby.key(target)
 	if not key then return false, "no name" end
+	local msg, why = ESH.buildMessage(recipeID)
+	if not msg then ESH.print("Not sent: %s", why) return false, why end
 	local rec = Wh.checked(key)
 	if rec and not force then
 		Wh.ask(full, recipeID, rec)
@@ -78,8 +82,7 @@ function Wh.whisper(target, recipeID, force)
 	local ok, why = ESH.send(recipeID, "WHISPER", full)
 	if ok then
 		local old = Records()[key]
-		local e = ESH.Enchants.get(recipeID)
-		Records()[key] = { t = time(), name = full, enchant = e and e.name, n = ((type(old) == "table" and old.n) or 0) + 1 }
+		Records()[key] = { t = time(), name = full, enchant = ESH.label(recipeID), n = ((type(old) == "table" and old.n) or 0) + 1 }
 		ESH.refresh()
 	end
 	return ok, why
@@ -121,13 +124,12 @@ do
 end
 
 function Wh.ask(name, recipeID, rec)
-	local e = ESH.Enchants.get(recipeID)
 	ask.name, ask.recipeID = name, recipeID
 	ask.text:SetText(("You already whispered |cffffd100%s|r %s%s%s.\n\nWhisper them %s again?"):format(
 		name, ESH.ago(time() - (rec.t or 0)),
 		rec.enchant and (" (" .. rec.enchant .. ")") or "",
 		(rec.n or 1) > 1 and (", " .. rec.n .. " times in all") or "",
-		e and e.name or "this enchant"))
+		ESH.label(recipeID) or "this enchant"))
 	ask:Show()
 	if ask.Raise then ask:Raise() end
 	ESH.print("You already whispered %s %s: not sent. Click Whisper again in the box to send anyway.", name, ESH.ago(time() - (rec.t or 0)))
@@ -247,7 +249,7 @@ local function RowTip(row)
 	if rec then
 		GameTooltip:AddLine(("Whispered %s%s%s. A click asks before whispering again."):format(ESH.ago(time() - rec.t), rec.enchant and (": " .. rec.enchant) or "", (rec.n or 1) > 1 and (" (" .. rec.n .. " times)") or ""), 1, 0.82, 0, true)
 	else
-		GameTooltip:AddLine("Click to whisper them this enchant's message.", 0.6, 1, 0.6, true)
+		GameTooltip:AddLine(Wh.recipeID == ESH.LIST and "Click to whisper them the ticked list." or "Click to whisper them this enchant's message.", 0.6, 1, 0.6, true)
 	end
 	GameTooltip:Show()
 end
@@ -310,8 +312,9 @@ end
 
 function Wh.refresh()
 	if not (ESH.db and panel:IsShown()) then return end
-	local e = Wh.recipeID and ESH.Enchants.get(Wh.recipeID)
-	ui.enchant.text:SetText("Sends: " .. (e and ESH.Enchants.link(Wh.recipeID) or "|cffff6060pick an enchant|r"))
+	local id = Wh.recipeID
+	local sends = (id == ESH.LIST and ESH.label(id)) or (id and ESH.Enchants.get(id) and ESH.Enchants.link(id))
+	ui.enchant.text:SetText("Sends: " .. (sends or "|cffff6060pick an enchant|r"))
 	local wait = ESH.Nearby.whoWait()
 	ui.scan:SetEnabled(wait <= 0)
 	ui.scan:SetText(ESH.Nearby.whoPending and "Scanning..." or "Scan zone (/who)")
@@ -356,7 +359,7 @@ do -- the ages in the list move on, and new people come in: redraw a couple of t
 end
 panel:SetScript("OnHide", function() ask:Hide(); ESH.Window.refresh() end)
 
--- Opens the panel for an enchant (from its Whisper button).
+-- Opens the panel for an enchant (from its Whisper button), or for the ticked list (ESH.LIST).
 function Wh.open(recipeID)
 	if recipeID then Wh.recipeID = recipeID end
 	if not main:IsShown() then ESH.Window.show() end

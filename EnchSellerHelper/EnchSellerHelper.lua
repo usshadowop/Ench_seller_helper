@@ -4,10 +4,14 @@
 	one global table, EnchSellerHelper.
 
 	* Saved settings (account): EnchSellerHelperDB = { message, messages, tradeChannel, forgetAfter, nearbyMinutes,
-	  showAll, pos, minimap (Minimap.lua) }. Per character: EnchSellerHelperCharDB = { enchants (Enchants.lua), whispered (Whisper.lua),
-	  skill, maxSkill, readAt }. A newer build fills in what an older one did not save.
+	  showAll, pos, minimap (Minimap.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
+	  (Enchants.lua), whispered (Whisper.lua), skill, maxSkill, readAt }. A newer build fills in what an older one did
+	  not save.
 	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
 	  in front. Each enchant can have a message of its own (messages[recipeID]); an empty one means "the default".
+	* The ticked list (0.6.0): ESH.LIST stands for "every ticked enchant" wherever a recipeID goes (buildMessage,
+	  send, the whisper panel). It goes out as the default message with all their links side by side where {enchant}
+	  is: one line, refused like any other over 255 characters (a link is about 60 of them, so three or so fit).
 	* Sending. On Forever (1.60.1) chat goes through C_ChatInfo.SendChatMessage, which is HasRestrictions [doc]: it
 	  works only inside a hardware event (a click or a key press). The global SendChatMessage exists only while the
 	  game's "loadDeprecationFallbacks" setting is on [source: Blizzard_DeprecatedChatInfo], so it is the fallback
@@ -24,6 +28,7 @@ _G.EnchSellerHelper = ESH
 ESH.name = type(ADDON_NAME) == "string" and ADDON_NAME or "EnchSellerHelper"
 
 ESH.MAX_CHAT = 255
+ESH.LIST = "list" -- stands for the ticked enchants, wherever a recipeID goes
 ESH.DEFAULT_MESSAGE = "{enchant} - your mats, tips welcome. Whisper me!"
 
 local DEFAULTS = {
@@ -34,7 +39,7 @@ local DEFAULTS = {
 	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
 	showAll = false,     -- list every Enchanting recipe, not only the enchants
 }
-local CHAR_DEFAULTS = { enchants = {}, whispered = {} }
+local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
 
 local function Fill(t, defaults)
 	for k, v in pairs(defaults) do
@@ -138,12 +143,39 @@ function ESH.fill(template, link)
 	return ESH.trim(out)
 end
 
--- The line that goes out for an enchant, or nil and why not.
-function ESH.buildMessage(recipeID)
+-- What an enchant (or the ticked list) is called in the windows and the whisper checks.
+function ESH.label(recipeID)
+	if recipeID == ESH.LIST then
+		local n = #ESH.Enchants.tickedIDs()
+		return ("your %d ticked enchant%s"):format(n, n == 1 and "" or "s")
+	end
+	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
+	return e and e.name or nil
+end
+
+-- The line as it comes out, however long, or nil and why there is none. The ticked list: the default message
+-- with every ticked enchant's link where {enchant} is.
+function ESH.messageFor(recipeID)
+	if recipeID == ESH.LIST then
+		local ids = ESH.Enchants.tickedIDs()
+		if #ids == 0 then return nil, "nothing is ticked: tick the enchants you want in the line first" end
+		local links = {}
+		for i, id in ipairs(ids) do links[i] = ESH.Enchants.link(id) end
+		return ESH.fill(ESH.db.message, table.concat(links, " "))
+	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
 	if not e then return nil, "that enchant is not on your list" end
-	local msg = ESH.fill((ESH.template(recipeID)), ESH.Enchants.link(recipeID))
+	return ESH.fill((ESH.template(recipeID)), ESH.Enchants.link(recipeID))
+end
+
+-- The line that goes out for an enchant (or the ticked list), or nil and why not.
+function ESH.buildMessage(recipeID)
+	local msg, why = ESH.messageFor(recipeID)
+	if not msg then return nil, why end
 	if #msg > ESH.MAX_CHAT then
+		if recipeID == ESH.LIST then
+			return nil, ("the line is %d characters with the links, and chat takes at most %d. Untick an enchant or shorten the message."):format(#msg, ESH.MAX_CHAT)
+		end
 		return nil, ("the message is %d characters with the link, and chat takes at most %d. Shorten it."):format(#msg, ESH.MAX_CHAT)
 	end
 	return msg
@@ -155,7 +187,7 @@ end
 
 ESH.KINDS = { SAY = "Say", YELL = "Yell", TRADE = "Trade", WHISPER = "Whisper" }
 ESH.lastSent = {} -- [kind] = time(): the last time each button sent something (tooltips show it)
-local recent = {} -- [kind:recipe:target] = GetTime(): a double click sends once
+local recent = {} -- [kind:target:line] = GetTime(): the same line twice within 2 s (a double click) sends once
 
 local function MaxChannels()
 	return (Constants and Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatChannels) or 20
@@ -185,8 +217,8 @@ local function SendChat(msg, chatType, target)
 	return true
 end
 
--- Sends an enchant's message: kind is "SAY", "YELL", "TRADE" or "WHISPER" (target: the name to whisper).
--- Returns true when the line went out.
+-- Sends an enchant's message (ESH.LIST: the ticked list's): kind is "SAY", "YELL", "TRADE" or "WHISPER" (target:
+-- the name to whisper). Returns true when the line went out.
 function ESH.send(recipeID, kind, target)
 	if not ESH.KINDS[kind] then return false, "unknown kind" end
 	local msg, why = ESH.buildMessage(recipeID)
@@ -204,7 +236,7 @@ function ESH.send(recipeID, kind, target)
 		if target == "" then return false, "no name" end
 		to = target
 	end
-	local key = kind .. ":" .. tostring(recipeID) .. ":" .. tostring(to or "")
+	local key = kind .. ":" .. tostring(to or "") .. ":" .. msg
 	if recent[key] and GetTime() - recent[key] < 2 then return false, "double click" end
 	if not SendChat(msg, chatType, to) then return false, "no chat" end
 	recent[key] = GetTime()
@@ -259,7 +291,7 @@ function ESH.slash(msg)
 		local n, new = ESH.Enchants.read()
 		if n then ESH.print("Enchanting read: %d recipe(s), %d new.", n, new) else ESH.print("Open your Enchanting window first (%s).", tostring(new)) end
 	elseif cmd == "forgetenchants" then
-		ESH.char.enchants = {}
+		ESH.char.enchants, ESH.char.ticked = {}, {}
 		ESH.print("This character's enchant list is forgotten. Open your Enchanting window to read it again.")
 		ESH.refresh()
 	elseif cmd == "minimap" then

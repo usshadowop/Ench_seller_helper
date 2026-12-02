@@ -22,6 +22,10 @@ have whispered so you never whisper anyone twice by accident.
   - **Whisper**: opens the whisper list beside the window: the people around you. Click a name to whisper them;
     they get a check. Clicking someone with a check asks before whispering them again.
   - **Msg**: a message for that enchant alone (a gold * shows it has one).
+- **Several enchants in one line:** tick the box at the left of each enchant you want, then use **Say**, **Yell**,
+  **Trade** or **Whisper** on the bar above the list. They all go out in one message, your message box's message with
+  every ticked link where `{enchant}` is. Chat takes 255 characters and each link is about 60, so three or so fit; a
+  line that is too long shows in red and is not sent. **Untick all** empties the list.
 - **Shift-click** an enchant's name to put its link in your chat box.
 
 Who is "around you": players whose nameplates are up (turn on friendly player nameplates in the game's options),

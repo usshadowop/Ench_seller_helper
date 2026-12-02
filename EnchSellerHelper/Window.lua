@@ -1,8 +1,12 @@
 --[[
-	Ench Seller Helper  -  the main window (/esh): your enchants, each with Say, Yell, Trade, Whisper and Msg.
+	Ench Seller Helper  -  the main window (/esh): your enchants, each with a tick box, Say, Yell, Trade, Whisper
+	and Msg.
 
 	* The message box at the top is the default message; {enchant} is where the link goes. The line under it shows
-	  what goes out for the first enchant listed, with its length (chat takes 255 characters, the link included).
+	  what goes out, with its length (chat takes 255 characters, the links included): the ticked list's line when
+	  something is ticked, else the first enchant listed with the default message.
+	* The ticked list (0.6.0): the tick box on a row puts that enchant in it. The list bar's Say, Yell, Trade and
+	  Whisper send every ticked enchant in one line (ESH.LIST, see the core); Untick all empties it.
 	* One row per enchant, grouped by slot. Shift-click a name: its link goes into your chat box. Hover: the game's
 	  tooltip for it.
 	* Say, Yell, Trade: send the enchant's message there at once (ESH.send). Whisper: opens the whisper panel for
@@ -15,7 +19,7 @@ local ESH = _G.EnchSellerHelper
 local Win = {}
 ESH.Window = Win
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 640, 22, 15, -104
+local WIDTH, ROW_H, ROWS, ROWS_Y = 640, 22, 15, -128
 local HEIGHT = -ROWS_Y + ROWS * ROW_H + 34
 
 local function Tip(widget, text)
@@ -153,7 +157,7 @@ do -- Find, All recipes, Open Enchanting
 end
 
 -------------------------------------------------------------------------------
--- The rows
+-- Sending buttons (a row's, and the list bar's)
 -------------------------------------------------------------------------------
 
 local KIND_TEXT = { SAY = "Say", YELL = "Yell", TRADE = "Trade" }
@@ -162,12 +166,18 @@ local KIND_TIP = {
 	YELL = "Yell this enchant's message (heard across the zone).",
 	TRADE = "Post this enchant's message in the Trade channel.",
 }
+local LIST_TIP = {
+	SAY = "Say every ticked enchant in one line (heard around you).",
+	YELL = "Yell every ticked enchant in one line (heard across the zone).",
+	TRADE = "Post every ticked enchant in one line in the Trade channel.",
+}
 
-local function SendTip(kind)
+-- list: the list bar's button (the ticked list), else a row's (its enchant)
+local function SendTip(kind, list)
 	return function(self)
-		local id = self:GetParent().id
+		local id = list and ESH.LIST or self:GetParent().id
 		local msg, why = ESH.buildMessage(id)
-		local lines = { KIND_TIP[kind], "" , msg and ("|cffffffff" .. msg .. "|r") or ("|cffff6060Will not send: " .. tostring(why) .. "|r") }
+		local lines = { (list and LIST_TIP or KIND_TIP)[kind], "" , msg and ("|cffffffff" .. msg .. "|r") or ("|cffff6060Will not send: " .. tostring(why) .. "|r") }
 		if kind == "TRADE" then
 			local chan, name = ESH.tradeChannel()
 			lines[#lines + 1] = chan and ("Channel " .. chan .. ": " .. tostring(name)) or ("|cffff8800You are not in the " .. tostring(ESH.db.tradeChannel) .. " channel here (only in cities).|r")
@@ -176,6 +186,43 @@ local function SendTip(kind)
 		return table.concat(lines, "\n")
 	end
 end
+
+do -- the list bar: what is ticked, and the buttons that send it all in one line
+	local count = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	count:SetPoint("TOPLEFT", 14, -106)
+	count:SetJustifyH("LEFT")
+	count:SetWordWrap(false)
+	ui.tickCount = count
+
+	local untick = Button(win, "Untick all", 80, "EnchSellerHelperUntickButton")
+	untick:SetPoint("TOPRIGHT", -14, -101)
+	untick:SetScript("OnClick", function() ESH.Enchants.untickAll() end)
+	Tip(untick, "Empty the ticked list.")
+	local whisper = Button(win, "Whisper", 66, "EnchSellerHelperListWhisper")
+	whisper:SetPoint("RIGHT", untick, "LEFT", -10, 0)
+	whisper:SetScript("OnClick", function() ESH.Whisper.open(ESH.LIST) end)
+	Tip(whisper, "Opens the whisper list for the ticked list: click a name to whisper them every ticked enchant in one line; a check marks who you have whispered.")
+	ui.listSend = { WHISPER = whisper }
+	local prev = whisper
+	for _, kind in ipairs({ "TRADE", "YELL", "SAY" }) do
+		local b = Button(win, KIND_TEXT[kind], kind == "TRADE" and 52 or 46, "EnchSellerHelperList" .. KIND_TEXT[kind])
+		b:SetPoint("RIGHT", prev, "LEFT", -4, 0)
+		b:SetScript("OnClick", function() ESH.send(ESH.LIST, kind) end)
+		Tip(b, SendTip(kind, true))
+		ui.listSend[kind] = b
+		prev = b
+	end
+	count:SetPoint("RIGHT", prev, "LEFT", -8, 0)
+	local line = win:CreateTexture(nil, "ARTWORK")
+	line:SetColorTexture(1, 1, 1, 0.12)
+	line:SetHeight(1)
+	line:SetPoint("TOPLEFT", 12, ROWS_Y + 3)
+	line:SetPoint("TOPRIGHT", -12, ROWS_Y + 3)
+end
+
+-------------------------------------------------------------------------------
+-- The rows
+-------------------------------------------------------------------------------
 
 local function MakeRow(i)
 	local row = CreateFrame("Frame", nil, win)
@@ -192,9 +239,17 @@ local function MakeRow(i)
 	header:SetPoint("LEFT", 2, 0)
 	row.header = header
 
+	-- the tick box: in the ticked list or not
+	local tick = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+	tick:SetSize(22, 22)
+	tick:SetPoint("LEFT", 0, 0)
+	tick:SetScript("OnClick", function(self) ESH.Enchants.tick(self:GetParent().id, self:GetChecked() and true or false) end)
+	Tip(tick, "Tick to add this enchant to the ticked list: Say, Yell, Trade and Whisper above the list send every ticked enchant in one line, in the order you ticked them.")
+	row.tick = tick
+
 	local icon = row:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(18, 18)
-	icon:SetPoint("LEFT", 4, 0)
+	icon:SetPoint("LEFT", tick, "RIGHT", 2, 0)
 	row.icon = icon
 
 	-- the buttons, right to left
@@ -259,6 +314,7 @@ end
 for i = 1, ROWS do MakeRow(i) end
 
 local function ShowEnchant(row, on)
+	row.tick:SetShown(on)
 	row.icon:SetShown(on)
 	row.name:SetShown(on)
 	row.msg:SetShown(on)
@@ -325,10 +381,26 @@ function Win.refresh()
 	ui.bar:SetValue(ui.offset)
 	ui.bar:SetShown(#list > ROWS)
 
-	-- what the default message comes out as, with the first enchant on the list
+	-- the ticked list: how many, and its line's length
+	local ticked, isTicked = ESH.Enchants.tickedIDs(), {}
+	for _, id in ipairs(ticked) do isTicked[id] = true end
+	local listLine = ESH.messageFor(ESH.LIST)
+	local tooLong = listLine and #listLine > ESH.MAX_CHAT
+	if #ticked == 0 then
+		ui.tickCount:SetText("|cff888888Tick enchants to send several in one line.|r")
+	else
+		ui.tickCount:SetText(("Ticked: %d %s(%d/%d)|r"):format(#ticked, tooLong and "|cffff6060too long " or "|cff888888", #listLine, ESH.MAX_CHAT))
+	end
+	for _, b in pairs(ui.listSend) do b:SetEnabled(#ticked > 0) end
+
+	-- what goes out: the ticked list's line, else the default message with the first enchant on the list
 	local first
 	for _, r in ipairs(list) do if r.id then first = r.id break end end
-	if first then
+	if listLine then
+		local len = ("%d/%d"):format(#listLine, ESH.MAX_CHAT)
+		if tooLong then len = "|cffff6060" .. len .. "|r" end
+		ui.preview:SetText(("Ticked list goes out as (%s): %s"):format(len, listLine))
+	elseif first then
 		local out = ESH.fill(ESH.db.message, ESH.Enchants.link(first))
 		ui.preview:SetText(("Goes out as (%d/%d): %s"):format(#out, ESH.MAX_CHAT, out))
 	else
@@ -352,7 +424,9 @@ function Win.refresh()
 			row.name.text:SetText(r.e.enchant and r.e.name or ("|cffaaaaaa" .. tostring(r.e.name) .. "|r"))
 			local _, own = ESH.template(r.id)
 			row.msg:SetText(own and "Msg|cffffd100*|r" or "Msg")
-			row.sel:SetShown(ESH.Whisper.isOpen() and ESH.Whisper.recipeID == r.id)
+			row.tick:SetChecked(isTicked[r.id] or false)
+			local whisperFor = ESH.Whisper.isOpen() and ESH.Whisper.recipeID
+			row.sel:SetShown(whisperFor == r.id or (whisperFor == ESH.LIST and isTicked[r.id]) or false)
 		end
 	end
 

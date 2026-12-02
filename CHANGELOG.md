@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.5.0
+## 0.6.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Send several enchants in one line.** Every enchant row now has a **tick box** at its left. Tick the enchants you
+  want, and the new bar above the list sends them all in one message: **Say**, **Yell**, **Trade**, or **Whisper**.
+  The line is your message box's message, with every ticked link side by side where `{enchant}` is, for example
+  `WTS [Enchant Boots - Minor Agility] [Enchant Bracer - Minor Health] - your mats...`. The links go in the order you
+  ticked them. An enchant's own message (Msg) is not used for the list.
+- The line under the message box shows exactly what the list sends and its length. **Chat takes 255 characters, and
+  each link is about 60 of them**, so three or so enchants fit with a short message. A line that is too long shows in
+  red and is **not sent** (it is never split into two messages): untick one or shorten the message.
+- **Whisper** on the bar opens the whisper list for the ticked list: a click on a name whispers them the whole line
+  and gives them a check, and someone already whispered is asked about first, as before. The ticked rows light up.
+- **Untick all** empties the list. The ticks are kept per character between sessions.
+
+Watch for: the tick boxes and the new bar fitting the window (it is a little taller), and several links in one line
+showing in chat. Not tested in game yet. Saved settings: one new per-character list, `ticked`. Nothing else changed.
+
+## 0.5.0
+
+Build: `2ab734cfa96ba54e177406b6a188f459b734c280` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/2ab734cfa96ba54e177406b6a188f459b734c280.zip))
 
 - **Enchants now go out with the blue spell link**, `[Enchant Chest - Inferior Stamina]`, the same link your whisper
   macro sends (`C_Spell.GetSpellLink`), instead of the yellow recipe link `[Enchanting: Enchant Chest - Inferior

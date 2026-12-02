@@ -1,16 +1,16 @@
 # Code overview
 
-Ench Seller Helper, version 0.5.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.6.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
 
 | File | What it holds |
 |---|---|
-| `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.buildMessage`), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command. |
-| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the rows the window shows (`rows`), Open Enchanting (`open`). |
+| `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.messageFor`, `ESH.buildMessage`, `ESH.label`; `ESH.LIST` stands for the ticked list wherever a recipeID goes), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command. |
+| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). |
 | `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0), nor yells (0.3.0). Not saved. |
-| `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, a row per enchant with Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`). |
+| `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with a tick box, Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`). |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window, the checks (`checked`, `prune`, `clear`), whispering (`whisper`) and the "Whisper again?" box (`ask`). |
 | `Minimap.lua` | `ESH.Minimap` (0.4.0, loaded last): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a drag moves it along the minimap's edge. |
 
@@ -21,6 +21,7 @@ part off it. Files load in `.toc` order.
   `nearbyMinutes`, `showAll`, `pos` (the window's place), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant }`,
+  `ticked = { recipeID, ... }` (0.6.0: the ticked list, in the order ticked),
   `whispered[key] = { t, name, enchant, n }` (key: the lower-case name, `name-realm` for another realm), `skill`,
   `maxSkill`, `readAt`.
 
@@ -36,7 +37,12 @@ part off it. Files load in `.toc` order.
   brackets.
 - **Sending.** A button's `OnClick` calls `ESH.send(recipeID, kind, target)`: builds the line (`buildMessage`:
   refused over 255 characters), finds the Trade channel for `TRADE`, and calls `C_ChatInfo.SendChatMessage` inside
-  that click (it is restricted). A second identical send within 2 s is dropped (double clicks).
+  that click (it is restricted). The same line to the same place again within 2 s is dropped (double clicks).
+- **The ticked list** (0.6.0). A row's tick box calls `Enchants.tick`. The list bar's buttons send `ESH.LIST`:
+  `messageFor(ESH.LIST)` is the default message with every ticked enchant's link (`Enchants.link`), joined by
+  spaces, where `{enchant}` is; enchants' own messages are not used. One line only: over 255 characters it is
+  refused, never split. The bar's Whisper opens the whisper panel with `recipeID = ESH.LIST`; checks and the
+  "Whisper again?" box work the same, the check's `enchant` reading "your N ticked enchants".
 - **Whispering.** A click on a name in the panel calls `Whisper.whisper(name)`: with a check on that person it shows
   the "Whisper again?" box instead; otherwise it sends and records the check. The box's Whisper again button calls
   `whisper(name, recipeID, true)` (its own click). Checks run out after `forgetAfter` minutes; they are pruned at

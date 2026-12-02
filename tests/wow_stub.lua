@@ -168,9 +168,11 @@ function W.press(fn) -- a hardware event: a click or a key press
 	W.hw = false
 	if not ok then error(err, 0) end
 end
--- clicks a button as the player would: nothing happens when it is disabled or not visible
+-- clicks a button as the player would: nothing happens when it is disabled or not visible. A CheckButton ticks or
+-- unticks itself before its OnClick runs, as the game's do (the addon's OnClick reads GetChecked).
 function W.click(button, mouseButton)
 	if not button or button._disabled or not button:IsVisible() then return false end
+	if button._kind == "CheckButton" then button._checked = not button._checked end
 	W.press(function() Fire(button, "OnClick", mouseButton or "LeftButton") end)
 	return true
 end
