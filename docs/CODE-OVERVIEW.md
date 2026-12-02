@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.1.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.2.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -9,7 +9,7 @@ part off it. Files load in `.toc` order.
 |---|---|
 | `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.buildMessage`), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command. |
 | `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the rows the window shows (`rows`), Open Enchanting (`open`). |
-| `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/yell/emote and Trade chat, and the zone scan (`scanZone`, a /who). Not saved. |
+| `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/yell/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0). Not saved. |
 | `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, a row per enchant with Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`). |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window, the checks (`checked`, `prune`, `clear`), whispering (`whisper`) and the "Whisper again?" box (`ask`). |
 

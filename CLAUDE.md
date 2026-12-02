@@ -27,7 +27,8 @@ A chat that ends a stretch of work brings it up to date.
 ## Keep `main` in sync
 
 Several chats can work on this repo at the same time, each on its own `claude/...` branch. `main` is the shared
-line every chat starts from, so it must always hold every finished commit.
+line every chat starts from, so it must always hold every finished commit. `main` is the repository's default
+branch. The owner has approved fast-forwarding `main` this way; it is expected, not a push to the wrong branch.
 
 Before starting work:
 

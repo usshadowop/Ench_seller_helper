@@ -18,6 +18,12 @@ The owner asked for:
 Also copied `docs/WOW-ADDON-QUICKSTART.md` from Item Sniper unchanged (Item Sniper commit
 `3d6e200e4ff2970b8a1710de1fb054caeffb19ab`), and set up `CLAUDE.md`, the changelog and the tests the same way.
 
+## Shipped: 0.2.0
+
+The owner's call: people who post in Trade chat are not added to the whisper list (Trade is not "near me"); anyone
+who says something (or emotes) near you is. `main` was created from this line and made the repository's default
+branch, as the owner asked.
+
 ## Not tested in game yet (everything)
 
 Ask the owner to check, in this order:
@@ -39,8 +45,7 @@ Ask the owner to check, in this order:
 
 - The owner said more features are coming. Ideas that fit: a minimap button; a key binding to open the window;
   a timer that reminds (never auto-sends: sends must come from a click) when it is time to post in Trade again;
-  watching Trade for "LF enchanter" / an enchant's name and highlighting those people at the top of the whisper
-  list; prices per enchant (`{price}` in the message); a customer log (who was whispered what, and who answered).
+  prices per enchant (`{price}` in the message); a customer log (who was whispered what, and who answered).
 - Whisper checks are per character. If the owner sells from two enchanters, they may want them shared.
 - `Nearby.lua` leaves out the other faction only where the game says which faction someone is (units); a /say from
   the other faction (in their language) is still listed.

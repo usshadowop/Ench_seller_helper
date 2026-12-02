@@ -7,7 +7,8 @@
 	  options; without them this source sees only your target and mouseover.
 	* "say": who said something or emoted around you (CHAT_MSG_SAY, CHAT_MSG_EMOTE, CHAT_MSG_TEXT_EMOTE).
 	* "yell": who yelled (CHAT_MSG_YELL; a yell reaches the zone).
-	* "trade": who spoke in the Trade channel (CHAT_MSG_CHANNEL; the same channel the Trade button uses).
+	(Not who posts in Trade or any other channel (0.2.0, the owner's call): channels reach far beyond where you
+	stand, so those people are not "near you".)
 	* "who": a zone scan, C_FriendList.SendWho('z-"<zone>"'), only from the Scan zone button: SendWho is
 	  HasRestrictions [doc], so a click. Its answer is WHO_LIST_UPDATE, read with GetNumWhoResults / GetWhoInfo. The
 	  game sends a /who answer to its Who window only while SetWhoToUi is true (Blizzard's LFG who list sets it on
@@ -22,7 +23,7 @@ local N = {}
 ESH.Nearby = N
 N.people = {} -- [key] = { key, name (whisper target), short, class, level, guild, zone, seen = { [source] = GetTime() }, last, near }
 
-N.SOURCES = { near = "nearby", say = "said", yell = "yelled", trade = "Trade", who = "/who" }
+N.SOURCES = { near = "nearby", say = "said", yell = "yelled", who = "/who" }
 N.WHO_COOLDOWN = 5 -- seconds between zone scans (the server answers one /who at a time)
 
 local function Plain(v)
@@ -54,7 +55,7 @@ function N.selfKey()
 	return N.key(UnitName and UnitName("player"))
 end
 
--- Someone was seen (source: near, say, yell, trade or who). extra: { class, level, guild, zone } when known.
+-- Someone was seen (source: near, say, yell or who). extra: { class, level, guild, zone } when known.
 function N.see(name, realm, source, extra)
 	local key, full, short = N.key(name, realm)
 	if not key or key == N.selfKey() then return nil end
@@ -117,14 +118,6 @@ ESH.on("CHAT_MSG_SAY", OnChat("say"))
 ESH.on("CHAT_MSG_EMOTE", OnChat("say"))
 ESH.on("CHAT_MSG_TEXT_EMOTE", OnChat("say"))
 ESH.on("CHAT_MSG_YELL", OnChat("yell"))
-ESH.on("CHAT_MSG_CHANNEL", function(_, sender, _, channelName, _, _, _, channelIndex, channelBaseName, _, _, guid)
-	local trade = ESH.tradeChannel and ESH.tradeChannel()
-	local base = Plain(channelBaseName) or Plain(channelName)
-	local want = ESH.trim(ESH.db and ESH.db.tradeChannel or "Trade"):lower()
-	local isTrade = (trade and Plain(channelIndex) == trade)
-		or (type(base) == "string" and base:lower():gsub("^%d+%.%s*", ""):sub(1, #want) == want)
-	if isTrade then N.see(sender, nil, "trade", { class = ClassFromGUID(guid) }) end
-end)
 ESH.on("NAME_PLATE_UNIT_ADDED", function(unit) local p = SeeUnit(unit, "near"); if p then p.near = true end end)
 ESH.on("PLAYER_TARGET_CHANGED", function() SeeUnit("target", "near") end)
 ESH.on("UPDATE_MOUSEOVER_UNIT", function() SeeUnit("mouseover", "near") end)

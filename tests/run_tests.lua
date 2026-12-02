@@ -278,9 +278,12 @@ check(N.people.bryn and N.people.bryn.name == "Bryn" and N.people.bryn.seen.say 
 W.fire("CHAT_MSG_YELL", "hi", "Cass-Other Realm")
 check(N.people["cass-otherrealm"] and N.people["cass-otherrealm"].name == "Cass-OtherRealm", "another realm's player keeps the realm: Cass-OtherRealm")
 W.fire("CHAT_MSG_CHANNEL", "LF enchanter boots", "Dorn", "Common", "2. Trade - City", "Dorn", "", 0, 2, "Trade - City")
-check(N.people.dorn and N.people.dorn.seen.trade, "someone posting in Trade")
+check(N.people.dorn == nil, "(0.2.0) not someone posting in Trade: Trade reaches far beyond where you stand")
 W.fire("CHAT_MSG_CHANNEL", "hello", "Eve", "Common", "1. General - Stormwind City", "Eve", "", 0, 1, "General - Stormwind City")
 check(N.people.eve == nil, "not someone in General")
+W.fire("CHAT_MSG_EMOTE", "waves", "Lio")
+W.fire("CHAT_MSG_TEXT_EMOTE", "Mara waves at you.", "Mara")
+check(N.people.lio and N.people.lio.seen.say and N.people.mara and N.people.mara.seen.say, "someone who emotes around you counts as saying")
 W.fire("CHAT_MSG_SAY", "WTS enchants", "Tester-Forever")
 check(N.people.tester == nil, "not you, saying your own line")
 W.secret = "Hidden"
@@ -334,6 +337,8 @@ end
 W.sent, W.chat = {}, {}
 wh.refresh()
 check(personRow("Aelinn") and personRow("Gale") and personRow("Cass-OtherRealm"), "the panel lists them")
+check(personRow("Bryn") and personRow("Bryn").info:GetText():find("said", 1, true), "someone who said something is on the panel, marked \"said\"")
+check(personRow("Dorn") == nil, "the Trade poster is not")
 check(not personRow("Aelinn").check:IsShown(), "no check before a whisper")
 check(W.click(personRow("Aelinn")), "click Aelinn")
 check(#W.sent == 1 and lastSent().chatType == "WHISPER" and lastSent().target == "Aelinn" and lastSent().msg == ESH.buildMessage(7867), "Aelinn is whispered the enchant's line")

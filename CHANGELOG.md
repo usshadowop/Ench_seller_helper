@@ -3,9 +3,20 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.1.0
+## 0.2.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **The whisper list no longer adds people who post in Trade chat** (or any other channel): Trade reaches far
+  beyond where you stand, so they are not "around you". Who is on the list now: nameplates, your target and
+  mouseover, anyone who says something or emotes near you (marked "said"), anyone who yells, and Scan zone.
+- The Trade *button* is unchanged: it still posts your enchant in Trade chat.
+
+Not tested in game yet: nothing new beyond 0.1.0's list (below). Saved settings: unchanged.
+
+## 0.1.0
+
+Build: `717860ad192bd068f03785215a6268089d708fc7` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/717860ad192bd068f03785215a6268089d708fc7.zip))
 
 The first build.
 
