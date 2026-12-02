@@ -95,6 +95,7 @@ local RECIPES = {
 	[7421] = { name = "Runed Copper Rod" },
 	[25124] = { name = "Minor Wizard Oil" },
 }
+for id, r in pairs(RECIPES) do W.spellNames[id] = r.name end -- every recipe is a spell with its name
 local ENCHANTING = { professionID = 333, professionName = "Enchanting", skillLevel = 150, maxSkillLevel = 225 }
 
 W.trade = { prof = { professionID = 197, professionName = "Tailoring", skillLevel = 100, maxSkillLevel = 150 }, recipes = { [3915] = { name = "Brown Linen Shirt" } } }
@@ -120,7 +121,7 @@ local kept = 0
 for _ in pairs(ESH.char.enchants) do kept = kept + 1 end
 check(kept == 7, "every learned recipe is kept (7), the unlearned one is not: " .. kept)
 check(ESH.char.enchants[13846] == nil, "an unlearned recipe is not kept")
-check(ESH.char.enchants[7867].link == W.recipeLink(7867, "Enchant Boots - Minor Agility"), "the link is the game's recipe link")
+check(ESH.char.enchants[7867].link == W.spellLink(7867, "Enchant Boots - Minor Agility"), "the link is the enchant's spell link (blue, as the owner's macro sends)")
 check(ESH.char.enchants[7867].slot == "Boots" and ESH.char.enchants[7745].slot == "2H Weapon", "the slot comes from the name")
 check(ESH.char.enchants[7454].enchant == true, "an enchant the game does not flag is an enchant by its name")
 check(ESH.char.enchants[7421].enchant == false and ESH.char.enchants[25124].enchant == false, "a rod and an oil are recipes, not enchants")
@@ -143,20 +144,30 @@ W.run(3)
 check(ESH.char.enchants[7867] ~= nil, "a read never drops a recipe (the window's filters can hide some)")
 W.trade.recipes = RECIPES
 
--- the link when the client has no GetRecipeLink
+-- the link when the game gives no spell link
+W.noSpellLink = true
+ESH.char.enchants = {}
+check(ESH.Enchants.read() == 7, "read again")
+check(ESH.char.enchants[7867].link == W.recipeLink(7867, "Enchant Boots - Minor Agility"), "without a spell link: the recipe link (yellow)")
+check(ESH.Enchants.link(7867) == W.recipeLink(7867, "Enchant Boots - Minor Agility"), "and it goes out with that")
 W.noRecipeLink = true
 RECIPES[7418].hyperlink = "|cffffd000|Henchant:7418|h[Bracer Health]|h|r"
 ESH.char.enchants = {}
 check(ESH.Enchants.read() == 7, "read again")
-check(ESH.char.enchants[7418].link == RECIPES[7418].hyperlink, "without GetRecipeLink: the recipe info's hyperlink")
-check(ESH.char.enchants[7867].link:find("|Hspell:7867", 1, true) ~= nil, "without either: C_Spell.GetSpellLink")
-W.noRecipeLink = nil
+check(ESH.char.enchants[7418].link == RECIPES[7418].hyperlink, "without that either: the recipe info's hyperlink")
+check(ESH.Enchants.link(7418) == RECIPES[7418].hyperlink, "and it goes out with that")
+check(ESH.Enchants.link(7867) == "[Enchant Boots - Minor Agility]", "with no link at all: the name in brackets")
+-- an enchant kept by an older build, with the yellow recipe link
+W.noSpellLink, W.noRecipeLink = nil, nil
 RECIPES[7418].hyperlink = nil
+ESH.char.enchants[7867].link = W.recipeLink(7867, "Enchant Boots - Minor Agility")
+check(ESH.Enchants.link(7867) == W.spellLink(7867, "Enchant Boots - Minor Agility"), "an enchant kept with the yellow recipe link (before 0.5.0) goes out with the blue spell link")
+check(ESH.char.enchants[7867].link == W.spellLink(7867, "Enchant Boots - Minor Agility"), "and keeps the spell link")
 ESH.char.enchants = {}
 ESH.Enchants.read()
 W.trade = nil
 W.fire("TRADE_SKILL_CLOSE")
-local BOOTS = W.recipeLink(7867, "Enchant Boots - Minor Agility")
+local BOOTS = W.spellLink(7867, "Enchant Boots - Minor Agility")
 
 -------------------------------------------------------------------------------
 print("== messages")
@@ -185,9 +196,12 @@ local function rowFor(id)
 end
 local boots = rowFor(7867)
 check(boots ~= nil and boots.name.text:GetText() == "Enchant Boots - Minor Agility", "the window lists the enchant")
+W.tooltipLink = nil
+boots.name._scripts.OnEnter(boots.name)
+check(W.tooltipLink == BOOTS, "hover a name: the game's tooltip for its spell link")
 check(win.ui.rows[1].header:GetText() == "2H Weapon" and win.ui.rows[1].header:IsShown() and not win.ui.rows[1].send.SAY:IsShown(), "slot headings are rows without buttons")
 check(win.ui.status:GetText():find("5 enchant(s) listed. Enchanting 150/225", 1, true) ~= nil, "the status line: how many, the skill")
-check(win.ui.preview:GetText():find("Goes out as (", 1, true) and win.ui.preview:GetText():find("|Henchant:", 1, true), "under the message: what goes out, with a link")
+check(win.ui.preview:GetText():find("Goes out as (", 1, true) and win.ui.preview:GetText():find("|Hspell:", 1, true), "under the message: what goes out, with a link")
 
 W.sent = {}
 check(W.click(boots.send.SAY), "click Say")
@@ -247,7 +261,7 @@ check(W.inserted == BOOTS, "shift-click on a name puts the link in the chat box"
 
 W.type(win.ui.edit, "WTS {enchant} - PST")
 check(ESH.db.message == "WTS {enchant} - PST", "the message box sets the default message")
-check(ESH.buildMessage(7418) == "WTS " .. W.recipeLink(7418, "Enchant Bracer - Minor Health") .. " - PST", "every enchant without its own message uses it")
+check(ESH.buildMessage(7418) == "WTS " .. W.spellLink(7418, "Enchant Bracer - Minor Health") .. " - PST", "every enchant without its own message uses it")
 
 W.type(win.ui.find_edit, "boots")
 check(rowFor(7867) and not rowFor(7418), "Find narrows the list")

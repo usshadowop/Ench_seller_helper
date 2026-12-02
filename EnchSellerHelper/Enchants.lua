@@ -2,16 +2,21 @@
 	Ench Seller Helper  -  your enchants: read from the Enchanting window, kept per character.
 
 	* The game hands an addon a profession's recipes only while its window is open. On Forever that is
-	  C_TradeSkillUI, as Item Sniper's Craft.lua reads it (in game since its 1.87.0): GetBaseProfessionInfo,
+	  C_TradeSkillUI, as Item Sniper's Craft.lua reads it (in game since its 1.87.0; Enchanting read this way in game
+	  with 0.4.0, "10 recipe(s) known"): GetBaseProfessionInfo,
 	  GetAllRecipeIDs (or GetFilteredRecipeIDs), GetRecipeInfo with "learned". So Enchanting is read a moment after
 	  its window opens or changes (TRADE_SKILL_SHOW, TRADE_SKILL_LIST_UPDATE, TRADE_SKILL_DATA_SOURCE_CHANGED) and
 	  kept in EnchSellerHelperCharDB.enchants[recipeID] = { name, link, icon, slot, enchant }. Only your own
 	  Enchanting (not a linked or guild profession, not an NPC's). A read adds and updates; it never drops a
 	  recipe, because the window's filters can hide some.
 	* Enchanting is the profession whose professionID (or parent's) is 333, or whose name has "enchant" in it.
-	* The link: C_TradeSkillUI.GetRecipeLink(recipeID), what Blizzard's own profession window puts in chat
-	  [source: Blizzard_ProfessionsFrame.lua, forever branch]; else the recipe info's hyperlink; else
-	  C_Spell.GetSpellLink. It is kept with the recipe, so the list works with the window closed.
+	* The link (0.5.0, the owner's choice): the enchant's spell link, C_Spell.GetSpellLink(recipeID), the blue
+	  "[Enchant Chest - Inferior Stamina]" the owner's own whisper macro sends [game]. It needs no profession window,
+	  so it is asked for fresh each time (E.link) and kept. Before 0.5.0 the addon sent C_TradeSkillUI.GetRecipeLink,
+	  the yellow "[Enchanting: Enchant Chest - Inferior Stamina]" that Blizzard's profession window puts in chat
+	  [source: Blizzard_ProfessionsFrame.lua]; it went out fine in /say [game, 0.4.0]. That is the fallback now, then
+	  the recipe info's hyperlink. A link kept by an older build gives way to the spell link the next time the enchant
+	  is sent or shown.
 	* An enchant is a recipe the game flags isEnchantingRecipe, or one named "Enchant <slot> - <effect>"; its slot
 	  heads its group in the window. Rods, wands and oils are recipes but not enchants: they show only with
 	  "All recipes" ticked.
@@ -37,28 +42,42 @@ end
 
 local function IsLink(s) return type(s) == "string" and s:find("|H", 1, true) ~= nil end
 
--- the game's link for a recipe, from whichever call this client has
-local function GameLink(recipeID, info)
-	local T = C_TradeSkillUI
-	if T and T.GetRecipeLink then
-		local ok, link = pcall(T.GetRecipeLink, recipeID)
-		if ok and IsLink(link) then return link end
-	end
-	if info and IsLink(info.hyperlink) then return info.hyperlink end
+-- the enchant's spell link (blue), or nil when the game has none for it
+local function SpellLink(recipeID)
 	if C_Spell and C_Spell.GetSpellLink then
 		local ok, link = pcall(C_Spell.GetSpellLink, recipeID)
 		if ok and IsLink(link) then return link end
 	end
 	return nil
 end
+E.spellLink = SpellLink
+
+-- the game's link for a recipe: the spell link, else the recipe link (yellow), else the recipe info's hyperlink
+local function GameLink(recipeID, info)
+	local link = SpellLink(recipeID)
+	if link then return link end
+	local T = C_TradeSkillUI
+	if T and T.GetRecipeLink then
+		local ok, recipeLink = pcall(T.GetRecipeLink, recipeID)
+		if ok and IsLink(recipeLink) then return recipeLink end
+	end
+	if info and IsLink(info.hyperlink) then return info.hyperlink end
+	return nil
+end
 
 function E.get(recipeID) return ESH.char and ESH.char.enchants[recipeID] end
 
--- The link an enchant goes out with: the one kept from the game, else a fresh one, else its name in brackets.
+-- The link an enchant goes out with: its spell link, fresh from the game (and kept); else the link kept with it;
+-- else any link the game gives; else its name in brackets.
 function E.link(recipeID)
 	local e = E.get(recipeID)
+	local link = SpellLink(recipeID)
+	if link then
+		if e then e.link = link end
+		return link
+	end
 	if e and IsLink(e.link) then return e.link end
-	local link = GameLink(recipeID)
+	link = GameLink(recipeID)
 	if link and e then e.link = link end
 	return link or ("[" .. tostring(e and e.name or recipeID) .. "]")
 end

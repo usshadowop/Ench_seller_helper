@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.4.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.5.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -28,8 +28,12 @@ part off it. Files load in `.toc` order.
 
 - **Reading enchants.** `TRADE_SKILL_SHOW` / `_LIST_UPDATE` / `_DATA_SOURCE_CHANGED` schedule a read half a second
   later (`Enchants.lua`, its own frame's `OnUpdate`). `Enchants.read` takes only your own Enchanting (skill line
-  333), every learned recipe, with the game's link (`C_TradeSkillUI.GetRecipeLink`, else the recipe's `hyperlink`,
-  else `C_Spell.GetSpellLink`). A read adds and updates, never drops.
+  333), every learned recipe, with the game's link. A read adds and updates, never drops.
+- **The link** (0.5.0). `Enchants.link(recipeID)` is what every send, the preview, shift-click and the name's tooltip
+  use: the blue spell link `C_Spell.GetSpellLink(recipeID)`, asked for fresh each time (it needs no profession
+  window) and kept, so a yellow link kept by an older build is replaced; else the kept link; else
+  `C_TradeSkillUI.GetRecipeLink` (the yellow `[Enchanting: ...]`), else the recipe's `hyperlink`; else the name in
+  brackets.
 - **Sending.** A button's `OnClick` calls `ESH.send(recipeID, kind, target)`: builds the line (`buildMessage`:
   refused over 255 characters), finds the Trade channel for `TRADE`, and calls `C_ChatInfo.SendChatMessage` inside
   that click (it is restricted). A second identical send within 2 s is dropped (double clicks).

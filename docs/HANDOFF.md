@@ -35,15 +35,27 @@ A minimap button (the owner asked for one): click toggles the window, drag moves
 the same way as Item Sniper's (which looks right in game), starting at 235 degrees so the two buttons do not
 overlap. Not checked in game yet: that it sits where expected and is clear of other buttons.
 
-## Not tested in game yet (everything)
+## Shipped: 0.5.0
+
+The owner's call, from their screenshots: the addon sent the yellow recipe link (`C_TradeSkillUI.GetRecipeLink`,
+`[Enchanting: Enchant Chest - Inferior Stamina]`); they want the blue spell link their own whisper macro sends,
+`C_Spell.GetSpellLink(7420)` → `[Enchant Chest - Inferior Stamina]`, which works with no profession window open.
+`Enchants.link` now asks for the spell link first, every time, and keeps it (old saved yellow links are replaced);
+the recipe link is the fallback. The name's tooltip uses the same link.
+
+## Confirmed in game (owner's screenshots, 0.4.0)
+
+- Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
+- **Say** sends the line with a working link (the yellow recipe link then).
+- `C_Spell.GetSpellLink(recipeID)` gives the blue enchant link and whispers it fine (the owner's macro).
+
+## Not tested in game yet
 
 Ask the owner to check, in this order:
 
-1. `/esh` opens the window; the empty list says to open Enchanting. **Open Enchanting** opens it (if it does not,
-   opening it from the spellbook does the same job), and the enchants appear, grouped by slot. If none appear:
-   `/esh read` with the Enchanting window open prints why.
-2. **Say** on an enchant: the line shows in /say with a **working link** (hover it). The link comes from
-   `C_TradeSkillUI.GetRecipeLink`; if the game drops or garbles it, that is the first thing to look at.
+1. The blue spell link (0.5.0): Say on an enchant shows `[Enchant ...]` in blue, and clicking it in chat opens the
+   enchant's tooltip.
+2. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 3. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 4. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
    otherwise target someone, or wait for someone to /say. Click a name: they get the whisper and a check; click

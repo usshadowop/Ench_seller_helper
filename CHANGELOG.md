@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.4.0
+## 0.5.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Enchants now go out with the blue spell link**, `[Enchant Chest - Inferior Stamina]`, the same link your whisper
+  macro sends (`C_Spell.GetSpellLink`), instead of the yellow recipe link `[Enchanting: Enchant Chest - Inferior
+  Stamina]`. This holds for Say, Yell, Trade, whispers, shift-click into chat, and the preview under the message box.
+- Enchants already in your list switch over by themselves: no need to open Enchanting again.
+- Hovering an enchant's name shows the spell's tooltip.
+- If the game ever gives no spell link for an enchant, the yellow recipe link is used as before.
+
+Watch for: the link in chat being blue and opening the enchant's tooltip when clicked. Not tested in game yet with
+the addon (your macro shows the call works). Saved settings: unchanged (the kept link is simply replaced).
+
+## 0.4.0
+
+Build: `957bc86dcc588f2596117b916d3fe3085147fe88` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/957bc86dcc588f2596117b916d3fe3085147fe88.zip))
 
 - **A minimap button** with the Enchanting icon. Click it to open or close the window (as `/esh` does). Drag it
   along the edge of the minimap to move it; it stays where you put it. It starts low on the left (west-south-west),

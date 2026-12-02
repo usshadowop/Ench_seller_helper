@@ -244,7 +244,8 @@ local function MakeRow(i)
 		local e = id and ESH.Enchants.get(id)
 		if not e then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		local ok = type(e.link) == "string" and pcall(GameTooltip.SetHyperlink, GameTooltip, e.link)
+		local link = ESH.Enchants.link(id)
+		local ok = link:find("|H", 1, true) ~= nil and pcall(GameTooltip.SetHyperlink, GameTooltip, link)
 		if not ok then GameTooltip:SetText(e.name, 1, 1, 1, 1, true) end
 		GameTooltip:AddLine("Shift-click: put the link in your chat box.", 0.6, 0.8, 1, true)
 		GameTooltip:Show()

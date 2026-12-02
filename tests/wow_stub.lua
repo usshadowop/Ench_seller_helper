@@ -296,8 +296,16 @@ setmetatable(C_TradeSkillUI, { __index = function(_, k)
 		end
 	end
 end })
-C_Spell = { GetSpellLink = function(id) return "|cff71d5ff|Hspell:" .. id .. ":0|h[spell " .. id .. "]|h|r" end }
-
 function W.recipeLink(id, name) return "|cffffd000|Henchant:" .. id .. "|h[" .. name .. "]|h|r" end
+
+-- The spell link, blue, named after the spell: C_Spell.GetSpellLink(7420) gives "[Enchant Chest - Inferior Stamina]"
+-- in blue with no profession window open [game: the owner's whisper macro, 0.4.0]. W.spellNames[id] = the spell's
+-- name (nil: no such spell, no link); W.noSpellLink: the call gives nothing (the addon falls back).
+W.spellNames = {}
+function W.spellLink(id, name) return "|cff71d5ff|Hspell:" .. id .. ":0|h[" .. name .. "]|h|r" end
+C_Spell = { GetSpellLink = function(id)
+	if W.noSpellLink or not W.spellNames[id] then return nil end
+	return W.spellLink(id, W.spellNames[id])
+end }
 
 return W
