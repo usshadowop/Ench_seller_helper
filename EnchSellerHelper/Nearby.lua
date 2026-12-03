@@ -68,7 +68,9 @@ function N.see(name, realm, source, extra)
 	p.last = now
 	if extra then
 		p.class = Plain(extra.class) or p.class
-		p.level = Plain(extra.level) or p.level
+		-- a level: a number over 0, or -1 when the game hides it; neither wipes out a level already known
+		local level = tonumber(Plain(extra.level))
+		if level and (level > 0 or (level == -1 and not (p.level and p.level > 0))) then p.level = level end
 		p.guild = Plain(extra.guild) or p.guild
 		p.zone = Plain(extra.zone) or p.zone
 	end

@@ -14,6 +14,9 @@
 	* A check lasts db.forgetAfter minutes (60 to start with; 0 = until cleared). Clear checks, or /esh clear,
 	  forgets them all.
 	* Order: people not yet whispered first, then whoever has a nameplate up, then the most recently seen.
+	* (0.9.0) Each name has its level beside it, when the game has said it: from a nameplate, your target or
+	  mouseover (UnitLevel; -1, a level hidden from you, shows "??") or a Scan zone. Someone who only spoke near you
+	  has none yet: a chat line carries no level (GetPlayerInfoByGUID gives class, race and name, no level).
 	* Scan zone runs a /who of your zone (Nearby.scanZone). The Name box whispers anyone by name, with the same
 	  check.
 	* (0.8.0) /esh whisper (the whisper macro, Macros.lua) whispers your target, or a name, the ticked list with the
@@ -267,13 +270,22 @@ local function ClassColor(class)
 	return 1, 1, 1
 end
 
+-- a level as the list shows it: the number, "??" when the game hides it (-1), "" when not known
+function Wh.levelText(level)
+	level = tonumber(level)
+	if not level then return "" end
+	if level == -1 then return "??" end
+	return level > 0 and tostring(math.floor(level)) or ""
+end
+
 local function RowTip(row)
 	local p = row.person
 	if not p then return end
 	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 	GameTooltip:SetText(p.name, ClassColor(p.class))
 	local bits = {}
-	if p.level then bits[#bits + 1] = "Level " .. p.level end
+	local lvl = Wh.levelText(p.level)
+	bits[#bits + 1] = lvl ~= "" and ("Level " .. lvl) or "Level not known yet (target them, or Scan zone)"
 	if p.guild and p.guild ~= "" then bits[#bits + 1] = "<" .. p.guild .. ">" end
 	if p.zone and p.zone ~= "" then bits[#bits + 1] = p.zone end
 	if #bits > 0 then GameTooltip:AddLine(table.concat(bits, "  "), 0.8, 0.8, 0.8, true) end
@@ -297,9 +309,14 @@ for i = 1, ROWS do
 	check:SetPoint("LEFT", 2, 0)
 	check:SetTexture(CHECK)
 	row.check = check
+	local level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	level:SetPoint("LEFT", 18, 0)
+	level:SetWidth(22)
+	level:SetJustifyH("RIGHT")
+	row.levelText = level
 	local name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	name:SetPoint("LEFT", 20, 0)
-	name:SetWidth(140)
+	name:SetPoint("LEFT", 44, 0)
+	name:SetWidth(124)
 	name:SetJustifyH("LEFT")
 	name:SetWordWrap(false)
 	row.nameText = name
@@ -368,6 +385,9 @@ function Wh.refresh()
 			local rec = Wh.checked(p.key)
 			row.check:SetShown(rec ~= nil)
 			row.nameText:SetText(p.name)
+			row.levelText:SetText(Wh.levelText(p.level))
+			local dim = rec and 0.55 or 0.9
+			row.levelText:SetTextColor(dim, dim, dim)
 			local r, g, b = ClassColor(p.class)
 			if rec then r, g, b = r * 0.55, g * 0.55, b * 0.55 end
 			row.nameText:SetTextColor(r, g, b)

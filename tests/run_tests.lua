@@ -351,6 +351,27 @@ W.sent, W.chat = {}, {}
 wh.refresh()
 check(personRow("Aelinn") and personRow("Gale") and personRow("Cass-OtherRealm"), "the panel lists them")
 check(personRow("Bryn") and personRow("Bryn").info:GetText():find("said", 1, true), "someone who said something is on the panel, marked \"said\"")
+check(personRow("Aelinn").levelText:GetText() == "42", "(0.9.0) beside each name, its level: Aelinn 42, from her nameplate")
+check(personRow("Gale").levelText:GetText() == "38", "Gale 38, from the zone scan")
+check(personRow("Bryn").levelText:GetText() == "", "someone who only spoke near you: no level yet (a chat line carries none)")
+W.tooltipLines = {}
+personRow("Bryn")._scripts.OnEnter(personRow("Bryn"))
+check(table.concat(W.tooltipLines, "|"):find("Level not known yet", 1, true) ~= nil, "and the tooltip says how to get it")
+W.units.target = { name = "Bryn", player = true, faction = "Alliance", class = "WARRIOR", level = -1 }
+W.fire("PLAYER_TARGET_CHANGED")
+wh.refresh()
+check(personRow("Bryn").levelText:GetText() == "??", "targeted, a level the game hides from you shows ??")
+W.units.target = { name = "Bryn", player = true, faction = "Alliance", class = "WARRIOR", level = 27 }
+W.fire("PLAYER_TARGET_CHANGED")
+wh.refresh()
+check(personRow("Bryn").levelText:GetText() == "27", "and a level it shows, as soon as you target them")
+W.units.target = { name = "Bryn", player = true, faction = "Alliance", class = "WARRIOR" }
+W.fire("PLAYER_TARGET_CHANGED")
+W.units.target.level = -1
+W.fire("PLAYER_TARGET_CHANGED")
+wh.refresh()
+check(personRow("Bryn").levelText:GetText() == "27", "a later sighting with no level, or a hidden one, keeps the level known")
+W.units.target = nil
 check(personRow("Dorn") == nil and personRow("Nell") == nil, "the Trade poster and the yeller are not")
 check(not personRow("Aelinn").check:IsShown(), "no check before a whisper")
 check(W.click(personRow("Aelinn")), "click Aelinn")

@@ -72,6 +72,13 @@ chains, unique names, the game's macro window closed while macros change. The ma
 own macro window uses them; their limits (120 general, 30 per character) are from its `MacroConstantsDocumentation`,
 which answers the notes' open question about slot limits on paper (not checked in game).
 
+## Shipped: 0.9.0
+
+The owner asked for each player's level beside their name in the whisper window. Shown where the game has said it:
+nameplates, target, mouseover (`UnitLevel`; -1 shows "??") and Scan zone (`/who` results). People only heard in
+/say or emotes have none until seen another way (a chat line's GUID gives class, race and name, no level); their
+tooltip says how to get it. `Nearby.see` keeps a known level when a later sighting has 0 or -1.
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
@@ -91,14 +98,15 @@ Ask the owner to check, in this order:
 4. Macros (0.8.0): Make on each kind puts a macro on the cursor and in /macro (General) with its icon; target a
    player, press ESH Whisper: whispered and checked; again: the box asks. Say / Yell / Trade macros send the ticked
    line. Whether a macro press counts as the click the send needs (it should: the owner's /run whisper macro works).
-5. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
-6. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
-7. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
+5. Levels in the whisper list (0.9.0): numbers beside names, lined up, not overlapping the names.
+6. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
+7. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
+8. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
    otherwise target someone, or wait for someone to /say. Click a name: they get the whisper and a check; click
    again: the box asks first.
-8. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
+9. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
    window popping open (the scan sets `SetWhoToUi(true)` for its answer, then back to false).
-9. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
+10. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
 
 ## Open threads / ideas for later
 

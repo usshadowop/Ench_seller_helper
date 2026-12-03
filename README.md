@@ -34,6 +34,9 @@ have whispered so you never whisper anyone twice by accident.
 - **Minimize** a window with the **-** beside its close button: it shrinks to its title bar and keeps working; **+**
   brings it back. Each window remembers it.
 
+Each name in the whisper list has the player's level beside it once the game has shown it (nameplate, target,
+mouseover or Scan zone; someone who only spoke near you has none until then).
+
 Who is "around you": players whose nameplates are up (turn on friendly player nameplates in the game's options),
 your target and mouseover, anyone who says something or emotes near you, and everyone a **Scan zone** (/who) finds.
 People who only yell or post in Trade chat are not added: those reach far beyond where you stand.

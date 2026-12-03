@@ -3,9 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.8.0
+## 0.9.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Levels in the whisper list.** Each name now has the player's level just left of it.
+- The level is there for anyone whose nameplate you have seen, your target or mouseover, and everyone a **Scan zone**
+  found. Someone who only said something or emoted near you shows no level yet: the game does not give an addon the
+  level from a chat line. Target them (or mouse over them, or Scan zone) and it fills in. Their tooltip says so.
+- A level the game hides from you shows as **??**. A level once known stays, even if a later sighting has none.
+
+Not tested in game yet. Saved settings: unchanged.
+
+## 0.8.0
+
+Build: `8d754e6c842d8bb00a58c33c9774a647ad149688` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/8d754e6c842d8bb00a58c33c9774a647ad149688.zip))
 
 - **Macro buttons for your action bars.** The new **Macros** button (next to Open Enchanting, or `/esh macros`) opens
   a small window with one macro for each kind of message: **Whisper target**, **Say**, **Yell** and **Trade**. Click
