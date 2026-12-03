@@ -196,6 +196,24 @@ W.iconIDs = {}
 W.atlases = { ["questlog-icon-setting"] = { width = 15, height = 16 } }
 C_Texture = { GetAtlasInfo = function(name) return W.atlases[name] end }
 
+-- The game's Options window [source: Blizzard_Settings.lua and Blizzard_SettingsPanel.lua, forever branch]:
+-- Settings.RegisterCanvasLayoutCategory(frame, name) returns a category (GetID gives its ID);
+-- Settings.RegisterAddOnCategory(category) lists it in the AddOns tab (here: W.addonCategories). When the entry is
+-- picked, the Options window parents the frame to its own area, shows it and calls its OnRefresh (DisplayLayout);
+-- W.showOptions(category) does the showing and the OnRefresh. Leaving the entry hides the frame.
+W.addonCategories = {}
+Settings = {
+	RegisterCanvasLayoutCategory = function(frame, name)
+		return { frame = frame, name = name, ID = name, GetID = function(self) return self.ID end }
+	end,
+	RegisterAddOnCategory = function(category) W.addonCategories[#W.addonCategories + 1] = category end,
+}
+function W.showOptions(category)
+	category.frame:Show()
+	if rawget(category.frame, "OnRefresh") then category.frame:OnRefresh() end
+end
+function W.hideOptions(category) category.frame:Hide() end
+
 -- Macros: the calls the game's own macro window makes [source: Blizzard_MacroUI.lua, Blizzard_MacroIconSelector.lua
 -- and MacroConstantsDocumentation.lua, forever branch]. CreateMacro(name, icon, body, perCharacter) returns the new
 -- macro's index: general macros 1 .. 120, a character's 121 .. 150. EditMacro(index, name, icon, body);

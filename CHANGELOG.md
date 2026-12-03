@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.12.0
+## 0.13.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Ench Seller Helper is in the game's Options.** Open the game menu (Escape), **Options**, the **AddOns** tab, and
+  pick **Ench Seller Helper** in the list on the left.
+- It has the same settings as the addon's own settings window: open the whisper list with the window, the minimap
+  button, how long whisper checks last, how long people stay on the whisper list, and the Trade channel (with which
+  channel that is right now). It also shows the version, and has an **Open Ench Seller Helper** button.
+- A change there is kept at once (no need to press anything else), and shows in the addon's settings window too, and
+  the other way round. The Options window's **Defaults** button does not reset these settings.
+- The cog, the Settings button, a right-click on the minimap button and `/esh settings` still open the addon's own
+  settings window.
+
+Watch for: the entry being in the AddOns list, and the settings fitting the right-hand side of the Options window
+without overlapping. Not tested in game yet. Saved settings: unchanged.
+
+## 0.12.0
+
+Build: `6354af2dd308e39f7343a0650b2f9d1fca07861a` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/6354af2dd308e39f7343a0650b2f9d1fca07861a.zip))
 
 - **A settings cog on the main window.** It sits in the title bar, just left of the **-** (minimize) button. Click
   it to open the settings; click again to close them. It is the game's own settings icon, the small gear the quest

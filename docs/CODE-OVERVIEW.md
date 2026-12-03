@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.12.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.13.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -14,7 +14,7 @@ part off it. Files load in `.toc` order.
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window (a child of the main window's body; its own body is `Whisper.body`), the checks (`checked`, `prune`, `clear`), whispering (`whisper`, `whisperTarget`) and the "Whisper again?" box (`ask`); each name with its level (`levelText`, 0.9.0). |
 | `Macros.lua` | `ESH.Macros` (0.8.0): the action-bar macros, one per kind (`LIST`: Whisper target, Say, Yell, Trade; each one `/esh` line), made or rewritten by name (`make`, `find`) and put on the cursor; the Macros window (`open`, `toggle`, `refresh`). |
 | `Minimap.lua` | `ESH.Minimap` (0.4.0): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a right-click the settings (0.10.0), a drag moves it along the minimap's edge. |
-| `Settings.lua` | `ESH.Settings` (0.10.0, loaded last): the settings window (`open`, `toggle`, `refresh`; `/esh settings`, the Settings button, the cog in the main window's title bar, a right-click on the minimap button): open the whisper list with the window, the minimap button, `forgetAfter`, `nearbyMinutes`, `tradeChannel`. |
+| `Settings.lua` | `ESH.Settings` (0.10.0, loaded last): the settings window (`open`, `toggle`, `refresh`; `/esh settings`, the Settings button, the cog in the main window's title bar, a right-click on the minimap button): open the whisper list with the window, the minimap button, `forgetAfter`, `nearbyMinutes`, `tradeChannel`. The same controls (one builder, `Build`) also make the panel in the game's Options, AddOns tab (`panel`, `category`; 0.13.0: `Settings.RegisterCanvasLayoutCategory` and `RegisterAddOnCategory`, its `OnRefresh` called by the Options window); `refresh` redraws whichever is showing. |
 
 ## Saved data
 

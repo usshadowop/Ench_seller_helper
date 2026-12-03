@@ -33,7 +33,8 @@ have whispered so you never whisper anyone twice by accident.
 - **Shift-click** an enchant's name to put its link in your chat box.
 - **Settings** (the cog in the main window's title bar, the button beside Macros, a right-click on the minimap
   button, or `/esh settings`): open the whisper list whenever the window opens, the minimap button, how long whisper
-  checks last, how long people stay on the whisper list, the Trade channel.
+  checks last, how long people stay on the whisper list, the Trade channel. The same settings are in the game's
+  menu: **Options**, the **AddOns** tab, **Ench Seller Helper**.
 - **Minimize** a window with the **-** beside its close button: it shrinks to its title bar and keeps working; **+**
   brings it back. Each window remembers it.
 

@@ -12,6 +12,13 @@
 	  no sense (letters, under the least allowed) is not kept: the box shows the saved one again.
 	* The window folds to its title bar like the others (ESH.collapsible) and Escape closes it.
 	* (0.11.0) Its title shows the version you are running, as the main window's does.
+	* (0.13.0) The same settings in the game's own Options, AddOns tab, under "Ench Seller Helper": a canvas panel
+	  (S.panel), registered with Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory as the
+	  forever branch's Blizzard_Settings.lua has them (Item Sniper registers its panel the same way). The Options
+	  window parents the panel to its own area, shows it, and calls its OnRefresh (Blizzard_SettingsPanel.lua,
+	  DisplayLayout). Its controls are a second set built by the same code (Build) as the window's; both act on the
+	  same saved settings at once, and S.refresh redraws whichever is showing. There is no Apply: a change is kept as
+	  it is made, as in the window. The Options window's Defaults button leaves these settings alone (no OnDefault).
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -40,7 +47,118 @@ local body = CreateFrame("Frame", "EnchSellerHelperSettingsFrameBody", frame)
 body:SetPoint("TOPLEFT")
 body:SetSize(WIDTH, HEIGHT)
 S.body = body
-local ui = { checks = {}, boxes = {} }
+
+-------------------------------------------------------------------------------
+-- The controls, built once for the window and once for the Options panel
+-------------------------------------------------------------------------------
+
+-- Builds the settings' controls on parent, top down from y = top, each named prefix .. what it is. Returns the set:
+-- checks, boxes, minimap (its tick box), channelStatus (the line under the channel box).
+local function Build(parent, prefix, top)
+	local set = { checks = {}, boxes = {} }
+
+	-- a tick box with its text; get() says whether it is ticked, change(on) changes the setting
+	local function Check(name, y, text, tip, get, change)
+		local c = CreateFrame("CheckButton", prefix .. name, parent, "UICheckButtonTemplate")
+		c:SetSize(24, 24)
+		c:SetPoint("TOPLEFT", 12, y)
+		c:SetScript("OnClick", function(self) change(self:GetChecked() and true or false); ESH.refresh() end)
+		Tip(c, tip)
+		local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		label:SetPoint("LEFT", c, "RIGHT", 4, 0)
+		label:SetText(text)
+		c.label, c.get = label, get
+		set.checks[#set.checks + 1] = c
+		return c
+	end
+
+	-- a box with text before and after it; get() gives the saved value as text, keep(text) keeps it when it makes sense
+	local function Box(name, y, before, width, after, tip, get, keep, numeric)
+		local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		label:SetPoint("TOPLEFT", 16, y - 4)
+		label:SetText(before)
+		local e = CreateFrame("EditBox", prefix .. name, parent, "InputBoxTemplate")
+		e:SetSize(width, 20)
+		e:SetPoint("LEFT", label, "RIGHT", 10, 0)
+		e:SetAutoFocus(false)
+		if numeric and e.SetNumeric then e:SetNumeric(true) end
+		local function Save(self)
+			keep(ESH.trim(self:GetText()))
+			self:SetText(get())
+			ESH.refresh()
+		end
+		e:SetScript("OnEnterPressed", function(self) Save(self); self:ClearFocus() end)
+		e:SetScript("OnEditFocusLost", function(self) if ESH.db and self:GetText() ~= get() then Save(self) end end)
+		e:SetScript("OnEscapePressed", function(self) self:SetText(get()); self:ClearFocus() end)
+		Tip(e, tip)
+		local rest = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		rest:SetPoint("LEFT", e, "RIGHT", 8, 0)
+		rest:SetText(after)
+		e.get = get
+		set.boxes[#set.boxes + 1] = e
+		return e
+	end
+
+	Check("OpenWhisper", top, "Open the whisper list whenever the window opens",
+		"Each time you open the Ench Seller Helper window (/esh or the minimap button), the whisper list opens beside it.",
+		function() return ESH.db.openWhisper end,
+		function(on) ESH.db.openWhisper = on end)
+
+	set.minimap = Check("Minimap", top - 26, "Show the minimap button",
+		"The Enchanting button on the edge of your minimap (same as /esh minimap on or off).",
+		function() return ESH.Minimap and ESH.Minimap.db and ESH.Minimap.db() and ESH.Minimap.db().show end,
+		function(on)
+			if ESH.Minimap and ESH.Minimap.set then ESH.Minimap.set(on)
+			elseif ESH.Minimap and ESH.Minimap.db and ESH.Minimap.db() then ESH.Minimap.db().show = on end
+		end)
+
+	Box("Forget", top - 62, "Whisper checks last", 44, "minutes (0: until you clear them)",
+		"How long a check stays beside someone you whispered. While it is there, whispering them again asks first. Same as /esh forget <minutes>.",
+		function() return tostring(ESH.db.forgetAfter) end,
+		function(text)
+			local n = tonumber(text)
+			if n and n >= 0 then ESH.db.forgetAfter = math.floor(n) end
+		end, true)
+
+	Box("Nearby", top - 90, "People stay on the whisper list", 44, "minutes after last seen",
+		"How long someone stays on the whisper list after you last saw them (their nameplate, a /say, a zone scan). Same as /esh nearby <minutes>.",
+		function() return tostring(ESH.db.nearbyMinutes) end,
+		function(text)
+			local n = tonumber(text)
+			if n and n >= 1 then ESH.db.nearbyMinutes = math.floor(n) end
+		end, true)
+
+	set.channel = Box("Channel", top - 118, "The Trade buttons post in", 120, "",
+		"The channel the Trade buttons and the Trade macro post in: its name (the first joined channel whose name starts with it, \"Trade\" finds \"Trade - City\") or its number. Same as /esh channel.",
+		function() return tostring(ESH.db.tradeChannel) end,
+		function(text) if text ~= "" then ESH.db.tradeChannel = text end end)
+
+	local status = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	status:SetPoint("TOPLEFT", 16, top - 146)
+	status:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
+	status:SetJustifyH("LEFT")
+	status:SetWordWrap(false)
+	set.channelStatus = status
+
+	return set
+end
+
+-- puts the saved settings into a set's controls (a box being typed in is left alone)
+local function Fill(set)
+	for _, c in ipairs(set.checks) do c:SetChecked(c.get() and true or false) end
+	set.minimap:SetEnabled(ESH.Minimap and ESH.Minimap.set ~= nil)
+	for _, e in ipairs(set.boxes) do
+		if not e:HasFocus() then e:SetText(e.get()) end
+	end
+	local id, name = ESH.tradeChannel()
+	set.channelStatus:SetText(id and ("Now: channel " .. id .. ", " .. tostring(name)) or "Not joined here (Trade chat is only in cities); the buttons find it again once you are in it.")
+end
+
+-------------------------------------------------------------------------------
+-- The window
+-------------------------------------------------------------------------------
+
+local ui = Build(body, "EnchSellerHelperSettings", -34)
 S.ui = ui
 
 do
@@ -53,101 +171,65 @@ do
 	ESH.collapsible(frame, body, HEIGHT)
 end
 
--- a tick box with its text; get() says whether it is ticked, set(on) changes the setting
-local function Check(name, y, text, tip, get, set)
-	local c = CreateFrame("CheckButton", name, body, "UICheckButtonTemplate")
-	c:SetSize(24, 24)
-	c:SetPoint("TOPLEFT", 12, y)
-	c:SetScript("OnClick", function(self) set(self:GetChecked() and true or false); ESH.refresh() end)
-	Tip(c, tip)
-	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	label:SetPoint("LEFT", c, "RIGHT", 4, 0)
-	label:SetText(text)
-	c.label, c.get = label, get
-	ui.checks[#ui.checks + 1] = c
-	return c
-end
+-------------------------------------------------------------------------------
+-- (0.13.0) The panel in the game's Options, AddOns tab
+-------------------------------------------------------------------------------
 
--- a box with text before and after it; get() gives the saved value as text, set(text) keeps it when it makes sense
-local function Box(name, y, before, width, after, tip, get, set, numeric)
-	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	label:SetPoint("TOPLEFT", 16, y - 4)
-	label:SetText(before)
-	local e = CreateFrame("EditBox", name, body, "InputBoxTemplate")
-	e:SetSize(width, 20)
-	e:SetPoint("LEFT", label, "RIGHT", 10, 0)
-	e:SetAutoFocus(false)
-	if numeric and e.SetNumeric then e:SetNumeric(true) end
-	local function Save(self)
-		set(ESH.trim(self:GetText()))
-		self:SetText(get())
-		ESH.refresh()
-	end
-	e:SetScript("OnEnterPressed", function(self) Save(self); self:ClearFocus() end)
-	e:SetScript("OnEditFocusLost", function(self) if ESH.db and self:GetText() ~= get() then Save(self) end end)
-	e:SetScript("OnEscapePressed", function(self) self:SetText(get()); self:ClearFocus() end)
-	Tip(e, tip)
-	local rest = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	rest:SetPoint("LEFT", e, "RIGHT", 8, 0)
-	rest:SetText(after)
-	e.get = get
-	ui.boxes[#ui.boxes + 1] = e
-	return e
-end
-
-Check("EnchSellerHelperSettingsOpenWhisper", -34, "Open the whisper list whenever the window opens",
-	"Each time you open the Ench Seller Helper window (/esh or the minimap button), the whisper list opens beside it.",
-	function() return ESH.db.openWhisper end,
-	function(on) ESH.db.openWhisper = on end)
-
-ui.minimap = Check("EnchSellerHelperSettingsMinimap", -60, "Show the minimap button",
-	"The Enchanting button on the edge of your minimap (same as /esh minimap on or off).",
-	function() return ESH.Minimap and ESH.Minimap.db and ESH.Minimap.db() and ESH.Minimap.db().show end,
-	function(on)
-		if ESH.Minimap and ESH.Minimap.set then ESH.Minimap.set(on)
-		elseif ESH.Minimap and ESH.Minimap.db and ESH.Minimap.db() then ESH.Minimap.db().show = on end
-	end)
-
-Box("EnchSellerHelperSettingsForget", -96, "Whisper checks last", 44, "minutes (0: until you clear them)",
-	"How long a check stays beside someone you whispered. While it is there, whispering them again asks first. Same as /esh forget <minutes>.",
-	function() return tostring(ESH.db.forgetAfter) end,
-	function(text)
-		local n = tonumber(text)
-		if n and n >= 0 then ESH.db.forgetAfter = math.floor(n) end
-	end, true)
-
-Box("EnchSellerHelperSettingsNearby", -124, "People stay on the whisper list", 44, "minutes after last seen",
-	"How long someone stays on the whisper list after you last saw them (their nameplate, a /say, a zone scan). Same as /esh nearby <minutes>.",
-	function() return tostring(ESH.db.nearbyMinutes) end,
-	function(text)
-		local n = tonumber(text)
-		if n and n >= 1 then ESH.db.nearbyMinutes = math.floor(n) end
-	end, true)
-
-ui.channel = Box("EnchSellerHelperSettingsChannel", -152, "The Trade buttons post in", 120, "",
-	"The channel the Trade buttons and the Trade macro post in: its name (the first joined channel whose name starts with it, \"Trade\" finds \"Trade - City\") or its number. Same as /esh channel.",
-	function() return tostring(ESH.db.tradeChannel) end,
-	function(text) if text ~= "" then ESH.db.tradeChannel = text end end)
+local panel = CreateFrame("Frame", "EnchSellerHelperOptionsPanel")
+panel:Hide() -- the Options window shows it when its entry is picked
+S.panel = panel
+local pui
 
 do
-	local status = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	status:SetPoint("TOPLEFT", 16, -180)
-	status:SetPoint("RIGHT", body, "RIGHT", -16, 0)
-	status:SetJustifyH("LEFT")
-	status:SetWordWrap(false)
-	ui.channelStatus = status
+	local head = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	head:SetPoint("TOPLEFT", 16, -16)
+	head:SetText("Ench Seller Helper")
+	local version = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	version:SetPoint("BOTTOMLEFT", head, "BOTTOMRIGHT", 8, 1)
+	local about = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	about:SetPoint("TOPLEFT", 16, -42)
+	about:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+	about:SetJustifyH("LEFT")
+	about:SetText("Changes are kept as you make them. The same settings are in the addon's own settings window (the cog on its window, or /esh settings).")
+
+	pui = Build(panel, "EnchSellerHelperOptions", -72)
+	pui.version = version
+
+	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
+	open:SetPoint("TOPLEFT", 16, -72 - 176)
+	open:SetScript("OnClick", function() ESH.Window.show() end)
+	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
+end
+S.panelUI = pui
+
+-- the Options window calls this each time it shows the panel
+function panel:OnRefresh() S.refresh() end
+
+do
+	-- the forever branch's Blizzard_Settings.lua: Settings.RegisterCanvasLayoutCategory(frame, name) returns the
+	-- category; Settings.RegisterAddOnCategory(category) lists it in the AddOns tab
+	local ok, category = pcall(function()
+		if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
+			local c = Settings.RegisterCanvasLayoutCategory(panel, "Ench Seller Helper")
+			Settings.RegisterAddOnCategory(c)
+			return c
+		end
+	end)
+	S.category = ok and category or nil
 end
 
+-------------------------------------------------------------------------------
+
 function S.refresh()
-	if not (ESH.db and frame:IsShown()) then return end
-	ui.title:SetText("Ench Seller Helper settings  |cffccccccv" .. ESH.version() .. "|r")
-	for _, c in ipairs(ui.checks) do c:SetChecked(c.get() and true or false) end
-	ui.minimap:SetEnabled(ESH.Minimap and ESH.Minimap.set ~= nil)
-	for _, e in ipairs(ui.boxes) do
-		if not e:HasFocus() then e:SetText(e.get()) end
+	if not ESH.db then return end
+	if frame:IsShown() then
+		ui.title:SetText("Ench Seller Helper settings  |cffccccccv" .. ESH.version() .. "|r")
+		Fill(ui)
 	end
-	local id, name = ESH.tradeChannel()
-	ui.channelStatus:SetText(id and ("Now: channel " .. id .. ", " .. tostring(name)) or "Not joined here (Trade chat is only in cities); the buttons find it again once you are in it.")
+	if panel:IsVisible() then
+		pui.version:SetText("v" .. ESH.version())
+		Fill(pui)
+	end
 end
 table.insert(ESH.refreshers, S.refresh)
 

@@ -102,6 +102,18 @@ icon is the one the forever branch's own UI uses for a settings button (`UIPanel
 the gear item icon `INV_Misc_Gear_01` stands in if `C_Texture.GetAtlasInfo` does not know the atlas. The Settings
 text button was kept; it could go if the owner finds the cog enough.
 
+## Shipped: 0.13.0
+
+The owner asked for an options window in the game's own Options, AddOns tab. Done as a canvas panel (`S.panel` in
+`Settings.lua`), registered with `Settings.RegisterCanvasLayoutCategory` and `Settings.RegisterAddOnCategory`, as
+the forever branch's `Blizzard_Settings.lua` has them and as Item Sniper registers its panel. Item Sniper's panel
+only holds a button that opens its own window; this one holds the real settings: the window's controls are built by
+one function (`Build`) twice, once for the window and once for the panel, so the two cannot drift apart. The Options
+window parents the panel, shows it and calls its `OnRefresh` (`Blizzard_SettingsPanel.lua`, `DisplayLayout`).
+No `OnDefault`: the Options window's Defaults button leaves these settings alone, so a "reset all settings" does not
+wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
+`/esh settings` keep opening the addon's own window.
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
@@ -125,7 +137,8 @@ Ask the owner to check, in this order:
 6. Settings (0.10.0): the window opens from its button and a right-click on the minimap button; with "Open the
    whisper list" ticked, `/esh` and the minimap click open both windows; the boxes keep what is typed. The version
    (0.11.0) in the main and settings titles and the minimap tooltip. The cog (0.12.0) left of the main window's -:
-   a gear, not overlapping, opens and closes the settings, there when the window is folded.
+   a gear, not overlapping, opens and closes the settings, there when the window is folded. Options, AddOns,
+   Ench Seller Helper (0.13.0): listed, its settings shown and kept, nothing overlapping.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
