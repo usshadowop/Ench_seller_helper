@@ -456,7 +456,7 @@ ui.empty = empty
 function Win.refresh()
 	if not (ESH.db and win:IsShown()) then return end
 	ui.drawing = true
-	ui.title:SetText("Ench Seller Helper  |cff888888v" .. ESH.version() .. "|r")
+	ui.title:SetText("Ench Seller Helper  |cffccccccv" .. ESH.version() .. "|r")
 	if not ui.edit:HasFocus() then ui.edit:SetText(ESH.db.message) end
 	ui.all:SetChecked(ESH.db.showAll and true or false)
 

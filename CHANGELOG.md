@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.10.0
+## 0.11.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **The version number is easier to find.** It was already at the top of the main window, after "Ench Seller
+  Helper", but in a dim grey that was easy to miss; it is lighter now.
+- It is also in the **settings window's title**, and on the **minimap button's tooltip** (a "Version 0.11.0" line
+  under the name). `/esh version` still prints it, and `/esh help` starts with it.
+- The number is the one in the addon's `.toc`, the same one each entry here is headed with, so you can match what is
+  running in game against this list.
+
+Not tested in game yet. Saved settings: unchanged.
+
+## 0.10.0
+
+Build: `e2bfa473c80fade64ee960cdc94708815a6c1b61` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e2bfa473c80fade64ee960cdc94708815a6c1b61.zip))
 
 - **A settings window.** Open it with the new **Settings** button in the main window (next to Macros), a
   **right-click on the minimap button**, or `/esh settings`.

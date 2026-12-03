@@ -1,13 +1,13 @@
 # Code overview
 
-Ench Seller Helper, version 0.10.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.11.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
 
 | File | What it holds |
 |---|---|
-| `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.messageFor`, `ESH.buildMessage`, `ESH.label`; `ESH.LIST` stands for the ticked list wherever a recipeID goes), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command. |
+| `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.messageFor`, `ESH.buildMessage`, `ESH.label`; `ESH.LIST` stands for the ticked list wherever a recipeID goes), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command, `ESH.version()` (the `.toc`'s `## Version:`, shown in the main and settings windows' titles and the minimap tooltip, 0.11.0). |
 | `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). |
 | `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0), nor yells (0.3.0). Not saved. |
 | `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with a tick box, Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`) and folding a window to its title bar (`ESH.collapsible`, `ESH.setCollapsed`, `ESH.syncCollapsed`; 0.7.0). Everything but the title bar lives in `Window.body`. |

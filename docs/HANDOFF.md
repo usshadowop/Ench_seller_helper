@@ -87,6 +87,12 @@ whenever the window opens" (`db.openWhisper`, off) makes `Window.show` open the 
 the ticked list. The window also holds the settings that were slash-only: minimap button, `forgetAfter`,
 `nearbyMinutes`, `tradeChannel`. Ideas for it later: a default message box, the minimap button's angle.
 
+## Shipped: 0.11.0
+
+The owner asked whether there is a version number anywhere. There was one, dim grey in the main window's title, plus
+`/esh version` and the `/esh help` header. Made it lighter, and added it to the settings window's title and the
+minimap button's tooltip. The Whisper and Macros panels sit beside or near the main window and do not repeat it.
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
@@ -108,7 +114,8 @@ Ask the owner to check, in this order:
    line. Whether a macro press counts as the click the send needs (it should: the owner's /run whisper macro works).
 5. Levels in the whisper list (0.9.0): numbers beside names, lined up, not overlapping the names.
 6. Settings (0.10.0): the window opens from its button and a right-click on the minimap button; with "Open the
-   whisper list" ticked, `/esh` and the minimap click open both windows; the boxes keep what is typed.
+   whisper list" ticked, `/esh` and the minimap click open both windows; the boxes keep what is typed. The version
+   (0.11.0) in the main and settings titles and the minimap tooltip.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

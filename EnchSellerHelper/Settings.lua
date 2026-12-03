@@ -11,6 +11,7 @@
 	* A box keeps what is typed on Enter or when it loses focus; Escape puts back the saved value. A value that makes
 	  no sense (letters, under the least allowed) is not kept: the box shows the saved one again.
 	* The window folds to its title bar like the others (ESH.collapsible) and Escape closes it.
+	* (0.11.0) Its title shows the version you are running, as the main window's does.
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -45,7 +46,7 @@ S.ui = ui
 do
 	local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	title:SetPoint("TOPLEFT", 12, -10)
-	title:SetText("Ench Seller Helper settings")
+	ui.title = title
 	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", function() frame:Hide() end)
@@ -139,6 +140,7 @@ end
 
 function S.refresh()
 	if not (ESH.db and frame:IsShown()) then return end
+	ui.title:SetText("Ench Seller Helper settings  |cffccccccv" .. ESH.version() .. "|r")
 	for _, c in ipairs(ui.checks) do c:SetChecked(c.get() and true or false) end
 	ui.minimap:SetEnabled(ESH.Minimap and ESH.Minimap.set ~= nil)
 	for _, e in ipairs(ui.boxes) do

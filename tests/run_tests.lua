@@ -675,6 +675,8 @@ print("== settings (0.10.0)")
 local S = ESH.Settings
 W.slash("settings")
 check(S.frame:IsShown(), "/esh settings opens the settings window")
+check(S.ui.title:GetText() == "Ench Seller Helper settings  |cffccccccv" .. W.version .. "|r", "(0.11.0) its title shows the version")
+check(win.ui.title:GetText() == "Ench Seller Helper  |cffccccccv" .. W.version .. "|r", "as the main window's title does")
 check(EnchSellerHelperSettingsFrameCollapseButton ~= nil, "it minimizes like the other windows")
 W.slash("settings")
 check(not S.frame:IsShown(), "and closes it")
@@ -764,6 +766,7 @@ check(not win.isShown(), "another click closes it")
 W.tooltipLines = {}
 mmb._scripts.OnEnter(mmb)
 check(W.tooltipLines[1] == "Ench Seller Helper", "hover: its name and what it does")
+check(W.tooltipLines[2] == "Version " .. W.version, "(0.11.0) and the version")
 mmb._scripts.OnDragStart(mmb)
 W.cursorX, W.cursorY = W.minimapX, W.minimapY + 100
 W.run(0.2)
