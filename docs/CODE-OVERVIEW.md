@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.9.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.10.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -13,14 +13,15 @@ part off it. Files load in `.toc` order.
 | `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with a tick box, Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`) and folding a window to its title bar (`ESH.collapsible`, `ESH.setCollapsed`, `ESH.syncCollapsed`; 0.7.0). Everything but the title bar lives in `Window.body`. |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window (a child of the main window's body; its own body is `Whisper.body`), the checks (`checked`, `prune`, `clear`), whispering (`whisper`, `whisperTarget`) and the "Whisper again?" box (`ask`); each name with its level (`levelText`, 0.9.0). |
 | `Macros.lua` | `ESH.Macros` (0.8.0): the action-bar macros, one per kind (`LIST`: Whisper target, Say, Yell, Trade; each one `/esh` line), made or rewritten by name (`make`, `find`) and put on the cursor; the Macros window (`open`, `toggle`, `refresh`). |
-| `Minimap.lua` | `ESH.Minimap` (0.4.0, loaded last): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a drag moves it along the minimap's edge. |
+| `Minimap.lua` | `ESH.Minimap` (0.4.0): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a right-click the settings (0.10.0), a drag moves it along the minimap's edge. |
+| `Settings.lua` | `ESH.Settings` (0.10.0, loaded last): the settings window (`open`, `toggle`, `refresh`; `/esh settings`, the Settings button, a right-click on the minimap button): open the whisper list with the window, the minimap button, `forgetAfter`, `nearbyMinutes`, `tradeChannel`. |
 
 ## Saved data
 
 - `EnchSellerHelperDB` (account): `message` (the default message), `messages[recipeID]` (an enchant's own message),
   `tradeChannel` ("Trade", or a channel number), `forgetAfter` (minutes a whisper check lasts, 0 = until cleared),
   `nearbyMinutes`, `showAll`, `pos` (the window's place), `collapsed[window name] = true` (0.7.0: folded to its
-  title bar), `minimap = { show, angle }` (the minimap button: shown or
+  title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant }`,
   `ticked = { recipeID, ... }` (0.6.0: the ticked list, in the order ticked),

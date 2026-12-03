@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.9.0
+## 0.10.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **A settings window.** Open it with the new **Settings** button in the main window (next to Macros), a
+  **right-click on the minimap button**, or `/esh settings`.
+- **Open the whisper list whenever the window opens:** tick it and the whisper list opens beside the main window every
+  time you open it (with `/esh` or the minimap button). It whispers the enchant you last picked for it, or your ticked
+  list if you have not picked one this session. Off to start with.
+- The settings you could only change with slash commands are in it too: **Show the minimap button**, how long
+  **whisper checks last** (0: until you clear them), how long **people stay on the whisper list** after you last saw
+  them, and the **channel the Trade buttons post in** (it shows which channel that is right now).
+- The settings window minimizes like the others, and Escape closes it.
+
+Not tested in game yet. Saved settings: one new setting, `openWhisper` (off), in `EnchSellerHelperDB`. Nothing else
+changed.
+
+## 0.9.0
+
+Build: `fcf63998450c12ebc6a692a7809ce4b9d9ef8327` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/fcf63998450c12ebc6a692a7809ce4b9d9ef8327.zip))
 
 - **Levels in the whisper list.** Each name now has the player's level just left of it.
 - The level is there for anyone whose nameplate you have seen, your target or mouseover, and everyone a **Scan zone**

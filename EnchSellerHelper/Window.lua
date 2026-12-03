@@ -13,6 +13,9 @@
 	  that enchant (Whisper.lua). Msg: a message for this enchant alone; a gold * on the button means it has one.
 	* Find: only enchants whose name has that text. All recipes: rods, wands and oils too.
 	* Escape closes the window; it can be dragged, and remembers where it was (db.pos).
+	* (0.10.0) With "Open the whisper list whenever the window opens" ticked (db.openWhisper, Settings.lua), the
+	  whisper list opens with it, for the enchant last picked for it, else the ticked list. Settings: the button
+	  beside Macros.
 	* (0.7.0) The - / + button beside the close button folds the window to its title bar and back (ESH.collapsible,
 	  below; the whisper panel has one too).
 ]]
@@ -232,6 +235,11 @@ do -- Find, All recipes, Open Enchanting
 	macros:SetPoint("RIGHT", open, "LEFT", -6, 0)
 	macros:SetScript("OnClick", function() ESH.Macros.toggle() end)
 	Tip(macros, "Make action-bar macros for each kind of message: Whisper target, Say, Yell, Trade. Each sends your ticked list; the whisper one whispers your target and checks them off.")
+
+	local settings = Button(body, "Settings", 70, "EnchSellerHelperSettingsButton")
+	settings:SetPoint("RIGHT", macros, "LEFT", -6, 0)
+	settings:SetScript("OnClick", function() ESH.Settings.toggle() end)
+	Tip(settings, "The settings: open the whisper list with this window, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel.")
 end
 
 -------------------------------------------------------------------------------
@@ -537,6 +545,10 @@ function Win.show()
 	end
 	win:Show()
 	ESH.syncCollapsed(win)
+	if ESH.db and ESH.db.openWhisper and ESH.Whisper and not ESH.Whisper.isOpen() then
+		local ticked = #ESH.Enchants.tickedIDs() > 0
+		ESH.Whisper.open(ESH.Whisper.recipeID or (ticked and ESH.LIST) or nil)
+	end
 	Win.refresh()
 end
 function Win.hide() win:Hide() end

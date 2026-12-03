@@ -4,7 +4,7 @@
 	one global table, EnchSellerHelper.
 
 	* Saved settings (account): EnchSellerHelperDB = { message, messages, tradeChannel, forgetAfter, nearbyMinutes,
-	  showAll, pos, collapsed (Window.lua), minimap (Minimap.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
+	  showAll, pos, collapsed (Window.lua), minimap (Minimap.lua), openWhisper (Settings.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
 	  (Enchants.lua), whispered (Whisper.lua), skill, maxSkill, readAt }. A newer build fills in what an older one did
 	  not save.
 	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
@@ -42,6 +42,7 @@ local DEFAULTS = {
 	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
 	showAll = false,     -- list every Enchanting recipe, not only the enchants
 	collapsed = {},      -- [window name] = true: folded to its title bar (Window.lua)
+	openWhisper = false, -- the whisper list opens whenever the main window opens (Settings.lua)
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
 
@@ -264,6 +265,7 @@ local function Help()
 	ESH.print("  /esh clear                - clear every whisper check")
 	ESH.print("  /esh read                 - read the open Enchanting window now")
 	ESH.print("  /esh forgetenchants       - forget this character's enchant list")
+	ESH.print("  /esh settings             - the settings window")
 	ESH.print("  /esh macros               - the Macros window: action-bar macros for each kind of message")
 	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
@@ -307,6 +309,8 @@ function ESH.slash(msg)
 		ESH.send(ESH.LIST, cmd:upper())
 	elseif cmd == "whisper" or cmd == "w" then
 		if ESH.Whisper then ESH.Whisper.whisperTarget(rest) end
+	elseif cmd == "settings" or cmd == "options" or cmd == "config" then
+		if ESH.Settings then ESH.Settings.toggle() end
 	elseif cmd == "macros" or cmd == "macro" then
 		if ESH.Macros then ESH.Macros.toggle() end
 	elseif cmd == "minimap" then

@@ -1,7 +1,7 @@
 --[[
 	Ench Seller Helper  -  the minimap button (0.4.0; loaded last, see the .toc)
 
-	* Left-click: the Ench Seller Helper window, open or closed. Drag it around the edge of the minimap to move it;
+	* Left-click: the Ench Seller Helper window, open or closed. (0.10.0) Right-click: the settings window. Drag it around the edge of the minimap to move it;
 	  where it sits is kept.
 	* Shown to start with. /esh minimap off hides it, /esh minimap on shows it again.
 	* The icon is the one the AddOns list shows for the addon (the .toc's IconTexture, Trade_Engraving).
@@ -36,7 +36,7 @@ local btn = CreateFrame("Button", "EnchSellerHelperMinimapButton", Minimap)
 btn:SetSize(31, 31)
 btn:SetFrameStrata("MEDIUM")
 btn:SetFrameLevel(8)
-btn:RegisterForClicks("LeftButtonUp")
+btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 btn:RegisterForDrag("LeftButton")
 btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 do
@@ -86,11 +86,18 @@ function MM.set(on)
 		or "The minimap button is hidden. /esh minimap on shows it again.")
 end
 
-btn:SetScript("OnClick", function() if ESH.Window then ESH.Window.toggle() end end)
+btn:SetScript("OnClick", function(_, mouse)
+	if mouse == "RightButton" then
+		if ESH.Settings then ESH.Settings.toggle() end
+	elseif ESH.Window then
+		ESH.Window.toggle()
+	end
+end)
 btn:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 	GameTooltip:SetText("Ench Seller Helper", 1, 1, 1)
 	GameTooltip:AddLine("Click: your enchants, to say, yell, post or whisper.", 0.9, 0.9, 0.9)
+	GameTooltip:AddLine("Right-click: settings.", 0.9, 0.9, 0.9)
 	GameTooltip:AddLine("Drag: move it along the edge of the minimap.", 0.6, 0.6, 0.6)
 	GameTooltip:Show()
 end)
