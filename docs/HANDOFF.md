@@ -61,6 +61,17 @@ inside than Item Sniper's: there, a generic sweep hides every part of any window
 one frame. The two popups (an enchant's message box, "Whisper again?") do not fold, as Item Sniper leaves out its
 popups that want an answer.
 
+## Shipped: 0.8.0
+
+The owner asked for a macro button for each kind of message: target someone, press the whisper macro, they are
+whispered and checked off, with the warning before a second whisper. The Macros window makes `ESH Whisper`,
+`ESH Say`, `ESH Yell` and `ESH Trade` (general macros, one `/esh` line each) and puts each on the cursor. They send
+the ticked list; with one ticked, that enchant's own message (a change for the list bar too). Built with the owner's
+macro notes (`usshadowop/warcraft_macros`, `Macro Info/`): no `/run` (so no custom-script warning), no `/click`
+chains, unique names, the game's macro window closed while macros change. The macro calls are as the forever branch's
+own macro window uses them; their limits (120 general, 30 per character) are from its `MacroConstantsDocumentation`,
+which answers the notes' open question about slot limits on paper (not checked in game).
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
@@ -77,14 +88,17 @@ Ask the owner to check, in this order:
    is 24 pixels taller; check the bar and the tick boxes do not overlap anything.
 3. Minimizing (0.7.0): the - beside each window's close button folds it to its title bar and back; the title bar
    stays put; the whisper panel goes and comes back with the main window; after `/reload` each opens as it was left.
-4. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
-5. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
-6. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
+4. Macros (0.8.0): Make on each kind puts a macro on the cursor and in /macro (General) with its icon; target a
+   player, press ESH Whisper: whispered and checked; again: the box asks. Say / Yell / Trade macros send the ticked
+   line. Whether a macro press counts as the click the send needs (it should: the owner's /run whisper macro works).
+5. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
+6. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
+7. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
    otherwise target someone, or wait for someone to /say. Click a name: they get the whisper and a check; click
    again: the box asks first.
-7. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
+8. **Scan zone**: names from your zone appear. Watch for: the results also printing in chat, or the game's Who
    window popping open (the scan sets `SetWhoToUi(true)` for its answer, then back to false).
-8. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
+9. The window layout: rows, buttons and text not overlapping; the whisper panel beside the window.
 
 ## Open threads / ideas for later
 

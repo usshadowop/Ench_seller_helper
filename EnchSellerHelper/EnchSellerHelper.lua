@@ -12,6 +12,9 @@
 	* The ticked list (0.6.0): ESH.LIST stands for "every ticked enchant" wherever a recipeID goes (buildMessage,
 	  send, the whisper panel). It goes out as the default message with all their links side by side where {enchant}
 	  is: one line, refused like any other over 255 characters (a link is about 60 of them, so three or so fit).
+	  (0.8.0) One ticked enchant goes out with its own message, as its row's buttons send it.
+	* (0.8.0) /esh say, /esh yell, /esh trade and /esh whisper send the ticked list: the action-bar macros run them
+	  (Macros.lua). A macro click, like a typed command's Enter, is a hardware event, so the send works there.
 	* Sending. On Forever (1.60.1) chat goes through C_ChatInfo.SendChatMessage, which is HasRestrictions [doc]: it
 	  works only inside a hardware event (a click or a key press). The global SendChatMessage exists only while the
 	  game's "loadDeprecationFallbacks" setting is on [source: Blizzard_DeprecatedChatInfo], so it is the fallback
@@ -147,19 +150,21 @@ end
 -- What an enchant (or the ticked list) is called in the windows and the whisper checks.
 function ESH.label(recipeID)
 	if recipeID == ESH.LIST then
-		local n = #ESH.Enchants.tickedIDs()
-		return ("your %d ticked enchant%s"):format(n, n == 1 and "" or "s")
+		local ids = ESH.Enchants.tickedIDs()
+		if #ids == 1 then return ESH.label(ids[1]) end
+		return ("your %d ticked enchants"):format(#ids)
 	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
 	return e and e.name or nil
 end
 
 -- The line as it comes out, however long, or nil and why there is none. The ticked list: the default message
--- with every ticked enchant's link where {enchant} is.
+-- with every ticked enchant's link where {enchant} is; one ticked enchant: its own line.
 function ESH.messageFor(recipeID)
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 0 then return nil, "nothing is ticked: tick the enchants you want in the line first" end
+		if #ids == 1 then return ESH.messageFor(ids[1]) end
 		local links = {}
 		for i, id in ipairs(ids) do links[i] = ESH.Enchants.link(id) end
 		return ESH.fill(ESH.db.message, table.concat(links, " "))
@@ -259,6 +264,9 @@ local function Help()
 	ESH.print("  /esh clear                - clear every whisper check")
 	ESH.print("  /esh read                 - read the open Enchanting window now")
 	ESH.print("  /esh forgetenchants       - forget this character's enchant list")
+	ESH.print("  /esh macros               - the Macros window: action-bar macros for each kind of message")
+	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
+	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
 	ESH.print("  /esh version")
 end
@@ -295,6 +303,12 @@ function ESH.slash(msg)
 		ESH.char.enchants, ESH.char.ticked = {}, {}
 		ESH.print("This character's enchant list is forgotten. Open your Enchanting window to read it again.")
 		ESH.refresh()
+	elseif cmd == "say" or cmd == "yell" or cmd == "trade" then
+		ESH.send(ESH.LIST, cmd:upper())
+	elseif cmd == "whisper" or cmd == "w" then
+		if ESH.Whisper then ESH.Whisper.whisperTarget(rest) end
+	elseif cmd == "macros" or cmd == "macro" then
+		if ESH.Macros then ESH.Macros.toggle() end
 	elseif cmd == "minimap" then
 		if ESH.Minimap and ESH.Minimap.slash then ESH.Minimap.slash(rest) else ESH.print("This client has no minimap.") end
 	elseif cmd == "version" then

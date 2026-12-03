@@ -16,6 +16,8 @@
 	* Order: people not yet whispered first, then whoever has a nameplate up, then the most recently seen.
 	* Scan zone runs a /who of your zone (Nearby.scanZone). The Name box whispers anyone by name, with the same
 	  check.
+	* (0.8.0) /esh whisper (the whisper macro, Macros.lua) whispers your target, or a name, the ticked list with the
+	  same check (Wh.whisperTarget). The target must be a player of your faction, not you.
 	* (0.7.0) The panel folds to its title bar like the main window (ESH.collapsible); it is part of the main
 	  window's body, so folding the main window puts it away too, and unfolding brings it back.
 ]]
@@ -88,6 +90,29 @@ function Wh.whisper(target, recipeID, force)
 		ESH.refresh()
 	end
 	return ok, why
+end
+
+-- (0.8.0) /esh whisper, the whisper macro: whispers your target (or the name given) the ticked list's line, with the
+-- same check as a click on a name. Returns true when the whisper went out.
+function Wh.whisperTarget(name)
+	name = ESH.trim(name)
+	if name == "" then
+		if not (UnitExists and UnitExists("target") and UnitIsPlayer and UnitIsPlayer("target")) then
+			ESH.print("Target a player first, then press the whisper macro.")
+			return false, "no target"
+		end
+		if UnitIsUnit and UnitIsUnit("target", "player") then
+			ESH.print("That is you: target someone else.")
+			return false, "you"
+		end
+		local p = ESH.Nearby.seeUnit("target", "near") -- (and on the whisper list, if not already)
+		if not p then
+			ESH.print("Your target cannot be whispered from here (the other faction).")
+			return false, "other faction"
+		end
+		name = p.name
+	end
+	return Wh.whisper(name, ESH.LIST)
 end
 
 -------------------------------------------------------------------------------

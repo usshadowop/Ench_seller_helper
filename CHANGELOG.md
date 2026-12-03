@@ -3,9 +3,33 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.7.0
+## 0.8.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Macro buttons for your action bars.** The new **Macros** button (next to Open Enchanting, or `/esh macros`) opens
+  a small window with one macro for each kind of message: **Whisper target**, **Say**, **Yell** and **Trade**. Click
+  **Make** and the addon creates the macro and puts it on your cursor: click an action bar slot to drop it there.
+  (They are also in your game's macro window, under General.)
+- **The whisper macro:** target a player and press it. They are whispered your message and get a check in the
+  whisper list, exactly as if you had clicked their name. Press it on someone you already whispered and nothing is
+  sent: the "Whisper again?" box asks first. It will not whisper an NPC, yourself or the other faction.
+- **What the macros send:** your ticked list, the same as the bar above your enchants. With **one** enchant ticked,
+  that enchant goes out with its own message (Msg) if it has one; this now also holds for the bar's buttons.
+- The macros are plain `/esh` lines (`/esh whisper`, `/esh say`, `/esh yell`, `/esh trade`), not `/run` scripts, so
+  the game never shows its "custom script" warning for them. You can type these commands too, and
+  `/esh whisper <name>` whispers someone by name with the same check.
+- Clicking **Make** again on a macro you already have does not make a second one: it puts the same macro back on your
+  cursor (and fixes its line if it was changed).
+
+Watch for: close the game's own macro window before clicking Make (the addon asks you to, as your macro notes advise);
+the macro icons (a letter, a note, a battle shout, a coin); and that a macro press sends the line. Not tested in game
+yet. Chat can be locked down in combat, so a macro press may not send during a fight. Saved settings: unchanged (the
+macros are kept by the game, with your other macros).
+
+## 0.7.0
+
+Build: `51ff84df623cd9824aff23dc3341074532292bcb` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/51ff84df623cd9824aff23dc3341074532292bcb.zip))
 
 - **Every window can be minimized, like Item Sniper's.** The main window and the whisper list each have a **-**
   button beside their close button. Click it and the window shrinks to its title bar; click the **+** to bring it

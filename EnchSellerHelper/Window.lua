@@ -227,6 +227,11 @@ do -- Find, All recipes, Open Enchanting
 	open:SetPoint("TOPRIGHT", -14, -75)
 	open:SetScript("OnClick", function() ESH.Enchants.open() end)
 	Tip(open, "Opens your Enchanting window. Your enchants are read each time it opens, so new ones you learn show up here.")
+
+	local macros = Button(body, "Macros", 70, "EnchSellerHelperMacrosButton")
+	macros:SetPoint("RIGHT", open, "LEFT", -6, 0)
+	macros:SetScript("OnClick", function() ESH.Macros.toggle() end)
+	Tip(macros, "Make action-bar macros for each kind of message: Whisper target, Say, Yell, Trade. Each sends your ticked list; the whisper one whispers your target and checks them off.")
 end
 
 -------------------------------------------------------------------------------

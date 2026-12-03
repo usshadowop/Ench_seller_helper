@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.7.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.8.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -12,6 +12,7 @@ part off it. Files load in `.toc` order.
 | `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0), nor yells (0.3.0). Not saved. |
 | `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with a tick box, Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`) and folding a window to its title bar (`ESH.collapsible`, `ESH.setCollapsed`, `ESH.syncCollapsed`; 0.7.0). Everything but the title bar lives in `Window.body`. |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window (a child of the main window's body; its own body is `Whisper.body`), the checks (`checked`, `prune`, `clear`), whispering (`whisper`) and the "Whisper again?" box (`ask`). |
+| `Macros.lua` | `ESH.Macros` (0.8.0): the action-bar macros, one per kind (`LIST`: Whisper target, Say, Yell, Trade; each one `/esh` line), made or rewritten by name (`make`, `find`) and put on the cursor; the Macros window (`open`, `toggle`, `refresh`). |
 | `Minimap.lua` | `ESH.Minimap` (0.4.0, loaded last): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a drag moves it along the minimap's edge. |
 
 ## Saved data
@@ -41,9 +42,16 @@ part off it. Files load in `.toc` order.
   that click (it is restricted). The same line to the same place again within 2 s is dropped (double clicks).
 - **The ticked list** (0.6.0). A row's tick box calls `Enchants.tick`. The list bar's buttons send `ESH.LIST`:
   `messageFor(ESH.LIST)` is the default message with every ticked enchant's link (`Enchants.link`), joined by
-  spaces, where `{enchant}` is; enchants' own messages are not used. One line only: over 255 characters it is
-  refused, never split. The bar's Whisper opens the whisper panel with `recipeID = ESH.LIST`; checks and the
-  "Whisper again?" box work the same, the check's `enchant` reading "your N ticked enchants".
+  spaces, where `{enchant}` is; enchants' own messages are not used, except that one ticked enchant goes out as its
+  own line (0.8.0). One line only: over 255 characters it is refused, never split. The bar's Whisper opens the
+  whisper panel with `recipeID = ESH.LIST`; checks and the "Whisper again?" box work the same, the check's `enchant`
+  reading "your N ticked enchants" (one: the enchant's name).
+- **Macros** (0.8.0). `Macros.make(kind)` finds the macro by name (`GetMacroInfo` over 1 .. 150) and rewrites it
+  (`EditMacro`) or makes it (`CreateMacro`, general unless those 120 are full), then `PickupMacro`. Refused in combat
+  and while the game's `MacroFrame` is open. A macro runs `/esh say|yell|trade` (`ESH.send(ESH.LIST, kind)`) or
+  `/esh whisper [name]` (`Whisper.whisperTarget`: your target, a player of your faction and not you, through
+  `Nearby.seeUnit`, then `Whisper.whisper(name, ESH.LIST)` with its check). The press on the action bar is the
+  hardware event the send needs; a typed command's Enter is one too.
 - **Whispering.** A click on a name in the panel calls `Whisper.whisper(name)`: with a check on that person it shows
   the "Whisper again?" box instead; otherwise it sends and records the check. The box's Whisper again button calls
   `whisper(name, recipeID, true)` (its own click). Checks run out after `forgetAfter` minutes; they are pruned at

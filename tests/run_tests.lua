@@ -542,6 +542,114 @@ check(not frame.isCollapsed and not wh.panel.isCollapsed and next(ESH.db.collaps
 frame.GetLeft, frame.GetTop = nil, nil
 check(#W.violations == 0, "no restricted call along the way")
 
+print("== macros for the action bars (0.8.0)")
+local MM = ESH.Macros
+W.sent, W.chat = {}, {}
+W.click(EnchSellerHelperMacrosButton)
+check(MM.frame:IsShown(), "the Macros button opens the Macros window")
+check(EnchSellerHelperMacroFrameCollapseButton ~= nil, "it minimizes like the other windows")
+check(EnchSellerHelperMacroWHISPER:GetText() == "Make" and MM.ui.rows[1].status:GetText():find("not made yet", 1, true), "no macro made yet")
+W.iconIDs["Interface\\Icons\\INV_Letter_15"] = 133468
+W.click(EnchSellerHelperMacroWHISPER)
+local wi = MM.find("ESH Whisper")
+check(wi ~= nil and W.macros[wi].body == "/esh whisper" and W.macros[wi].icon == 133468, "Make makes the macro: one /esh line, the icon as a file ID")
+check(wi <= 120, "a general macro (every character)")
+check(W.cursor == wi, "and puts it on the cursor, to drop on an action bar")
+check(lastChat('Macro "ESH Whisper" made') ~= nil, "it says so")
+check(EnchSellerHelperMacroWHISPER:GetText() == "Pick up" and MM.ui.rows[1].status:GetText():find("made", 1, true), "the window shows it made")
+W.macros[wi].body, W.cursor = "/esh old", nil
+W.click(EnchSellerHelperMacroWHISPER)
+local copies = 0
+for _, m in pairs(W.macros) do if m.name == "ESH Whisper" then copies = copies + 1 end end
+check(copies == 1 and MM.find("ESH Whisper") == wi and W.macros[wi].body == "/esh whisper" and W.cursor == wi, "clicked again: the same macro (never two), its line put right, on the cursor again")
+for _, k in ipairs({ "SAY", "YELL", "TRADE" }) do W.click(_G["EnchSellerHelperMacro" .. k]) end
+check(MM.find("ESH Say") and MM.find("ESH Yell") and MM.find("ESH Trade") and W.macros[MM.find("ESH Trade")].body == "/esh trade", "one for each kind: Say, Yell, Trade, each its /esh line")
+check(W.macros[MM.find("ESH Say")].icon == "Interface\\Icons\\INV_Misc_Note_01", "(an icon the client gives no file ID for goes by its path)")
+
+MacroFrame = { IsShown = function() return true end }
+W.chat = {}
+W.macros[wi].body = "/esh old"
+W.click(EnchSellerHelperMacroWHISPER)
+check(W.macros[wi].body == "/esh old" and lastChat("Close the game's macro window first") ~= nil, "with the game's macro window open it changes nothing and says to close it (the owner's macro notes)")
+MacroFrame = nil
+W.combat = true
+W.chat = {}
+W.click(EnchSellerHelperMacroWHISPER)
+check(W.macros[wi].body == "/esh old" and lastChat("not made in combat") ~= nil, "not in combat")
+W.combat = nil
+W.click(EnchSellerHelperMacroWHISPER)
+local keep = W.macros
+W.macros = {}
+for i = 1, 120 do W.macros[i] = { name = "M" .. i, body = "" } end
+W.click(EnchSellerHelperMacroSAY)
+check(MM.find("ESH Say") ~= nil and MM.find("ESH Say") > 120, "the general macros full: made for this character")
+for i = 121, 150 do W.macros[i] = W.macros[i] or { name = "C" .. i, body = "" } end
+W.chat = {}
+W.click(EnchSellerHelperMacroYELL)
+check(MM.find("ESH Yell") == nil and lastChat("Your macros are full") ~= nil, "all full: nothing made, and it says so")
+W.macros = keep
+
+-- pressing them: the ticked list goes out
+W.run(3)
+ESH.Enchants.untickAll()
+W.sent, W.chat = {}, {}
+W.macro("ESH Say")
+check(#W.sent == 0 and lastChat("Not sent: nothing is ticked") ~= nil, "nothing ticked: a macro sends nothing, and says why")
+W.click(rowFor(7867).tick)
+ESH.setTemplate(7867, "Fast feet: {enchant}")
+check(MM.ui.sends:GetText() == "Sends now: Enchant Boots - Minor Agility", "the window says what the macros send")
+W.macro("ESH Say")
+check(#W.sent == 1 and lastSent().chatType == "SAY" and lastSent().msg == "Fast feet: " .. BOOTS, "the Say macro says the ticked enchant (one ticked: its own message)")
+W.macro("ESH Yell")
+check(#W.sent == 2 and lastSent().chatType == "YELL", "the Yell macro yells it")
+W.macro("ESH Trade")
+check(#W.sent == 3 and lastSent().chatType == "CHANNEL" and lastSent().target == 2, "the Trade macro posts it in Trade")
+check(#W.violations == 0, "each inside the macro's press")
+W.run(3)
+W.press(function() W.slash("say") end)
+check(#W.sent == 4, "typed, /esh say sends too (its Enter is a key press)")
+
+W.click(rowFor(7418).tick)
+local LINE2 = "WTS " .. BOOTS .. " " .. W.spellLink(7418, "Enchant Bracer - Minor Health") .. " - PST"
+local before = #W.sent
+W.units.target = nil
+W.chat = {}
+W.macro("ESH Whisper")
+check(#W.sent == before and lastChat("Target a player first") ~= nil, "the whisper macro with no target: nothing sent, it says to target a player")
+W.units.target = { name = "Stormwind Guard", player = false, faction = "Alliance" }
+W.macro("ESH Whisper")
+check(#W.sent == before, "not an NPC")
+W.units.target = W.units.player
+W.chat = {}
+W.macro("ESH Whisper")
+check(#W.sent == before and lastChat("That is you") ~= nil, "not you")
+W.units.target = { name = "Gromash", player = true, faction = "Horde", class = "WARRIOR" }
+W.chat = {}
+W.macro("ESH Whisper")
+check(#W.sent == before and lastChat("the other faction") ~= nil, "not the other faction (they cannot be whispered)")
+W.units.target = { name = "Quill", player = true, faction = "Alliance", class = "PALADIN", level = 40 }
+W.macro("ESH Whisper")
+check(#W.sent == before + 1 and lastSent().chatType == "WHISPER" and lastSent().target == "Quill" and lastSent().msg == LINE2, "target a player, press the whisper macro: they are whispered the ticked list")
+check(ESH.char.whispered.quill and ESH.char.whispered.quill.enchant == "your 2 ticked enchants", "and checked off")
+check(N.people.quill ~= nil, "and on the whisper list")
+W.run(3)
+W.chat = {}
+W.macro("ESH Whisper")
+check(#W.sent == before + 1 and wh.askFrame:IsShown() and lastChat("You already whispered Quill") ~= nil, "pressed again: nothing sent, the \"Whisper again?\" box warns first")
+W.click(EnchSellerHelperAskAgain)
+check(#W.sent == before + 2 and lastSent().target == "Quill" and ESH.char.whispered.quill.n == 2, "Whisper again, in the box, sends it")
+W.units.target = { name = "Rook", realm = "OtherRealm", player = true, faction = "Alliance" }
+W.macro("ESH Whisper")
+check(lastSent().target == "Rook-OtherRealm" and ESH.char.whispered["rook-otherrealm"] ~= nil, "a target from another realm is whispered Name-Realm")
+W.run(3)
+W.press(function() W.slash("whisper Sable") end)
+check(lastSent().target == "Sable" and ESH.char.whispered.sable ~= nil, "/esh whisper <name> whispers that name, with the check")
+check(#W.violations == 0, "every whisper inside a press")
+W.units.target = nil
+ESH.setTemplate(7867, nil)
+W.slash("macros")
+check(not MM.frame:IsShown(), "/esh macros closes it again")
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

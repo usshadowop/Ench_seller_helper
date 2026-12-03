@@ -26,6 +26,10 @@ have whispered so you never whisper anyone twice by accident.
   **Trade** or **Whisper** on the bar above the list. They all go out in one message, your message box's message with
   every ticked link where `{enchant}` is. Chat takes 255 characters and each link is about 60, so three or so fit; a
   line that is too long shows in red and is not sent. **Untick all** empties the list.
+- **Macro buttons:** **Macros** (beside Open Enchanting) makes an action-bar macro for each kind of message: Whisper
+  target, Say, Yell, Trade. **Make** puts it on your cursor; click an action bar slot to drop it there. They send your
+  ticked list (one ticked enchant: its own message). **Whisper target:** target a player and press it: they are
+  whispered and checked off; press it on someone already whispered and the "Whisper again?" box asks first.
 - **Shift-click** an enchant's name to put its link in your chat box.
 - **Minimize** a window with the **-** beside its close button: it shrinks to its title bar and keeps working; **+**
   brings it back. Each window remembers it.
@@ -46,6 +50,9 @@ People who only yell or post in Trade chat are not added: those reach far beyond
 | `/esh clear` | clear every whisper check |
 | `/esh read` | read the open Enchanting window now |
 | `/esh forgetenchants` | forget this character's enchant list |
+| `/esh macros` | the Macros window (action-bar macros for each kind of message) |
+| `/esh say`, `/esh yell`, `/esh trade` | send your ticked list there (what the macros run) |
+| `/esh whisper [name]` | whisper your target (or that name) your ticked list, with the check |
 | `/esh minimap [on or off]` | show or hide the minimap button (drag it along the edge to move it) |
 | `/esh version` | the version you are running |
 

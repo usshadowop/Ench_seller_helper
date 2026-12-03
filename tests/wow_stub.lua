@@ -22,7 +22,7 @@ W.sent = {}             -- chat lines sent: { msg, chatType, language, target, t
 function GetTime() return W.now end
 function time() return 1700000000 + math.floor(W.now) end
 function date() return "d" end
-function InCombatLockdown() return false end
+function InCombatLockdown() return W.combat or false end -- W.combat: in combat
 function GetBuildInfo() return "1.60.1", "71139", "Nov 25 2026", 16001 end
 C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and W.version or nil end } -- W.version: from the .toc
 SOUNDKIT = { ALARM_CLOCK_WARNING_3 = 12889, RAID_WARNING = 8959, TELL_MESSAGE = 3081, LOOT_WINDOW_COIN_SOUND = 120 }
@@ -70,6 +70,8 @@ local function NewRegion(parent)
 			if k == "IsShown" then return function(self) return self._shown end end
 			if k == "GetParent" then return function(self) return self._parent end end
 			if k == "SetTexture" then return function(self, tex) self._texture = tex end end
+			-- the file ID behind a texture set by its path (W.iconIDs[path]; nil when the test names none)
+			if k == "GetTextureFileID" then return function(self) return W.iconIDs[self._texture] end end
 			if k == "SetTextColor" then return function(self, r, g, b, a) self._tc = { r, g, b, a or 1 } end end
 			if k == "GetTextColor" then return function(self) local c = self._tc or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] end end
 			return function() end
@@ -185,6 +187,52 @@ function W.type(edit, text)
 	W.press(function() Fire(edit, "OnEnterPressed") end)
 end
 function W.slash(msg) SlashCmdList.ENCHSELLERHELPER(msg) end
+W.iconIDs = {}
+
+-- Macros: the calls the game's own macro window makes [source: Blizzard_MacroUI.lua, Blizzard_MacroIconSelector.lua
+-- and MacroConstantsDocumentation.lua, forever branch]. CreateMacro(name, icon, body, perCharacter) returns the new
+-- macro's index: general macros 1 .. 120, a character's 121 .. 150. EditMacro(index, name, icon, body);
+-- GetMacroInfo(index) returns name, icon, body; GetNumMacros() the general and character counts; PickupMacro(index)
+-- puts it on the cursor (W.cursor). W.macros[index] = { name, icon, body }.
+Constants.MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 30 }
+W.macros = {}
+function CreateMacro(name, icon, body, perCharacter)
+	local from, to = perCharacter and 121 or 1, perCharacter and 150 or 120
+	for i = from, to do
+		if not W.macros[i] then W.macros[i] = { name = name, icon = icon, body = body or "" } return i end
+	end
+	error("too many macros")
+end
+function EditMacro(index, name, icon, body)
+	local m = W.macros[index]
+	if not m then return nil end
+	if name then m.name = name end
+	if icon then m.icon = icon end
+	if body then m.body = body end
+	return index
+end
+function GetMacroInfo(index) local m = W.macros[index]; if m then return m.name, m.icon, m.body end end
+function GetNumMacros()
+	local general, char = 0, 0
+	for i in pairs(W.macros) do if i <= 120 then general = general + 1 else char = char + 1 end end
+	return general, char
+end
+function PickupMacro(index) W.cursor = index end
+-- presses a macro on an action bar (a hardware event): its /esh lines run inside the press, one after another
+function W.macro(name)
+	for _, m in pairs(W.macros) do
+		if m.name == name then
+			W.press(function()
+				for line in (m.body .. "\n"):gmatch("(.-)\n") do
+					local cmd, rest = line:match("^(/%S+)%s*(.-)%s*$")
+					if cmd == "/esh" or cmd == "/enchseller" then SlashCmdList.ENCHSELLERHELPER(rest) end
+				end
+			end)
+			return true
+		end
+	end
+	return false
+end
 local function restricted(name)
 	if not W.hw then W.violations[#W.violations + 1] = name end
 end
