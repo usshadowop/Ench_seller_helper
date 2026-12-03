@@ -30,6 +30,9 @@ have whispered so you never whisper anyone twice by accident.
   target, Say, Yell, Trade. **Make** puts it on your cursor; click an action bar slot to drop it there. They send your
   ticked list (one ticked enchant: its own message). **Whisper target:** target a player and press it: they are
   whispered and checked off; press it on someone already whispered and the "Whisper again?" box asks first.
+- **When someone answers** (whispers you back after your whisper, or whispers you soon after a Say, Yell or Trade
+  post), a box pops up with them: **Find** targets them, pings them and puts a star over them so you can see where
+  they are (they must be near enough to be in sight); **Reply** opens a whisper to them. `/esh find` opens it again.
 - **Shift-click** an enchant's name to put its link in your chat box.
 - **Settings** (the cog in the main window's title bar, the button beside Macros, a right-click on the minimap
   button, or `/esh settings`): open the whisper list whenever the window opens, the minimap button, how long whisper
@@ -61,6 +64,7 @@ People who only yell or post in Trade chat are not added: those reach far beyond
 | `/esh macros` | the Macros window (action-bar macros for each kind of message) |
 | `/esh say`, `/esh yell`, `/esh trade` | send your ticked list there (what the macros run) |
 | `/esh whisper [name]` | whisper your target (or that name) your ticked list, with the check |
+| `/esh find` | the answers box: who answered your offers, with Find and Reply |
 | `/esh minimap [on or off]` | show or hide the minimap button (drag it along the edge to move it) |
 | `/esh version` | the version you are running |
 

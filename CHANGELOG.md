@@ -3,9 +3,34 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.14.0
+## 0.15.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **A box pops up when someone answers your offer**, so you can find them. It counts as an answer when someone you
+  whispered an offer to whispers you back, or when anyone whispers you within 10 minutes of a Say, Yell or Trade post
+  from the addon. The box shows their name (in their class colour, with their level when it is known), what they
+  answered and when, and what they said.
+- **Find** does the "/tar Name, then ping" trick in one click: it targets them, pings them, and puts the **star**
+  marker over their head, so you can spot them in a crowd. It only works when they are near enough to be in sight; if
+  they are not, nothing is targeted or pinged, and the row says so. Only you and your group see the ping and the star.
+- **Reply** opens your chat box with a whisper to them; you type and press Enter as usual. **x** takes someone off
+  the box. Up to 4 people are kept, newest on top; someone who whispers again moves back to the top.
+- `/esh find` opens the box again after you close it.
+- Two new settings (the settings window and Options, AddOns): **Pop up when someone answers your offer** and **Find
+  also puts a star over them**. Both are on to start with.
+- In combat the game locks buttons like Find, so an answer that comes in during a fight is said in chat and the box
+  opens when the fight ends. Find itself still works in combat.
+
+Checked against Forever's own interface code: `/targetexact`, `/ping` and `/tm` (the marker command) are all there
+and allowed, and the addon's button can run them as a macro would. **Not tested in game yet**, and one thing the code
+cannot tell: whether the game lets you **ping or mark when you are not in a group**. Please try Find solo and tell me
+whether the ping and the star show. No sound plays (the game's own whisper sound already does). Saved settings: two
+new ones, `findPopup` and `findMark` (both on), plus `findPos` (where you drag the box), in `EnchSellerHelperDB`.
+
+## 0.14.0
+
+Build: `8bc1d14c60a298142a7bb82d42519d936dc72b91` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/8bc1d14c60a298142a7bb82d42519d936dc72b91.zip))
 
 - **A / between enchants** when you send several ticked ones in one line: `WTS [Enchant Boots - Minor Agility] /
   [Enchant Bracer - Minor Health] - your mats`. It was a plain space before.

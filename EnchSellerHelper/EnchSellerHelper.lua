@@ -43,6 +43,8 @@ local DEFAULTS = {
 	showAll = false,     -- list every Enchanting recipe, not only the enchants
 	collapsed = {},      -- [window name] = true: folded to its title bar (Window.lua)
 	openWhisper = false, -- the whisper list opens whenever the main window opens (Settings.lua)
+	findPopup = true,    -- (0.15.0) the answers box pops up when someone answers an offer (Find.lua)
+	findMark = true,     -- (0.15.0) its Find button also puts the star over them
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
 
@@ -270,6 +272,7 @@ local function Help()
 	ESH.print("  /esh forgetenchants       - forget this character's enchant list")
 	ESH.print("  /esh settings             - the settings window")
 	ESH.print("  /esh macros               - the Macros window: action-bar macros for each kind of message")
+	ESH.print("  /esh find                 - the answers box: who answered your offers, with Find and Reply")
 	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
@@ -316,6 +319,8 @@ function ESH.slash(msg)
 		if ESH.Settings then ESH.Settings.toggle() end
 	elseif cmd == "macros" or cmd == "macro" then
 		if ESH.Macros then ESH.Macros.toggle() end
+	elseif cmd == "find" or cmd == "answers" then
+		if ESH.Find then ESH.Find.toggle() end
 	elseif cmd == "minimap" then
 		if ESH.Minimap and ESH.Minimap.slash then ESH.Minimap.slash(rest) else ESH.print("This client has no minimap.") end
 	elseif cmd == "version" then

@@ -4,6 +4,8 @@
 
 	* Open the whisper list with the window (db.openWhisper, off to start with): each time the main window opens, the
 	  whisper list opens beside it (Window.show), for the enchant last picked for it, else the ticked list.
+	* (0.15.0) The answers box (Find.lua): pop up when someone answers an offer (db.findPopup), and whether its Find
+	  button also puts the star over them (db.findMark).
 	* The settings the slash commands set, in one place: the minimap button (db.minimap.show, /esh minimap), how long
 	  a whisper check lasts (db.forgetAfter, /esh forget), how long someone stays on the whisper list after they were
 	  last seen (db.nearbyMinutes, /esh nearby), the channel the Trade buttons post in (db.tradeChannel,
@@ -26,7 +28,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 214
+local WIDTH, HEIGHT = 440, 266
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -112,7 +114,18 @@ local function Build(parent, prefix, top)
 			elseif ESH.Minimap and ESH.Minimap.db and ESH.Minimap.db() then ESH.Minimap.db().show = on end
 		end)
 
-	Box("Forget", top - 62, "Whisper checks last", 44, "minutes (0: until you clear them)",
+	-- (0.15.0) the answers box (Find.lua)
+	Check("FindPopup", top - 52, "Pop up when someone answers your offer",
+		"When someone you whispered an offer to whispers you back, or anyone whispers you within 10 minutes of a Say, Yell or Trade post, a box shows them with Find (targets and pings them) and Reply. /esh find opens it again.",
+		function() return ESH.db.findPopup end,
+		function(on) ESH.db.findPopup = on end)
+
+	Check("FindMark", top - 78, "Find also puts a star over them",
+		"The answers box's Find button also puts the star marker over the person it finds, so you can spot them in a crowd. You and your group see it.",
+		function() return ESH.db.findMark end,
+		function(on) ESH.db.findMark = on; if ESH.Find then ESH.Find.layout() end end)
+
+	Box("Forget", top - 114, "Whisper checks last", 44, "minutes (0: until you clear them)",
 		"How long a check stays beside someone you whispered. While it is there, whispering them again asks first. Same as /esh forget <minutes>.",
 		function() return tostring(ESH.db.forgetAfter) end,
 		function(text)
@@ -120,7 +133,7 @@ local function Build(parent, prefix, top)
 			if n and n >= 0 then ESH.db.forgetAfter = math.floor(n) end
 		end, true)
 
-	Box("Nearby", top - 90, "People stay on the whisper list", 44, "minutes after last seen",
+	Box("Nearby", top - 142, "People stay on the whisper list", 44, "minutes after last seen",
 		"How long someone stays on the whisper list after you last saw them (their nameplate, a /say, a zone scan). Same as /esh nearby <minutes>.",
 		function() return tostring(ESH.db.nearbyMinutes) end,
 		function(text)
@@ -128,13 +141,13 @@ local function Build(parent, prefix, top)
 			if n and n >= 1 then ESH.db.nearbyMinutes = math.floor(n) end
 		end, true)
 
-	set.channel = Box("Channel", top - 118, "The Trade buttons post in", 120, "",
+	set.channel = Box("Channel", top - 170, "The Trade buttons post in", 120, "",
 		"The channel the Trade buttons and the Trade macro post in: its name (the first joined channel whose name starts with it, \"Trade\" finds \"Trade - City\") or its number. Same as /esh channel.",
 		function() return tostring(ESH.db.tradeChannel) end,
 		function(text) if text ~= "" then ESH.db.tradeChannel = text end end)
 
 	local status = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	status:SetPoint("TOPLEFT", 16, top - 146)
+	status:SetPoint("TOPLEFT", 16, top - 198)
 	status:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
 	status:SetJustifyH("LEFT")
 	status:SetWordWrap(false)
@@ -196,7 +209,7 @@ do
 	pui.version = version
 
 	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
-	open:SetPoint("TOPLEFT", 16, -72 - 176)
+	open:SetPoint("TOPLEFT", 16, -72 - 228)
 	open:SetScript("OnClick", function() ESH.Window.show() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
 end

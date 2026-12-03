@@ -114,6 +114,30 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.15.0
+
+The owner asked for a popup to locate someone who whispers back after an offer, using the "/tar Name, then press
+the ping key" trick they saw online, made sure to work on Forever. Checked in the forever branch's own code (a
+partial clone of `Gethe/wow-ui-source`, branch `forever`, is the quickest way to search it: `git clone --depth 1
+--branch forever --filter=blob:none --no-checkout`, then `git ls-tree` and `git show HEAD:<path>`):
+
+- `/ping` is in `Blizzard_ChatFrameBase/Mainline/SlashCommandsOverrides.lua` (`C_Ping.SendMacroPing`, accepts
+  `[@target,exists]` and the numbers 1 to 6 for the ping types). `Blizzard_PingUI` loads for the mainline family,
+  which Forever is in (`Blizzard_Professions` is tagged mainline and holds Camelot-only files). Slash commands are
+  filtered by game mode; the Standard mode allows all of them, and it must be Forever's, since `/target` works.
+- `/targetexact` (`TargetUnit(name, true)`), `/cleartarget` and `/tm` (`!n` never toggles the marker off) are in
+  `Shared/SlashCommands.lua`. `TargetUnit` is protected, so an addon needs a secure button: `SecureActionButtonTemplate`
+  with type `macro` runs `macrotext` through `C_Macro.RunMacroText`; its `SecureActionButton_OnClick` acts on the
+  press or the release by the `ActionButtonUseKeyDown` CVar unless `useOnKeyDown` is set, so the Find buttons set it
+  false and take only `LeftButtonUp`.
+- The client has no group check for pings: the server answers (`Enum.PingResult`). Whether a ping or a marker works
+  solo is the open question for the owner.
+
+Built as `Find.lua`: up to 4 answers, Find (target, star, ping), Reply (`ChatFrameUtil.SendTell`), x. Combat:
+nothing touches the box's frames until `PLAYER_REGEN_ENABLED` (the fake client now flags Show, Hide, SetHeight and
+SetAttribute on a protected frame, or one holding one, in combat). Ideas if wanted: a "Where?" button doing
+`/who n-"Name"` for their zone when Find says not in sight; a log of who answered.
+
 ## Shipped: 0.14.0
 
 The owner asked for a / between the enchants when several are ticked: `ESH.LINK_SEP = " / "` joins the ticked
@@ -144,6 +168,9 @@ Ask the owner to check, in this order:
    (0.11.0) in the main and settings titles and the minimap tooltip. The cog (0.12.0) left of the main window's -:
    a gear, not overlapping, opens and closes the settings, there when the window is folded. Options, AddOns,
    Ench Seller Helper (0.13.0): listed, its settings shown and kept, nothing overlapping.
+   The answers box (0.15.0): whisper an offer to a friend and have them answer: the box pops up; Find targets,
+   pings and stars them when they are near. **Whether a ping and a star show when you are not in a group**; whether
+   the box behaves in combat (nothing should error).
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

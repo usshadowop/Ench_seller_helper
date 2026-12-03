@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.14.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.15.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -14,6 +14,7 @@ part off it. Files load in `.toc` order.
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window (a child of the main window's body; its own body is `Whisper.body`), the checks (`checked`, `prune`, `clear`), whispering (`whisper`, `whisperTarget`) and the "Whisper again?" box (`ask`); each name with its level (`levelText`, 0.9.0). |
 | `Macros.lua` | `ESH.Macros` (0.8.0): the action-bar macros, one per kind (`LIST`: Whisper target, Say, Yell, Trade; each one `/esh` line), made or rewritten by name (`make`, `find`) and put on the cursor; the Macros window (`open`, `toggle`, `refresh`). |
 | `Minimap.lua` | `ESH.Minimap` (0.4.0): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a right-click the settings (0.10.0), a drag moves it along the minimap's edge. |
+| `Find.lua` | `ESH.Find` (0.15.0): the answers box. Who counts as answering (`why`), the list (`list`, `add`, `dismiss`; 4 rows), the rows' secure Find buttons and their macro (`macro`), Reply, laying out (`layout`, held until combat ends), `open`, `toggle`, `close`. |
 | `Settings.lua` | `ESH.Settings` (0.10.0, loaded last): the settings window (`open`, `toggle`, `refresh`; `/esh settings`, the Settings button, the cog in the main window's title bar, a right-click on the minimap button): open the whisper list with the window, the minimap button, `forgetAfter`, `nearbyMinutes`, `tradeChannel`. The same controls (one builder, `Build`) also make the panel in the game's Options, AddOns tab (`panel`, `category`; 0.13.0: `Settings.RegisterCanvasLayoutCategory` and `RegisterAddOnCategory`, its `OnRefresh` called by the Options window); `refresh` redraws whichever is showing. |
 
 ## Saved data
@@ -21,7 +22,8 @@ part off it. Files load in `.toc` order.
 - `EnchSellerHelperDB` (account): `message` (the default message), `messages[recipeID]` (an enchant's own message),
   `tradeChannel` ("Trade", or a channel number), `forgetAfter` (minutes a whisper check lasts, 0 = until cleared),
   `nearbyMinutes`, `showAll`, `pos` (the window's place), `collapsed[window name] = true` (0.7.0: folded to its
-  title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `minimap = { show, angle }` (the minimap button: shown or
+  title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `findPopup`, `findMark`,
+  `findPos` (0.15.0: the answers box pops up, its Find puts the star, where it was dragged), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant }`,
   `ticked = { recipeID, ... }` (0.6.0: the ticked list, in the order ticked),
@@ -63,6 +65,13 @@ part off it. Files load in `.toc` order.
   first so the title bar does not move (the main window's new place is saved). `syncCollapsed` applies the saved
   state each time a window is shown (`Window.show`, `Whisper.open`). Folding the main window hides the whisper panel
   with its body. Popups that want an answer do not fold.
+- **Answers** (0.15.0). `CHAT_MSG_WHISPER` → `Find.why(key)`: a live whisper check (`Whisper.checked`), or a Say,
+  Yell or Trade send in the last `Find.POST_MINUTES` (10; `ESH.lastSent`). `Find.add` puts them on top and opens the
+  box. Each row's Find is a `SecureActionButtonTemplate` button (type `macro`, `useOnKeyDown` false, released
+  click only) whose `macrotext` is `Find.macro(name)`: `/cleartarget`, `/targetexact Name`, `/tm [@target,exists] !1`
+  (with `findMark`), `/ping [@target,exists] 3`. Its `PostClick` reads the target to say found or not in sight.
+  An addon cannot target by itself; the secure button is the way. In combat nothing touches the box's frames
+  (`layout` and `open` wait for `PLAYER_REGEN_ENABLED`); text (`Paint`) still updates.
 - **Who is around.** `Nearby.see(name, realm, source, extra)` is the one way in; a once-a-second ticker reads the
   nameplates (`nameplate1..40`). The zone scan sets `C_FriendList.SetWhoToUi(true)`, sends the /who from the click,
   reads `WHO_LIST_UPDATE` only when it asked, then sets `SetWhoToUi(false)` again (unless the game's Who window is

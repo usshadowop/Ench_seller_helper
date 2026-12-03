@@ -797,6 +797,91 @@ W.click(EnchSellerHelperMinimapButton, "RightButton")
 check(not S.frame:IsShown(), "and closes them")
 check(#W.violations == 0, "no restricted call along the way")
 
+print("== the answers box: find whoever answers (0.15.0)")
+local Fd = ESH.Find
+local function whisperIn(text, sender) W.fire("CHAT_MSG_WHISPER", text, sender, "", "", sender, "", 0, 0, "", 0, 1, nil) end
+check(ESH.db.findPopup == true and ESH.db.findMark == true, "on to start with, with the star")
+W.now = W.now + 3 * 3600 -- earlier posts and whisper checks are long gone
+ESH.Whisper.prune()
+whisperIn("hi there", "Stranger-Forever")
+check(not Fd.frame:IsShown() and #Fd.list == 0, "a whisper from someone you made no offer to is not an answer")
+W.units.nameplate5 = { name = "Corwin", player = true, faction = "Alliance", class = "PALADIN", level = 24 }
+ESH.Enchants.untickAll()
+ESH.Enchants.tick(7867, true)
+W.press(function() ESH.Whisper.whisper("Corwin", ESH.LIST) end)
+check(ESH.Whisper.checked("corwin") ~= nil, "(Corwin is whispered an offer)")
+whisperIn("how much for boots?", "Corwin-Forever")
+local r1 = Fd.ui.rows[1]
+check(Fd.frame:IsShown() and #Fd.list == 1 and r1:IsShown() and not Fd.ui.rows[2]:IsShown(), "Corwin answers: the box pops up with him")
+check(r1.name:GetText():find("Corwin", 1, true) and r1.why:GetText():find("answered your whisper (Enchant Boots - Minor Agility)", 1, true) and r1.said:GetText() == '"how much for boots?"', "who, why it counts, what he said")
+check(EnchSellerHelperFind1:GetAttribute("macrotext") == "/cleartarget\n/targetexact Corwin\n/tm [@target,exists] !1\n/ping [@target,exists] 3", "its Find runs /cleartarget, /targetexact Corwin, the star, the ping")
+check(EnchSellerHelperFind1:IsProtected() and EnchSellerHelperFind1:GetAttribute("type") == "macro" and EnchSellerHelperFind1:GetAttribute("useOnKeyDown") == false, "as a secure macro button, acting on the release")
+local sentBefore, pingsBefore = #W.sent, #W.pings
+W.units.target = nil
+W.click(EnchSellerHelperFind1)
+check(W.units.target ~= nil and W.units.target.name == "Corwin", "Find targets him")
+check(#W.pings == pingsBefore + 1 and W.pings[#W.pings].name == "Corwin" and W.marks.Corwin == 1, "pings him and puts the star over him")
+check(r1.why:GetText():find("Found", 1, true) and r1.name:GetText():find("Level 24", 1, true), "the row says he was found, with his level")
+W.click(EnchSellerHelperFindReply1)
+check(W.tellTo == "Corwin" and #W.sent == sentBefore, "Reply opens a whisper to him in the chat box; nothing is sent to chat")
+
+W.press(function() ESH.Whisper.whisper("Dalia", ESH.LIST) end)
+whisperIn("where are you?", "Dalia-Forever")
+check(#Fd.list == 2 and Fd.ui.rows[1].answer.name == "Dalia" and Fd.ui.rows[2].answer.name == "Corwin" and Fd.ui.rows[2]:IsShown(), "a second answer goes on top")
+pingsBefore = #W.pings
+W.click(EnchSellerHelperFind1)
+check(W.units.target == nil and #W.pings == pingsBefore and W.marks.Dalia == nil, "Dalia is not near: no target, nobody pinged or starred")
+check(Fd.ui.rows[1].why:GetText():find("Not in sight", 1, true) and lastChat("Dalia is not in sight") ~= nil, "the row and chat say she is not in sight")
+whisperIn("ok coming", "Corwin-Forever")
+check(#Fd.list == 2 and Fd.ui.rows[1].answer.name == "Corwin" and Fd.ui.rows[1].said:GetText() == '"ok coming"', "Corwin again: back on top with his newest line, not twice")
+check(EnchSellerHelperFind1:GetAttribute("macrotext"):find("/targetexact Corwin", 1, true) and EnchSellerHelperFind2:GetAttribute("macrotext"):find("/targetexact Dalia", 1, true), "each row's Find follows its person")
+
+W.press(function() ESH.send(ESH.LIST, "TRADE") end)
+whisperIn("need boots ench", "Erin-Forever")
+check(Fd.ui.rows[1].answer.name == "Erin" and Fd.ui.rows[1].why:GetText():find("answered your Trade post", 1, true), "anyone whispering soon after a Trade post answers it")
+W.now = W.now + 11 * 60
+whisperIn("hey", "Gale-Forever")
+check(Fd.ui.rows[1].answer.name == "Erin" and #Fd.list == 3, "11 minutes after the post, not any more")
+W.press(function() ESH.send(ESH.LIST, "SAY") end)
+whisperIn("me too", "Hal-Forever")
+whisperIn("and me", "Ivo-Forever")
+check(#Fd.list == 4 and Fd.ui.rows[1].answer.name == "Ivo" and Fd.ui.rows[4].answer.name == "Corwin" and Fd.ui.rows[1].why:GetText():find("your /say post", 1, true), "four at most: the oldest (Dalia) goes")
+W.click(EnchSellerHelperFindDismiss1)
+check(#Fd.list == 3 and Fd.ui.rows[1].answer.name == "Hal" and not Fd.ui.rows[4]:IsShown(), "x takes one off")
+
+S.open()
+W.click(EnchSellerHelperSettingsFindMark)
+check(ESH.db.findMark == false and not EnchSellerHelperFind1:GetAttribute("macrotext"):find("/tm", 1, true), "Find also puts a star: unticked, no star")
+W.click(EnchSellerHelperSettingsFindMark)
+check(ESH.db.findMark == true and EnchSellerHelperFind1:GetAttribute("macrotext"):find("/tm [@target,exists] !1", 1, true), "ticked again")
+W.click(EnchSellerHelperSettingsFindPopup)
+whisperIn("hello again", "Dalia-Forever")
+check(ESH.db.findPopup == false and #Fd.list == 3 and Fd.ui.rows[1].answer.name == "Hal", "Pop up when someone answers: unticked, nothing pops up")
+W.click(EnchSellerHelperSettingsFindPopup)
+check(ESH.db.findPopup == true, "ticked again")
+S.close()
+
+local violationsBefore = #W.violations
+W.press(function() ESH.Whisper.whisper("Jory", ESH.LIST) end)
+W.combat = true
+whisperIn("can you do bracers?", "Jory-Forever")
+check(#W.violations == violationsBefore and Fd.ui.rows[1].answer.name == "Hal" and lastChat("Jory answered your whisper") ~= nil, "in combat the box is locked: Jory is said in chat, the box waits")
+W.click(EnchSellerHelperFindClose)
+check(Fd.frame:IsShown() and #W.violations == violationsBefore and lastChat("closes when combat ends") ~= nil, "closing waits for the end of combat too")
+W.units.nameplate6 = { name = "Hal", player = true, faction = "Alliance", class = "ROGUE", level = 31 }
+W.click(EnchSellerHelperFind1)
+check(W.units.target ~= nil and W.units.target.name == "Hal" and #W.violations == violationsBefore, "Find still works in combat (a secure button)")
+W.combat = false
+W.fire("PLAYER_REGEN_ENABLED")
+check(Fd.frame:IsShown() and Fd.ui.rows[1].answer.name == "Jory" and EnchSellerHelperFind1:GetAttribute("macrotext"):find("/targetexact Jory", 1, true), "out of combat: Jory on top, the box stays open (a new answer beats the close)")
+W.click(EnchSellerHelperFindClose)
+check(not Fd.frame:IsShown(), "x closes it")
+W.slash("find")
+check(Fd.frame:IsShown() and #Fd.list == 4, "/esh find opens it again, with the answers kept")
+W.slash("find")
+check(not Fd.frame:IsShown(), "and closes it")
+check(#W.violations == violationsBefore, "nothing done to a locked frame in combat")
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

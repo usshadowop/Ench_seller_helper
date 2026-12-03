@@ -135,6 +135,19 @@ inside the press.
   do not use or suggest them.
 - A restricted action is one request; one press posts or cancels one auction.
 
+### Targeting and pinging someone by name (Ench Seller Helper, 0.15.0)
+
+- **[source]** `TargetUnit` is protected: an addon cannot target anyone by itself. A `SecureActionButtonTemplate`
+  button with `type = "macro"` and `macrotext` runs slash commands as a macro would (`C_Macro.RunMacroText`), from the
+  player's click. Set its attributes out of combat only; in combat it still works, but the addon may not change,
+  show, hide or resize it (or a frame holding it).
+- **[source]** `SecureActionButton_OnClick` acts on the press or the release depending on the `ActionButtonUseKeyDown`
+  CVar, unless the button's `useOnKeyDown` attribute says which. Register the clicks to match, or nothing happens.
+- **[source]** `/targetexact Name` (no look-alike names, unlike `/tar`), `/cleartarget`, `/tm [@target,exists] !1` (a
+  raid marker; `!` never takes it off) and `/ping [@target,exists] 3` (numbers 1 to 6 for the ping types, so no
+  localisation) are in the forever branch's `SlashCommands.lua` and `Mainline/SlashCommandsOverrides.lua`.
+  Whether the server allows pings and markers with no group: not in the code; ask the owner.
+
 ## 4. Key bindings
 
 `Bindings.xml` (modern format):

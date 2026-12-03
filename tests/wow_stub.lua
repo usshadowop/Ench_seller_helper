@@ -46,7 +46,11 @@ GameTooltip = setmetatable({
 RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 }, WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, PRIEST = { r = 1, g = 1, b = 1 } }
 
 -- the chat box: a shift-clicked link goes into it
-ChatFrameUtil = { InsertLink = function(link) W.inserted = link; return true end }
+ChatFrameUtil = {
+	InsertLink = function(link) W.inserted = link; return true end,
+	-- opens the chat box with "/w name " typed in, ready for the player's own words; sends nothing [ChatFrameUtil.lua]
+	SendTell = function(name) W.tellTo = name end,
+}
 
 -------------------------------------------------------------------------------
 -- frames (Item Sniper's, cut down)
@@ -80,23 +84,45 @@ local function NewRegion(parent)
 		end })
 end
 function CreateFrame(kind, name, parent, template)
-	local f = setmetatable({ _scripts = {}, _events = {}, _shown = true, _kind = kind, _name = name, _parent = parent, _text = "", _template = template }, Frame)
+	local f = setmetatable({ _scripts = {}, _events = {}, _shown = true, _kind = kind, _name = name, _parent = parent, _text = "", _template = template, _attrs = {} }, Frame)
 	if name then _G[name] = f end
 	W.frames[#W.frames + 1] = f
+	-- A secure action button [source: SecureTemplates.xml / SecureTemplates.lua, forever branch]: protected; its
+	-- OnClick (SecureActionButton_OnClick) does the action its attributes name; type "macro" runs "macrotext"
+	-- through C_Macro.RunMacroText (here W.runMacroText). The frames holding it are locked with it in combat
+	-- [general knowledge, not checked for Forever: an addon may not show, hide, move, size or set attributes on a
+	-- protected frame, or a frame with a protected frame inside it, in combat].
+	if type(template) == "string" and template:find("SecureActionButtonTemplate", 1, true) then
+		f._protected = true
+		local p = parent
+		while p do p._protectedKids = true; p = p._parent end
+		f._scripts.OnClick = function(self)
+			if self._attrs.type == "macro" and self._attrs.macrotext then W.runMacroText(self._attrs.macrotext) end
+		end
+	end
 	return f
 end
 local function Fire(self, script, ...)
 	local fn = self._scripts[script]
 	if fn then return fn(self, ...) end
 end
+function Frame:IsProtected() return (self._protected or self._protectedKids) and true or false, self._protected and true or false end
+-- what an addon may not do to a locked frame in combat lands in W.violations
+local function Locked(self, what)
+	if W.combat and (self._protected or self._protectedKids) then
+		W.violations[#W.violations + 1] = what .. " on " .. tostring(self._name) .. " in combat"
+	end
+end
+function Frame:SetAttribute(k, v) Locked(self, "SetAttribute"); self._attrs[k] = v end
+function Frame:GetAttribute(k) return self._attrs[k] end
 function Frame:SetScript(h, fn) self._scripts[h] = fn end
 function Frame:GetScript(h) return self._scripts[h] end
 function Frame:GetName() return self._name end
 function Frame:RegisterEvent(e) self._events[e] = true end
 function Frame:UnregisterEvent(e) self._events[e] = nil end
 -- shown, and visible (shown with every parent shown); OnShow and OnHide fire as the frame's own state changes
-function Frame:Show() if not self._shown then self._shown = true; Fire(self, "OnShow") end end
-function Frame:Hide() if self._shown then self._shown = false; Fire(self, "OnHide") end end
+function Frame:Show() Locked(self, "Show"); if not self._shown then self._shown = true; Fire(self, "OnShow") end end
+function Frame:Hide() Locked(self, "Hide"); if self._shown then self._shown = false; Fire(self, "OnHide") end end
 function Frame:SetShown(b) if b then self:Show() else self:Hide() end end
 function Frame:IsShown() return self._shown end
 function Frame:IsVisible()
@@ -112,7 +138,7 @@ function Frame:CreateTexture() local r = NewRegion(self); self._regions = self._
 function Frame:CreateFontString(name) local r = NewRegion(self); self._regions = self._regions or {}; self._regions[#self._regions + 1] = r; if name then _G[name] = r end; return r end
 function Frame:SetSize(w, h) self._w, self._h = w, h end
 function Frame:SetWidth(w) self._w = w end
-function Frame:SetHeight(h) self._h = h end
+function Frame:SetHeight(h) Locked(self, "SetHeight"); self._h = h end
 function Frame:GetWidth() return self._w or 0 end
 function Frame:GetHeight() return self._h or 0 end
 function Frame:SetPoint(...) self._points = self._points or {}; self._points[#self._points + 1] = { ... } end
@@ -179,7 +205,10 @@ end
 function W.click(button, mouseButton)
 	if not button or button._disabled or not button:IsVisible() then return false end
 	if button._kind == "CheckButton" then button._checked = not button._checked end
-	W.press(function() Fire(button, "OnClick", mouseButton or "LeftButton") end)
+	W.press(function()
+		Fire(button, "OnClick", mouseButton or "LeftButton", false)
+		Fire(button, "PostClick", mouseButton or "LeftButton", false)
+	end)
 	return true
 end
 -- types into an edit box and presses Enter
@@ -194,6 +223,38 @@ W.iconIDs = {}
 -- questlog-icon-setting: SharedUIPanelTemplates.xml (Blizzard_SharedXML/Mainline), UIPanelIconDropdownButtonTemplate,
 -- 15 x 16 (useAtlasSize). A test can drop one (W.atlases[name] = nil) to see what happens without it.
 W.atlases = { ["questlog-icon-setting"] = { width = 15, height = 16 } }
+
+-- Macro text as a secure button runs it, for the slash commands the addon's buttons use [source: the forever
+-- branch's SlashCommands.lua and Mainline/SlashCommandsOverrides.lua]: /cleartarget; /targetexact Name (TargetUnit
+-- with exact matching: only someone the game has around you, W.units, here by name or Name-Realm, any case);
+-- /tm [@target,exists] !n (SetRaidTarget unless they already have n; nothing without a target) into W.marks[name];
+-- /ping [@target,exists] type (C_Ping.SendMacroPing; nothing without a target) into W.pings. W.macroRuns counts runs.
+W.marks, W.pings, W.macroRuns = {}, {}, 0
+function W.runMacroText(text)
+	W.macroRuns = W.macroRuns + 1
+	for line in (text .. "\n"):gmatch("(.-)\n") do
+		local cmd, rest = line:match("^/(%S+)%s*(.*)$")
+		local t = W.units.target
+		if cmd == "cleartarget" then
+			W.units.target = nil
+			W.fire("PLAYER_TARGET_CHANGED")
+		elseif cmd == "targetexact" then
+			for token, u in pairs(W.units) do
+				local full = u.realm and (u.name .. "-" .. u.realm) or u.name
+				if token ~= "player" and token ~= "target" and u.player and (u.name:lower() == rest:lower() or full:lower() == rest:lower()) then
+					W.units.target = u
+					break
+				end
+			end
+			W.fire("PLAYER_TARGET_CHANGED")
+		elseif cmd == "tm" then
+			local n = tonumber(rest:match("!(%d+)$"))
+			if t and n then W.marks[t.name] = n end
+		elseif cmd == "ping" then
+			if t then W.pings[#W.pings + 1] = { name = t.name, type = rest:match("(%S+)$") } end
+		end
+	end
+end
 C_Texture = { GetAtlasInfo = function(name) return W.atlases[name] end }
 
 -- The game's Options window [source: Blizzard_Settings.lua and Blizzard_SettingsPanel.lua, forever branch]:

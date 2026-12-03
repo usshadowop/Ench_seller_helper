@@ -1,0 +1,284 @@
+--[[
+	Ench Seller Helper  -  the finder (0.15.0): a box that pops up when someone answers your offer, with a Find button
+	that targets them and pings them, so you can see where they stand.
+
+	* An answer is a whisper (CHAT_MSG_WHISPER) from someone with a whisper check (Whisper.checked: you whispered them
+	  an offer and the check has not run out), or from anyone within F.POST_MINUTES of a Say, Yell or Trade post the
+	  addon sent (ESH.lastSent). db.findPopup turns it off. Whispers are not "near you": nobody is added to the whisper
+	  list by one.
+	* Up to F.ROWS answers, newest on top; someone who whispers again moves to the top with their newest line.
+	* Find is a secure button (the forever branch's SecureActionButtonTemplate, type "macro", its "macrotext" run by
+	  C_Macro.RunMacroText, SecureTemplates.lua): an addon may not target anyone itself, but a click on such a button
+	  runs these slash commands as a macro would (F.macro):
+	      /cleartarget
+	      /targetexact Name
+	      /tm [@target,exists] !1           (db.findMark: the star over them; "!" never takes a star off)
+	      /ping [@target,exists] 3          (On My Way; a number, so it does not depend on the client's language)
+	  That is the "/tar Name, then press the ping key" trick in one click. All four are in the forever branch's own
+	  SlashCommands.lua (/ping in Mainline/SlashCommandsOverrides.lua, through C_Ping.SendMacroPing), allowed in the
+	  Standard game mode and loaded for Forever (Blizzard_PingUI loads for the mainline family). /targetexact never
+	  picks a look-alike name the way /tar can, and it only finds someone the game has in sight; the target is cleared
+	  first, so when they are not near nobody else gets pinged or starred. A ping and a star show to you and your
+	  group only. Whether the server lets you ping or mark with no group is not in the client's code: check in game.
+	  The button acts on the mouse button's release (useOnKeyDown false), so its PostClick sees the result.
+	* Reply opens your chat box with a whisper to them (ChatFrameUtil.SendTell): nothing is sent until you press Enter.
+	* In combat the game locks secure buttons and the frames that hold them (no attribute, show, hide or size changes
+	  from an addon). Answers that come in then are said in chat at once and laid out when combat ends; the box's
+	  close buttons wait for the end of combat too.
+]]
+
+local ESH = _G.EnchSellerHelper
+local F = {}
+ESH.Find = F
+local Tip, Button = ESH.tip, ESH.button
+
+F.ROWS = 4
+F.POST_MINUTES = 10 -- a whisper this soon after a Say, Yell or Trade post counts as an answer to it
+F.MARK = 1          -- the star
+F.PING = "3"        -- /ping's "On My Way" (SlashCommandsOverrides.lua: "3" = Enum.PingSubjectType.OnMyWay)
+F.list = {}         -- { key, name, short, text, why, class, at, found }
+
+local WIDTH, ROW_H, TOP = 380, 52, -30
+local KIND_NAME = { SAY = "/say", YELL = "yell", TRADE = "Trade" }
+
+local function Plain(v)
+	if issecretvalue and issecretvalue(v) then return nil end
+	return v
+end
+local function Locked() return InCombatLockdown and InCombatLockdown() end
+
+-------------------------------------------------------------------------------
+-- Who is answering
+-------------------------------------------------------------------------------
+
+-- Why a whisper from this key counts as an answer (the text the box shows), or nil when it does not.
+function F.why(key)
+	local rec = ESH.Whisper and ESH.Whisper.checked(key)
+	if rec then return "answered your whisper" .. (rec.enchant and (" (" .. rec.enchant .. ")") or "") end
+	local at, kind
+	for k in pairs(KIND_NAME) do
+		local t = ESH.lastSent[k]
+		if t and (not at or t > at) then at, kind = t, k end
+	end
+	if at and time() - at <= F.POST_MINUTES * 60 then return ("answered your %s post"):format(KIND_NAME[kind]) end
+	return nil
+end
+
+-- The slash commands the Find button runs for this name.
+function F.macro(name)
+	local lines = { "/cleartarget", "/targetexact " .. name }
+	if ESH.db and ESH.db.findMark then lines[#lines + 1] = "/tm [@target,exists] !" .. F.MARK end
+	lines[#lines + 1] = "/ping [@target,exists] " .. F.PING
+	return table.concat(lines, "\n")
+end
+
+-------------------------------------------------------------------------------
+-- The box
+-------------------------------------------------------------------------------
+
+local frame = CreateFrame("Frame", "EnchSellerHelperFindFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+frame:SetSize(WIDTH, -TOP + ROW_H + 8)
+frame:SetPoint("TOP", UIParent, "TOP", 0, -140)
+frame:SetFrameStrata("DIALOG")
+frame:SetToplevel(true)
+frame:SetMovable(true)
+frame:EnableMouse(true)
+frame:RegisterForDrag("LeftButton")
+frame:SetClampedToScreen(true)
+frame:SetScript("OnDragStart", function(self) if not Locked() then self:StartMoving() end end)
+frame:SetScript("OnDragStop", function(self)
+	self:StopMovingOrSizing()
+	local point, _, relPoint, x, y = self:GetPoint(1)
+	if ESH.db then ESH.db.findPos = { point, relPoint, x, y } end
+end)
+frame:Hide()
+ESH.backdrop(frame)
+F.frame = frame
+local ui = { rows = {} }
+F.ui = ui
+
+local function Close()
+	if Locked() then
+		F.hideAfterCombat = true
+		ESH.print("The answers box closes when combat ends (the game locks it in combat).")
+		return
+	end
+	frame:Hide()
+end
+F.close = Close
+
+do
+	local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	title:SetPoint("TOPLEFT", 12, -10)
+	title:SetText("Answers to your offer")
+	ui.title = title
+	local close = CreateFrame("Button", "EnchSellerHelperFindClose", frame, "UIPanelCloseButton")
+	close:SetPoint("TOPRIGHT", 2, 2)
+	close:SetScript("OnClick", Close)
+end
+
+-- the texts of a row (safe in combat: font strings only)
+local function Paint(row)
+	local a = row.answer
+	if not a then return end
+	local p = ESH.Nearby.people[a.key]
+	local class = a.class or (p and p.class)
+	local c = class and ((C_ClassColor and C_ClassColor.GetClassColor and C_ClassColor.GetClassColor(class)) or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]))
+	local hex = (type(c) == "table" and c.r) and ("|cff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255) or "|cffffffff"
+	local level = ESH.Whisper.levelText(p and p.level)
+	row.name:SetText(hex .. a.name .. "|r" .. (level ~= "" and ("  |cffccccccLevel " .. level .. "|r") or ""))
+	local status = ""
+	if a.found == true then status = "|cff40ff40Found: targeted and pinged.|r  "
+	elseif a.found == false then status = "|cffff8040Not in sight: they need to be near you.|r  " end
+	row.why:SetText(status .. a.why .. ", " .. ESH.ago(time() - a.at))
+	row.said:SetText(a.text and ('"' .. a.text .. '"') or "")
+end
+
+for i = 1, F.ROWS do
+	local row = CreateFrame("Frame", "EnchSellerHelperFindRow" .. i, frame)
+	row:SetSize(WIDTH - 24, ROW_H)
+	row:SetPoint("TOPLEFT", 12, TOP - (i - 1) * ROW_H)
+	row:Hide()
+
+	local name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	name:SetPoint("TOPLEFT", 0, -2)
+	name:SetPoint("RIGHT", row, "RIGHT", -150, 0)
+	name:SetJustifyH("LEFT")
+	name:SetWordWrap(false)
+	row.name = name
+	local why = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	why:SetPoint("TOPLEFT", 0, -20)
+	why:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+	why:SetJustifyH("LEFT")
+	why:SetWordWrap(false)
+	row.why = why
+	local said = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	said:SetPoint("TOPLEFT", 0, -34)
+	said:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+	said:SetJustifyH("LEFT")
+	said:SetWordWrap(false)
+	row.said = said
+
+	-- every button is placed against the row itself: a secure button anchored to another frame would lock that frame too
+	local dismiss = Button(row, "x", 22, "EnchSellerHelperFindDismiss" .. i)
+	dismiss:SetPoint("TOPRIGHT", 0, 0)
+	dismiss:SetScript("OnClick", function() F.dismiss(row.answer) end)
+	Tip(dismiss, "Take them off this box.")
+
+	local reply = Button(row, "Reply", 56, "EnchSellerHelperFindReply" .. i)
+	reply:SetPoint("TOPRIGHT", -26, 0)
+	reply:SetScript("OnClick", function()
+		local a = row.answer
+		if not a then return end
+		if ChatFrameUtil and ChatFrameUtil.SendTell then ChatFrameUtil.SendTell(a.name)
+		elseif ChatFrame_SendTell then ChatFrame_SendTell(a.name) end
+	end)
+	Tip(reply, "Opens your chat box to whisper them. Nothing is sent until you press Enter.")
+
+	local find = CreateFrame("Button", "EnchSellerHelperFind" .. i, row, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+	find:SetSize(56, 20)
+	find:SetPoint("TOPRIGHT", -86, 0)
+	find:SetText("Find")
+	find:RegisterForClicks("LeftButtonUp")
+	find:SetAttribute("type", "macro")
+	find:SetAttribute("useOnKeyDown", false)
+	find:SetScript("PostClick", function()
+		local a = row.answer
+		if not a then return end
+		local k = UnitExists("target") and ESH.Nearby.key(UnitName("target")) or nil
+		a.found = (k ~= nil and k == a.key)
+		Paint(row)
+		if not a.found then
+			ESH.print("%s is not in sight. /targetexact only reaches someone near you; Reply and ask where they are.", a.name)
+		end
+	end)
+	Tip(find, function()
+		local a = row.answer
+		return a and ("Targets %s and pings them%s, so you can see where they stand. They must be near enough to be in sight. The ping%s shows to you and your group only."):format(
+			a.name, (ESH.db and ESH.db.findMark) and " and puts a star over them" or "", (ESH.db and ESH.db.findMark) and " and the star" or "")
+	end)
+	row.find, row.reply, row.dismiss = find, reply, dismiss
+	ui.rows[i] = row
+end
+
+-- Puts the answers into the rows (their Find buttons' macros), sizes the box and shows or hides it. Not in combat:
+-- then it waits for the end of combat.
+function F.layout()
+	if Locked() then F.layoutAfterCombat = true return end
+	local n = 0
+	for i, row in ipairs(ui.rows) do
+		local a = F.list[i]
+		row.answer = a
+		if a then
+			n = n + 1
+			row.find:SetAttribute("macrotext", F.macro(a.name))
+			row:Show()
+			Paint(row)
+		else
+			row.find:SetAttribute("macrotext", nil)
+			row:Hide()
+		end
+	end
+	frame:SetHeight(-TOP + math.max(n, 1) * ROW_H + 8)
+	if n == 0 then frame:Hide() end
+end
+
+function F.open()
+	if Locked() then F.showAfterCombat = true return end
+	if #F.list == 0 then
+		ESH.print("Nobody has answered your offers yet. The box opens by itself when someone does.")
+		return
+	end
+	local pos = ESH.db and ESH.db.findPos
+	if type(pos) == "table" and pos[1] then
+		frame:ClearAllPoints()
+		frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
+	end
+	F.layout()
+	frame:Show()
+	if frame.Raise then frame:Raise() end
+end
+function F.toggle() if frame:IsShown() then Close() else F.open() end end
+
+-- Someone answered: on top of the box (once each), and the box opens.
+function F.add(key, name, text, why, class)
+	for i = #F.list, 1, -1 do
+		if F.list[i].key == key then table.remove(F.list, i) end
+	end
+	table.insert(F.list, 1, { key = key, name = name, text = text, why = why, class = class, at = time() })
+	while #F.list > F.ROWS do table.remove(F.list) end
+	if Locked() then
+		ESH.print("%s %s. The answers box opens when combat ends.", name, why)
+		F.showAfterCombat = true
+		return
+	end
+	F.open()
+end
+
+function F.dismiss(a)
+	for i = #F.list, 1, -1 do
+		if F.list[i] == a then table.remove(F.list, i) end
+	end
+	F.layout()
+end
+
+ESH.on("CHAT_MSG_WHISPER", function(text, sender, _, _, _, _, _, _, _, _, _, guid)
+	if not (ESH.db and ESH.db.findPopup) then return end
+	local key, full = ESH.Nearby.key(sender)
+	if not key or key == ESH.Nearby.selfKey() then return end
+	local why = F.why(key)
+	if not why then return end
+	F.add(key, full, Plain(text), why, ESH.Nearby.classFromGUID and ESH.Nearby.classFromGUID(guid) or nil)
+end)
+
+ESH.on("PLAYER_REGEN_ENABLED", function()
+	local show, hide, lay = F.showAfterCombat, F.hideAfterCombat, F.layoutAfterCombat
+	F.showAfterCombat, F.hideAfterCombat, F.layoutAfterCombat = nil, nil, nil
+	if hide and not show then frame:Hide() return end
+	if show then F.open() elseif lay then F.layout() end
+end)
+
+-- names, levels and "x min ago" change while the box is up
+table.insert(ESH.refreshers, function()
+	if frame:IsShown() then for _, row in ipairs(ui.rows) do Paint(row) end end
+end)

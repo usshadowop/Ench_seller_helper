@@ -110,6 +110,8 @@ local function ClassFromGUID(guid)
 	return ok and class or nil
 end
 
+N.classFromGUID = ClassFromGUID
+
 local function OnChat(source)
 	return function(_, sender, _, _, _, _, _, _, _, _, _, guid)
 		N.see(sender, nil, source, { class = ClassFromGUID(guid) })
