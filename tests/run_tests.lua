@@ -452,8 +452,8 @@ W.click(rowFor(7867).tick)
 W.click(rowFor(7418).tick)
 check(#ESH.char.ticked == 2 and ESH.char.ticked[1] == 7867 and ESH.char.ticked[2] == 7418, "ticked enchants are kept, in the order ticked")
 local BRACER = W.spellLink(7418, "Enchant Bracer - Minor Health")
-local LINE = "WTS " .. BOOTS .. " " .. BRACER .. " - PST"
-check(ESH.buildMessage(ESH.LIST) == LINE, "the line: the default message with every ticked link, side by side, where {enchant} is")
+local LINE = "WTS " .. BOOTS .. " / " .. BRACER .. " - PST"
+check(ESH.buildMessage(ESH.LIST) == LINE, "the line: the default message with every ticked link where {enchant} is, (0.14.0) a / between them")
 ESH.setTemplate(7418, "Bracers! {enchant}")
 check(ESH.buildMessage(ESH.LIST) == LINE, "an enchant's own message does not change the list's line")
 ESH.setTemplate(7418, nil)
@@ -631,7 +631,7 @@ W.press(function() W.slash("say") end)
 check(#W.sent == 4, "typed, /esh say sends too (its Enter is a key press)")
 
 W.click(rowFor(7418).tick)
-local LINE2 = "WTS " .. BOOTS .. " " .. W.spellLink(7418, "Enchant Bracer - Minor Health") .. " - PST"
+local LINE2 = "WTS " .. BOOTS .. " / " .. W.spellLink(7418, "Enchant Bracer - Minor Health") .. " - PST"
 local before = #W.sent
 W.units.target = nil
 W.chat = {}

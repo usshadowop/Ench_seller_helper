@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.13.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.14.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -43,7 +43,7 @@ part off it. Files load in `.toc` order.
   that click (it is restricted). The same line to the same place again within 2 s is dropped (double clicks).
 - **The ticked list** (0.6.0). A row's tick box calls `Enchants.tick`. The list bar's buttons send `ESH.LIST`:
   `messageFor(ESH.LIST)` is the default message with every ticked enchant's link (`Enchants.link`), joined by
-  spaces, where `{enchant}` is; enchants' own messages are not used, except that one ticked enchant goes out as its
+  `ESH.LINK_SEP` (" / ", 0.14.0; a space before), where `{enchant}` is; enchants' own messages are not used, except that one ticked enchant goes out as its
   own line (0.8.0). One line only: over 255 characters it is refused, never split. The bar's Whisper opens the
   whisper panel with `recipeID = ESH.LIST`; checks and the "Whisper again?" box work the same, the check's `enchant`
   reading "your N ticked enchants" (one: the enchant's name).

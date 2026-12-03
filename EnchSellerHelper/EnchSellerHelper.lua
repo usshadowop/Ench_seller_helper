@@ -10,8 +10,8 @@
 	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
 	  in front. Each enchant can have a message of its own (messages[recipeID]); an empty one means "the default".
 	* The ticked list (0.6.0): ESH.LIST stands for "every ticked enchant" wherever a recipeID goes (buildMessage,
-	  send, the whisper panel). It goes out as the default message with all their links side by side where {enchant}
-	  is: one line, refused like any other over 255 characters (a link is about 60 of them, so three or so fit).
+	  send, the whisper panel). It goes out as the default message with all their links where {enchant} is,
+	  with " / " between them (ESH.LINK_SEP, 0.14.0): one line, refused like any other over 255 characters (a link is about 60 of them, so three or so fit).
 	  (0.8.0) One ticked enchant goes out with its own message, as its row's buttons send it.
 	* (0.8.0) /esh say, /esh yell, /esh trade and /esh whisper send the ticked list: the action-bar macros run them
 	  (Macros.lua). A macro click, like a typed command's Enter, is a hardware event, so the send works there.
@@ -159,8 +159,11 @@ function ESH.label(recipeID)
 	return e and e.name or nil
 end
 
+-- What goes between the ticked list's links (0.14.0, the owner's call): "[Enchant A] / [Enchant B]".
+ESH.LINK_SEP = " / "
+
 -- The line as it comes out, however long, or nil and why there is none. The ticked list: the default message
--- with every ticked enchant's link where {enchant} is; one ticked enchant: its own line.
+-- with every ticked enchant's link where {enchant} is, ESH.LINK_SEP between them; one ticked enchant: its own line.
 function ESH.messageFor(recipeID)
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
@@ -168,7 +171,7 @@ function ESH.messageFor(recipeID)
 		if #ids == 1 then return ESH.messageFor(ids[1]) end
 		local links = {}
 		for i, id in ipairs(ids) do links[i] = ESH.Enchants.link(id) end
-		return ESH.fill(ESH.db.message, table.concat(links, " "))
+		return ESH.fill(ESH.db.message, table.concat(links, ESH.LINK_SEP))
 	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
 	if not e then return nil, "that enchant is not on your list" end

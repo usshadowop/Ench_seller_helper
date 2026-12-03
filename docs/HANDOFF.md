@@ -114,6 +114,11 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.14.0
+
+The owner asked for a / between the enchants when several are ticked: `ESH.LINK_SEP = " / "` joins the ticked
+list's links (a space before). Each / costs 3 characters of the 255.
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").

@@ -3,9 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.13.0
+## 0.14.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **A / between enchants** when you send several ticked ones in one line: `WTS [Enchant Boots - Minor Agility] /
+  [Enchant Bracer - Minor Health] - your mats`. It was a plain space before.
+- Each / takes 3 of chat's 255 characters, so a long list reaches the limit a little sooner; the line under the
+  message box still shows the length, and a line that is too long is still not sent (never split).
+- One ticked enchant, and each row's own buttons, are unchanged.
+
+Not tested in game yet. Saved settings: unchanged.
+
+## 0.13.0
+
+Build: `23bc6b6f0b9e37f4e13b6038de8bc1ce7b484594` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/23bc6b6f0b9e37f4e13b6038de8bc1ce7b484594.zip))
 
 - **Ench Seller Helper is in the game's Options.** Open the game menu (Escape), **Options**, the **AddOns** tab, and
   pick **Ench Seller Helper** in the list on the left.
