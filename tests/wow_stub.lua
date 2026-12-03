@@ -70,6 +70,8 @@ local function NewRegion(parent)
 			if k == "IsShown" then return function(self) return self._shown end end
 			if k == "GetParent" then return function(self) return self._parent end end
 			if k == "SetTexture" then return function(self, tex) self._texture = tex end end
+			if k == "SetAtlas" then return function(self, atlas) self._atlas = atlas; return W.atlases[atlas] ~= nil end end
+			if k == "GetAtlas" then return function(self) return self._atlas end end
 			-- the file ID behind a texture set by its path (W.iconIDs[path]; nil when the test names none)
 			if k == "GetTextureFileID" then return function(self) return W.iconIDs[self._texture] end end
 			if k == "SetTextColor" then return function(self, r, g, b, a) self._tc = { r, g, b, a or 1 } end end
@@ -188,6 +190,11 @@ function W.type(edit, text)
 end
 function W.slash(msg) SlashCmdList.ENCHSELLERHELPER(msg) end
 W.iconIDs = {}
+-- Atlases the game has, by name: only those the addon uses, each seen in the forever branch's own UI code.
+-- questlog-icon-setting: SharedUIPanelTemplates.xml (Blizzard_SharedXML/Mainline), UIPanelIconDropdownButtonTemplate,
+-- 15 x 16 (useAtlasSize). A test can drop one (W.atlases[name] = nil) to see what happens without it.
+W.atlases = { ["questlog-icon-setting"] = { width = 15, height = 16 } }
+C_Texture = { GetAtlasInfo = function(name) return W.atlases[name] end }
 
 -- Macros: the calls the game's own macro window makes [source: Blizzard_MacroUI.lua, Blizzard_MacroIconSelector.lua
 -- and MacroConstantsDocumentation.lua, forever branch]. CreateMacro(name, icon, body, perCharacter) returns the new

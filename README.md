@@ -31,9 +31,9 @@ have whispered so you never whisper anyone twice by accident.
   ticked list (one ticked enchant: its own message). **Whisper target:** target a player and press it: they are
   whispered and checked off; press it on someone already whispered and the "Whisper again?" box asks first.
 - **Shift-click** an enchant's name to put its link in your chat box.
-- **Settings** (the button beside Macros, a right-click on the minimap button, or `/esh settings`): open the whisper
-  list whenever the window opens, the minimap button, how long whisper checks last, how long people stay on the
-  whisper list, the Trade channel.
+- **Settings** (the cog in the main window's title bar, the button beside Macros, a right-click on the minimap
+  button, or `/esh settings`): open the whisper list whenever the window opens, the minimap button, how long whisper
+  checks last, how long people stay on the whisper list, the Trade channel.
 - **Minimize** a window with the **-** beside its close button: it shrinks to its title bar and keeps working; **+**
   brings it back. Each window remembers it.
 

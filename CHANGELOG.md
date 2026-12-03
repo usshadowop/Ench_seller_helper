@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.11.0
+## 0.12.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **A settings cog on the main window.** It sits in the title bar, just left of the **-** (minimize) button. Click
+  it to open the settings; click again to close them. It is the game's own settings icon, the small gear the quest
+  log uses.
+- It stays in the title bar when the window is minimized, so the settings are one click away then too.
+- The **Settings** button beside Macros, a right-click on the minimap button and `/esh settings` all still work.
+
+Watch for: the cog showing as a gear, sitting neatly left of the - without overlapping it. If the game ever lacks
+that icon, a small gear item icon shows instead. Not tested in game yet. Saved settings: unchanged.
+
+## 0.11.0
+
+Build: `778525e4ee2bf2ffb487aaf0b2130c7e1a461248` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/778525e4ee2bf2ffb487aaf0b2130c7e1a461248.zip))
 
 - **The version number is easier to find.** It was already at the top of the main window, after "Ench Seller
   Helper", but in a dim grey that was easy to miss; it is lighter now.

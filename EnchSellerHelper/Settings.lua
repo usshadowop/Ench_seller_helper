@@ -1,6 +1,6 @@
 --[[
 	Ench Seller Helper  -  the settings window (0.10.0; loaded last, see the .toc): /esh settings, the Settings button
-	in the main window, or a right-click on the minimap button.
+	in the main window, the cog in its title bar (0.12.0), or a right-click on the minimap button.
 
 	* Open the whisper list with the window (db.openWhisper, off to start with): each time the main window opens, the
 	  whisper list opens beside it (Window.show), for the enchant last picked for it, else the ticked list.

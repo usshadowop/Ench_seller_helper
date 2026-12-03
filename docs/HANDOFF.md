@@ -93,6 +93,15 @@ The owner asked whether there is a version number anywhere. There was one, dim g
 `/esh version` and the `/esh help` header. Made it lighter, and added it to the settings window's title and the
 minimap button's tooltip. The Whisper and Macros panels sit beside or near the main window and do not repeat it.
 
+## Shipped: 0.12.0
+
+The owner asked whether the settings open from a cog on the main window. They did not (only a "Settings" text
+button beside Macros), so the title bar now has one, left of the - / +, so it also works with the window folded. The
+icon is the one the forever branch's own UI uses for a settings button (`UIPanelIconDropdownButtonTemplate` in
+`SharedUIPanelTemplates.xml`: atlas `questlog-icon-setting`, 15 x 16, the same atlas at 0.4 alpha as its highlight);
+the gear item icon `INV_Misc_Gear_01` stands in if `C_Texture.GetAtlasInfo` does not know the atlas. The Settings
+text button was kept; it could go if the owner finds the cog enough.
+
 ## Confirmed in game (owner's screenshots, 0.4.0)
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
@@ -115,7 +124,8 @@ Ask the owner to check, in this order:
 5. Levels in the whisper list (0.9.0): numbers beside names, lined up, not overlapping the names.
 6. Settings (0.10.0): the window opens from its button and a right-click on the minimap button; with "Open the
    whisper list" ticked, `/esh` and the minimap click open both windows; the boxes keep what is typed. The version
-   (0.11.0) in the main and settings titles and the minimap tooltip.
+   (0.11.0) in the main and settings titles and the minimap tooltip. The cog (0.12.0) left of the main window's -:
+   a gear, not overlapping, opens and closes the settings, there when the window is folded.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

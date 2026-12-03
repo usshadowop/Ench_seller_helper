@@ -15,7 +15,7 @@
 	* Escape closes the window; it can be dragged, and remembers where it was (db.pos).
 	* (0.10.0) With "Open the whisper list whenever the window opens" ticked (db.openWhisper, Settings.lua), the
 	  whisper list opens with it, for the enchant last picked for it, else the ticked list. Settings: the button
-	  beside Macros.
+	  beside Macros, or (0.12.0) the cog in the title bar, left of the - / +.
 	* (0.7.0) The - / + button beside the close button folds the window to its title bar and back (ESH.collapsible,
 	  below; the whisper panel has one too).
 ]]
@@ -71,6 +71,7 @@ ESH.backdrop = Backdrop
 -------------------------------------------------------------------------------
 
 ESH.COLLAPSED_H = 28 -- Item Sniper's title bar height
+ESH.COG_ATLAS = "questlog-icon-setting" -- (0.12.0) the settings cog (below, with the main window's title)
 
 local function CollapseLook(frame)
 	local which = frame.isCollapsed and "Plus" or "Minus"
@@ -175,6 +176,35 @@ do -- the title, the default message and its preview
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", function() win:Hide() end)
 	ESH.collapsible(win, body, HEIGHT)
+
+	-- (0.12.0) The settings cog, in the title bar left of the - / + (so it is there when the window is folded). The
+	-- game's own settings icon: the forever branch's UIPanelIconDropdownButtonTemplate (SharedUIPanelTemplates.xml)
+	-- is the atlas questlog-icon-setting at 15 x 16, with the same atlas added at 0.4 alpha as its highlight. Should
+	-- the atlas be missing, the gear item icon stands in.
+	local cog = CreateFrame("Button", "EnchSellerHelperSettingsCog", win)
+	cog:SetSize(16, 16)
+	cog:SetPoint("TOPRIGHT", -46, -7)
+	local icon = cog:CreateTexture(nil, "ARTWORK")
+	icon:SetSize(15, 16)
+	icon:SetPoint("CENTER")
+	local glow = cog:CreateTexture(nil, "HIGHLIGHT")
+	glow:SetAllPoints(icon)
+	glow:SetBlendMode("ADD")
+	glow:SetAlpha(0.4)
+	for _, t in ipairs({ icon, glow }) do
+		if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(ESH.COG_ATLAS) then
+			t:SetAtlas(ESH.COG_ATLAS)
+		else
+			t:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
+			t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		end
+	end
+	cog.icon = icon
+	cog:SetScript("OnMouseDown", function() icon:SetPoint("CENTER", 1, -1) end)
+	cog:SetScript("OnMouseUp", function() icon:SetPoint("CENTER", 0, 0) end)
+	cog:SetScript("OnClick", function() ESH.Settings.toggle() end)
+	Tip(cog, "Settings: open the whisper list with this window, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel.")
+	ui.cog = cog
 
 	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	label:SetPoint("TOPLEFT", 12, -38)
