@@ -250,16 +250,29 @@ function Pr.words(recipeID)
 	return { price = Pr.money(price), matcost = Pr.money(cost), diff = Pr.diffText(pct), pct = Pr.pctText(pct) }
 end
 
--- true when w is one of the price words ({price}, {price2}, {matcost} ...)
+-- true when w is one of the price words ({price}, {price2}, {matcost} ...) or {cut}
 function Pr.isWord(w)
-	local base = tostring(w or ""):lower():match("^(%a+)%d*$")
+	local lw = tostring(w or ""):lower()
+	if lw == "cut" then return true end
+	local base = lw:match("^(%a+)%d*$")
 	return base ~= nil and Pr.WORDS[base] == true
 end
+
+-- (0.27.0) the universal cut: Settings' "Universal cut" box, the same number as /esh pricepct (db.priceDefault).
+-- It prices every enchant without a percent of its own, and {cut} (or [cut]) puts its size in any line: "25%".
+-- The sign is left out, so the line says itself whether it is under or over ("my mats {cut} under AH").
+function Pr.cut() return tonumber(ESH.db and ESH.db.priceDefault) or 0 end
+function Pr.cutText() return Num(math.abs(Pr.cut())) .. "%" end
 
 -- A template with the price words filled in for the enchants ids (in the order of {enchant1} ...), or nil and why.
 function Pr.fillWords(template, ids)
 	ids = ids or {}
 	local err
+	-- (0.27.0) {cut} and [cut], any case, need no enchant
+	template = template:gsub("[%[{][Cc][Uu][Tt][%]}]", function(m)
+		local a, z = m:sub(1, 1), m:sub(-1)
+		if (a == "[" and z == "]") or (a == "{" and z == "}") then return Pr.cutText() end
+	end)
 	local out = template:gsub("{(%a+)(%d*)}", function(w, d)
 		if err then return nil end
 		local base = w:lower()
@@ -457,7 +470,7 @@ do
 	end)
 	ui.pct:SetPoint("TOPLEFT", 92, y - 29)
 	ESH.tip(ui.pct, function()
-		return ("This enchant's price, in percent over (+10) or under (-10) the raw mat cost. Empty: the default for every enchant, %s (/esh pricepct sets it)."):format(Pr.pctText(ESH.db.priceDefault))
+		return ("This enchant's price, in percent over (+10) or under (-10) the raw mat cost. Empty: the universal cut in Settings, %s (/esh pricepct sets it too)."):format(Pr.pctText(ESH.db.priceDefault))
 	end)
 	ui.pctAfter = Small(box)
 	ui.pctAfter:SetPoint("LEFT", ui.pct, "RIGHT", 8, 0)

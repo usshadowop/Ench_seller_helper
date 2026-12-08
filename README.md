@@ -38,6 +38,8 @@ have whispered so you never whisper anyone twice by accident.
     Tick "This enchant's own buttons ... send the price line" and the row's buttons and the macros send it too (the
     price turns green). `{price}`, `{matcost}`, `{diff}` and `{pct}` work in any line; with several ticked enchants,
     `{price1}`, `{price2}` ...
+  - **Universal cut** (0.27.0, in Settings): one over- or undercut for every enchant without its own (`-25`, `+10`),
+    and `{cut}` or `[cut]` in any line puts its size in, "25%": `{enchant} {price}, my mats {cut} under AH`.
   - **`{bracer1}`** (left of the price): the enchant's own variable. A click puts it where you are typing, or in the line
     you last clicked into. Any line, Msg message or class whisper with `{bracer1}` in it sends that enchant's link
     there, ticked or not; a line that names its enchants this way needs nothing ticked. The numbers go A to Z within
@@ -102,7 +104,7 @@ People who only yell or post in Trade chat are not added: those reach far beyond
 | `/esh classes` | class whispers: a whisper of its own for each class |
 | `/esh find` | the answers box: who answered your offers, with Find and Reply |
 | `/esh price <name>` | the Price box for the first enchant with that in its name |
-| `/esh pricepct <+n or -n>` | the percent for enchants without one of their own (0) |
+| `/esh pricepct <+n or -n>` | the percent for enchants without one of their own (0); the same as Settings' Universal cut |
 | `/esh minimap [on or off]` | show or hide the minimap button (drag it along the edge to move it) |
 | `/esh version` | the version you are running |
 

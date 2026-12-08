@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.26.0
+## 0.27.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a field in Settings for one universal over- or undercut, and a `[cut]` variable to put it in any chat
+line.**
+
+- **Settings has a "Universal cut" box** (also in the game's Options, AddOns tab): type `-25` for 25% under the raw
+  AH mat cost or `+10` for 10% over. Empty is 0. It is the same number `/esh pricepct` sets, so it also prices every
+  enchant that has no percent of its own in its Price box.
+- **`{cut}` or `[cut]`** (any case) in any message or line becomes the size of that number, `25%`. The sign is left
+  out, so write under or over yourself: `{enchant} {price}, my mats {cut} under AH`. It needs no price, so it works
+  in lines that have no `{price}` too. The line under the box shows what it puts in now.
+- Watch for: an enchant with its own percent in its Price box still uses its own for `{price}`, while `{cut}` always
+  shows the universal number.
+- Not tested in game: the new box and its line in the Settings window (taller now) and in the Options panel.
+- Saved settings: none new; the box uses the existing default percent.
+
+## 0.26.0
+
+Build: `b752788a` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/b752788a497e9941a6362037dd5787f1e991b0a7.zip))
 
 **Your ask: price each enchant from the live auction house prices of your Disenchant Flips scans, a +/- percent per
 enchant, and a whisper or yell made from it ("[enchant] 20s my mats 25% less than raw AH mat cost.").**

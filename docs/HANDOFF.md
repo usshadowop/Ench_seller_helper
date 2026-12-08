@@ -114,6 +114,15 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.27.0
+
+The owner asked for a Settings field for one universal over- or undercut, usable as `[cut]` in any chat line. The
+box ("Universal cut") is `db.priceDefault`, the default percent 0.26.0 already had (`/esh pricepct`), so it also
+prices enchants with no percent of their own. `{cut}` and `[cut]` both work, any case, and give the size without
+the sign ("25%"). Not tested in game: the taller Settings window and the Options panel's new box.
+
+Next asked (not started): in the class whisper window, highlight the enchant stats that matter most to each class.
+
 ## Shipped: 0.26.0
 
 The owner asked to price each enchant from the auction house averages of his Disenchant Flips addon's scans (repo

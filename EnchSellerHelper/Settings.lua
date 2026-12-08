@@ -10,6 +10,8 @@
 	  a whisper check lasts (db.forgetAfter, /esh forget), how long someone stays on the whisper list after they were
 	  last seen (db.nearbyMinutes, /esh nearby), the channel the Trade buttons post in (db.tradeChannel,
 	  /esh channel).
+* (0.27.0) The universal cut (db.priceDefault, /esh pricepct): the percent over or under the raw mat cost for every
+  enchant without one of its own, and what {cut} / [cut] put in a line (Pricing.lua).
 	* A box keeps what is typed on Enter or when it loses focus; Escape puts back the saved value. A value that makes
 	  no sense (letters, under the least allowed) is not kept: the box shows the saved one again.
 	* The window folds to its title bar like the others (ESH.collapsible) and Escape closes it.
@@ -28,7 +30,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 266
+local WIDTH, HEIGHT = 440, 316
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -153,6 +155,22 @@ local function Build(parent, prefix, top)
 	status:SetWordWrap(false)
 	set.channelStatus = status
 
+	-- (0.27.0) the universal cut (Pricing.lua): db.priceDefault, the same as /esh pricepct
+	Box("Cut", top - 226, "Universal cut", 56, "% over (+) or under (-) the mat cost",
+		"Your over- or undercut, in percent of the raw auction house mat cost: -25 for 25% under, +10 for 10% over. It prices every enchant that has no percent of its own in its Price box (same as /esh pricepct). Put {cut} or [cut] in any message or line and it becomes the size of this number, \"25%\", without the sign, so write under or over yourself: \"my mats {cut} under AH\". Empty: 0.",
+		function() return ESH.Pricing and ESH.Pricing.pctText(ESH.db.priceDefault) or tostring(ESH.db.priceDefault) end,
+		function(text)
+			if text == "" then ESH.db.priceDefault = 0 return end
+			local n = ESH.Pricing and ESH.Pricing.parsePct(text)
+			if n then ESH.db.priceDefault = n end
+		end)
+	local cutHint = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	cutHint:SetPoint("TOPLEFT", 16, top - 254)
+	cutHint:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
+	cutHint:SetJustifyH("LEFT")
+	cutHint:SetWordWrap(false)
+	set.cutHint = cutHint
+
 	return set
 end
 
@@ -164,6 +182,9 @@ local function Fill(set)
 		if not e:HasFocus() then e:SetText(e.get()) end
 	end
 	local id, name = ESH.tradeChannel()
+	if ESH.Pricing then
+		set.cutHint:SetText(("{cut} or [cut] in any line puts in %s (write under or over yourself)"):format(ESH.Pricing.cutText()))
+	end
 	set.channelStatus:SetText(id and ("Now: channel " .. id .. ", " .. tostring(name)) or "Not joined here (Trade chat is only in cities); the buttons find it again once you are in it.")
 end
 
@@ -209,7 +230,7 @@ do
 	pui.version = version
 
 	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
-	open:SetPoint("TOPLEFT", 16, -72 - 228)
+	open:SetPoint("TOPLEFT", 16, -72 - 282)
 	open:SetScript("OnClick", function() ESH.Window.show() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
 end

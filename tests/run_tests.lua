@@ -1679,6 +1679,35 @@ do
 	win.refresh()
 end
 
+print("== the universal cut in Settings and {cut} / [cut] (0.27.0)")
+do
+	local Pr = ESH.Pricing
+	local S = ESH.Settings
+	local L = function(id) return ESH.Enchants.link(id) end
+	S.open()
+	check(EnchSellerHelperSettingsCut ~= nil and EnchSellerHelperSettingsCut:GetText() == "0%", "Settings has a Universal cut box, 0% to start with")
+	W.type(EnchSellerHelperSettingsCut, "-25")
+	check(ESH.db.priceDefault == -25 and EnchSellerHelperSettingsCut:GetText() == "-25%", "-25 is kept as a 25% undercut")
+	check(S.ui.cutHint:GetText():find("puts in 25%", 1, true) ~= nil, "the line under it says what {cut} puts in now")
+	check(Pr.pct(7418) == -25, "an enchant without its own percent is priced with the universal cut")
+	local out, why = ESH.fill("{enchant} my mats {cut} under AH, [CUT] off, [Cut]", L(7867))
+	check(out == L(7867) .. " my mats 25% under AH, 25% off, 25%", "{cut} and [cut], any case, become 25%: " .. tostring(out or why))
+	out = ESH.fill("only {cut} today", L(7867))
+	check(out == L(7867) .. " only 25% today", "{cut} alone needs no price and keeps the enchant in front")
+	check(ESH.fill("{cut]", L(7867)) == L(7867) .. " {cut]", "a mismatched bracket is left as typed")
+	check(not ESH.hasNamed("{cut} off"), "{cut} is not taken for an enchant's own variable")
+	W.type(EnchSellerHelperSettingsCut, "x")
+	check(ESH.db.priceDefault == -25 and EnchSellerHelperSettingsCut:GetText() == "-25%", "something not a percent is not kept")
+	W.type(EnchSellerHelperSettingsCut, "+10%")
+	check(ESH.db.priceDefault == 10 and ESH.fill("{cut} over", L(7867)) == L(7867) .. " 10% over", "+10% is a 10% overcut; {cut} shows 10%")
+	W.slash("pricepct -5")
+	check(EnchSellerHelperSettingsCut:GetText() == "-5%", "/esh pricepct sets the same number")
+	W.type(EnchSellerHelperSettingsCut, "")
+	check(ESH.db.priceDefault == 0 and EnchSellerHelperSettingsCut:GetText() == "0%", "empty: 0")
+	check(EnchSellerHelperOptionsCut ~= nil, "the same box is in the game's Options panel")
+	S.close()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")
