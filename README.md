@@ -58,6 +58,7 @@ have whispered so you never whisper anyone twice by accident.
   enchants: pick the class, tick its enchants in the main window and click **Use ticked**, and write its message
   (`{enchant1}` ... are its enchants; empty: your Whisper line). Or click enchants in the list on the right of the
   Classes window to put their variables (`{bracer1}`) in the message: then it needs no enchants of its own.
+  (0.28.0) Beside the class's name: the stats it wants, by spec; the enchants that give one are gold.
   Whispering someone of that class from the whisper list or the Whisper target macro then sends theirs instead of
   the ticked list.
 - **When someone answers** (whispers you back after your whisper, or whispers you soon after a Say, Yell or Trade

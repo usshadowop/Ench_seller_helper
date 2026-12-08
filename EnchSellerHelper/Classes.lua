@@ -18,6 +18,14 @@
 	* The class list is the game's (GetNumClasses, GetClassInfo). Forever's client knows all thirteen classes
 	  (UICharacterClassConstantsDocumentation.lua, forever branch); which of them can be played there the code does
 	  not say, so the list is not trimmed.
+	* (0.28.0, the owner's call) The stats each class wants: a line beside the picked class's name says them, by
+	  spec where the specs differ, and its enchants (its own and the list on the right) that give one are gold with
+	  a light gold band; hover one to see which specs want it. C.WANTS is the table, C.statOf reads an enchant's
+	  stat from its name. Sources, all written for WoW Forever (December 2026): Timesaver.gg's "WoW Forever Best
+	  Enchants for Every Spec" (the enchant it picks for each slot of all 27 specs), Warcraft Tavern's Forever
+	  "Stats & Attributes Guide" (what each stat gives each class), and Icy Veins' Forever stat priority pages
+	  (Retribution: spell power and strength; Balance: spell power and intellect). Classes Forever does not have
+	  get no line and no highlights.
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -137,6 +145,99 @@ function C.fill(file, template, links)
 end
 
 -------------------------------------------------------------------------------
+-- (0.28.0) The stats each class wants
+-------------------------------------------------------------------------------
+
+C.STAT_NAMES = {
+	STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", STATS = "All stats",
+	HEAL = "Healing", SPELL = "Spell power", FIRE = "Fire power", FROST = "Frost power", SHADOW = "Shadow power",
+	ARCANE = "Arcane power", NATURE = "Nature power", WEAPON = "Weapon damage", DEF = "Defense", BLOCK = "Block",
+	HEALTH = "Health",
+}
+
+-- class -> { { spec name (nil: the whole class), { stat, ... most wanted first } }, ... } (sources: the header)
+C.WANTS = {
+	WARRIOR = { { "Arms/Fury", { "STR", "AGI", "STATS", "WEAPON" } }, { "Protection", { "AGI", "STA", "STATS", "DEF", "BLOCK", "HEALTH", "WEAPON" } } },
+	PALADIN = { { "Holy", { "INT", "HEAL", "SPI", "STA" } }, { "Protection", { "STA", "DEF", "SPELL", "HEALTH", "BLOCK" } }, { "Retribution", { "STR", "AGI", "STATS", "SPELL", "WEAPON" } } },
+	HUNTER = { { nil, { "AGI", "STATS" } } },
+	ROGUE = { { nil, { "AGI", "STATS", "WEAPON" } } },
+	PRIEST = { { "Holy/Discipline", { "INT", "HEAL", "SPI" } }, { "Shadow", { "INT", "SPELL", "SHADOW", "SPI" } } },
+	SHAMAN = { { "Elemental", { "INT", "SPELL", "NATURE", "STA" } }, { "Enhancement", { "STR", "AGI", "STATS", "WEAPON" } }, { "Restoration", { "INT", "HEAL", "SPI", "STA" } } },
+	MAGE = { { nil, { "INT", "SPELL", "FIRE", "FROST", "ARCANE", "STA" } } },
+	WARLOCK = { { nil, { "INT", "SPELL", "SHADOW", "STA", "STATS" } } },
+	DRUID = { { "Balance", { "INT", "SPELL", "ARCANE", "STA" } }, { "Feral", { "AGI", "STR", "STATS", "STA", "WEAPON" } }, { "Restoration", { "INT", "HEAL", "SPI", "STATS" } } },
+}
+
+-- the words in an enchant's name (after "Enchant Bracer - ") that say its stat, first match wins
+local STAT_WORDS = {
+	{ "stats", "STATS" }, { "strength", "STR" }, { "agility", "AGI" }, { "stamina", "STA" }, { "intellect", "INT" },
+	{ "spirit", "SPI" }, { "healing", "HEAL" }, { "spell%s?power", "SPELL" }, { "spellblasting", "SPELL" },
+	{ "fire power", "FIRE" }, { "frost power", "FROST" }, { "shadow power", "SHADOW" }, { "arcane power", "ARCANE" },
+	{ "natur[ea]l? power", "NATURE" }, { "deflection", "DEF" }, { "block", "BLOCK" }, { "health", "HEALTH" },
+	{ "crusader", "WEAPON" }, { "striking", "WEAPON" }, { "impact", "WEAPON" }, { "fiery weapon", "WEAPON" },
+	{ "lifestealing", "WEAPON" }, { "icy chill", "WEAPON" }, { "unholy", "WEAPON" }, { "demonslaying", "WEAPON" },
+}
+
+-- the stat an enchant gives, read from its name ("STR"), or nil (speed, resistance, a gathering skill ...)
+function C.statOf(recipeID)
+	local e = recipeID and ESH.Enchants.get(recipeID)
+	local name = e and e.name
+	if type(name) ~= "string" then return nil end
+	local what = (name:match("%-%s*(.+)$") or name):lower()
+	for _, w in ipairs(STAT_WORDS) do
+		if what:find(w[1]) then return w[2] end
+	end
+	return nil
+end
+
+-- the specs of a class that want a stat: a list of spec names ({ "Holy" }; { true } for the whole class); nil: none
+function C.wantedBy(file, stat)
+	local want = file and stat and C.WANTS[file]
+	if not want then return nil end
+	local specs = {}
+	for _, s in ipairs(want) do
+		for _, st in ipairs(s[2]) do
+			if st == stat then specs[#specs + 1] = s[1] or true break end
+		end
+	end
+	return #specs > 0 and specs or nil
+end
+
+-- the specs of a class that want this enchant's stat, or nil
+function C.wants(file, recipeID) return C.wantedBy(file, C.statOf(recipeID)) end
+
+-- "Wants: Intellect, Spell power ..." / "Holy: ... Protection: ..."; "" for a class with no table
+function C.wantsText(file)
+	local want = file and C.WANTS[file]
+	if not want then return "" end
+	local parts = {}
+	for _, s in ipairs(want) do
+		local names = {}
+		for _, st in ipairs(s[2]) do names[#names + 1] = C.STAT_NAMES[st] or st end
+		parts[#parts + 1] = ("|cffffd100%s:|r %s"):format(s[1] or "Wants", table.concat(names, ", "))
+	end
+	return table.concat(parts, "   ")
+end
+
+-- the tooltip line for an enchant this class wants, or nil
+function C.wantsTip(file, recipeID)
+	local specs = C.wants(file, recipeID)
+	if not specs then return nil end
+	local stat = C.STAT_NAMES[C.statOf(recipeID)] or "its stat"
+	if specs[1] == true then return ("%ss want %s."):format(C.name(file), stat) end
+	return ("%s %ss want %s."):format(table.concat(specs, " and "), C.name(file), stat)
+end
+
+local GOLD = { 1, 0.82, 0 }
+-- paints a row's band and its name's color for the picked class
+local function Mark(band, text, recipeID, r, g, b)
+	local want = C.selected and recipeID and C.wants(C.selected, recipeID)
+	band:SetShown(want ~= nil)
+	if want then text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) else text:SetTextColor(r, g, b) end
+	return want ~= nil
+end
+
+-------------------------------------------------------------------------------
 -- The window: the classes on the left, the picked one's whisper on the right
 -------------------------------------------------------------------------------
 
@@ -183,6 +284,14 @@ do
 	local name = body:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	name:SetPoint("TOPLEFT", RIGHT_X, -36)
 	ui.name = name
+	-- (0.28.0) the stats the picked class wants, beside its name
+	local wants = body:CreateFontString("EnchSellerHelperClassWants", "OVERLAY", "GameFontHighlightSmall")
+	wants:SetPoint("TOPLEFT", RIGHT_X + 110, -32)
+	wants:SetPoint("RIGHT", main, "RIGHT", -14, 0)
+	wants:SetHeight(26)
+	wants:SetJustifyH("LEFT")
+	wants:SetJustifyV("TOP")
+	ui.wants = wants
 
 	local on = CreateFrame("CheckButton", "EnchSellerHelperClassOn", body, "UICheckButtonTemplate")
 	on:SetSize(22, 22)
@@ -266,6 +375,13 @@ do
 		local row = CreateFrame("Frame", nil, body)
 		row:SetSize(MAIN_W - RIGHT_X - 14, ROW_H)
 		row:SetPoint("TOPLEFT", RIGHT_X, -146 - (i - 1) * ROW_H)
+		local band = row:CreateTexture(nil, "BACKGROUND")
+		band:SetAllPoints()
+		band:SetColorTexture(1, 0.82, 0, 0.12)
+		band:Hide()
+		row.band = band
+		row:EnableMouse(true)
+		Tip(row, function(self) return self.id and C.selected and C.wantsTip(C.selected, self.id) end)
 		local num = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		num:SetPoint("LEFT", 0, 0)
 		num:SetWidth(16)
@@ -314,7 +430,7 @@ do
 	vlabel:SetText("Your enchants")
 	local vhint = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	vhint:SetPoint("TOPLEFT", MAIN_W, -52)
-	vhint:SetText("Click one to put it in the message.")
+	vhint:SetText("Gold: what this class wants. Click one to put it in.")
 	local vars = CreateFrame("Frame", nil, body)
 	vars:SetPoint("TOPLEFT", MAIN_W - 4, -66)
 	vars:SetSize(VARS_W - 10, VAR_ROWS * ROW_H)
@@ -328,6 +444,11 @@ do
 		b:SetSize(VARS_W - 14, ROW_H)
 		b:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
 		b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+		local band = b:CreateTexture(nil, "BACKGROUND")
+		band:SetAllPoints()
+		band:SetColorTexture(1, 0.82, 0, 0.12)
+		band:Hide()
+		b.band = band
 		local v = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		v:SetPoint("LEFT", 4, 0)
 		v:SetWidth(78)
@@ -342,8 +463,9 @@ do
 		Tip(b, function(self)
 			local e = self.id and ESH.Enchants.get(self.id)
 			if not e then return end
-			return ("{%s} is %s.\n\nClick to put it in %s's message where the cursor is: its link goes there."):format(
-				ESH.Enchants.var(self.id), e.name, C.selected and C.name(C.selected) or "the class")
+			local want = C.selected and C.wantsTip(C.selected, self.id)
+			return ("{%s} is %s.%s\n\nClick to put it in %s's message where the cursor is: its link goes there."):format(
+				ESH.Enchants.var(self.id), e.name, want and ("\n|cffffd100" .. want .. "|r") or "", C.selected and C.name(C.selected) or "the class")
 		end)
 		b.var, b.name = v, n
 		ui.vars[i] = b
@@ -402,6 +524,7 @@ function C.paintVars()
 			local e = ESH.Enchants.get(id)
 			b.var:SetText("{" .. tostring(ESH.Enchants.var(id)) .. "}")
 			b.name:SetText((tostring(e and e.name or id):gsub("^Enchant ", "")))
+			Mark(b.band, b.name, id, 1, 1, 1)
 			b:Show()
 		else
 			b:Hide()
@@ -459,6 +582,7 @@ function C.refresh()
 	local name = C.name(file)
 	ui.name:SetText(name)
 	ui.name:SetTextColor(C.color(file))
+	ui.wants:SetText(C.wantsText(file))
 	ui.on:SetChecked((set == nil) or set.on and true or false)
 	ui.onText:SetText(("Whisper %s this instead of the ticked list"):format(name))
 	if not ui.edit:HasFocus() then ui.edit:SetText(set and set.message or "") end
@@ -470,6 +594,8 @@ function C.refresh()
 			local e = ESH.Enchants.get(id)
 			row.icon:SetTexture(e and e.icon or "Interface\\Icons\\Trade_Engraving")
 			row.text:SetText(e and e.name or ("|cff888888recipe %d (not known on this character)|r"):format(id))
+			row.id = id
+			Mark(row.band, row.text, id, 1, 1, 1)
 			row:Show()
 		else
 			row:Hide()

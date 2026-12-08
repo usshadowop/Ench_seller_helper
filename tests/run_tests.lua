@@ -1708,6 +1708,30 @@ do
 	S.close()
 end
 
+print("== the stats each class wants, in the class whispers (0.28.0)")
+do
+	local C = ESH.Classes
+	check(C.statOf(7867) == "AGI" and C.statOf(13622) == "INT" and C.statOf(7418) == "HEALTH" and C.statOf(7745) == "WEAPON", "an enchant's stat from its name: Agility, Intellect, Health, Impact (weapon damage)")
+	check(C.statOf(7454) == nil, "resistance is no class's stat")
+	check(C.wants("MAGE", 13622) ~= nil and C.wants("WARLOCK", 13622) ~= nil and C.wants("ROGUE", 13622) == nil, "Intellect: mages and warlocks, not rogues")
+	check(C.wants("ROGUE", 7867)[1] == true and C.wants("MAGE", 7867) == nil, "Agility: rogues, not mages")
+	local holy = C.wants("PALADIN", 13622)
+	check(#holy == 1 and holy[1] == "Holy" and C.wantsTip("PALADIN", 13622) == "Holy Paladins want Intellect.", "a hybrid says which spec wants it")
+	check(C.wantsText("MAGE"):find("Intellect, Spell power", 1, true) ~= nil and C.wantsText("PALADIN"):find("Retribution:", 1, true) ~= nil, "the line under the name: by spec where the specs differ")
+	check(C.wantsText("DEATHKNIGHT") == "" and C.wants("DEATHKNIGHT", 7867) == nil, "a class Forever does not have: no line, no highlights")
+
+	C.open()
+	C.select("MAGE")
+	local function varRow(id) for _, b in ipairs(C.ui.vars) do if b:IsShown() and b.id == id then return b end end end
+	local int, agi = varRow(13622), varRow(7867)
+	check(int and agi, "both enchants are in the list on the right")
+	check(EnchSellerHelperClassWants:GetText():find("Intellect", 1, true) ~= nil, "Mage: the line says Intellect")
+	check(int.band:IsShown() and select(2, int.name:GetTextColor()) < 0.9 and not agi.band:IsShown(), "Mage: Lesser Intellect is gold with a band, Minor Agility is not")
+	C.select("ROGUE")
+	check(not int.band:IsShown() and agi.band:IsShown(), "Rogue: the other way round")
+	C.close()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

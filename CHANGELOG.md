@@ -3,9 +3,29 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.27.0
+## 0.28.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: in the class whisper window, highlight the stats that matter most to each class (Intellect for mages
+and warlocks ...), from what is online for WoW Forever.**
+
+- **Beside the class's name**, the stats it wants, most wanted first, by spec where the specs differ (Paladin:
+  Holy, Protection, Retribution).
+- **Its enchants that give one of them are gold with a light gold band**, both in "Its enchants" and in "Your
+  enchants" on the right. Hover one to see which spec wants it ("Holy Paladins want Intellect.").
+- The stat comes from the enchant's name: Strength, Agility, Stamina, Intellect, Spirit, Stats, Healing, Spell
+  Power, Fire/Frost/Shadow/Arcane/Nature Power, Deflection (defense), Block, Health, and weapon damage (Crusader,
+  Striking, Impact, Fiery Weapon, Lifestealing, Icy Chill, Unholy, Demonslaying). Speed, resistances, gathering
+  skills and the like are no class's stat.
+- Sources, all written for WoW Forever: Timesaver.gg's best enchants for every spec, Warcraft Tavern's Forever
+  stats guide and Icy Veins' Forever stat priority pages. Classes Forever does not have get no line.
+- Not tested in game: how the line and the gold rows look; whether every enchant name in your book is read right.
+- Saved settings: none new.
+
+## 0.27.0
+
+Build: `543394b7` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/543394b7624a942c91f00fc4e11b3cf36340a009.zip))
 
 **Your ask: a field in Settings for one universal over- or undercut, and a `[cut]` variable to put it in any chat
 line.**

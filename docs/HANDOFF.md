@@ -114,14 +114,21 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.28.0
+
+The owner asked for the class whisper window to highlight the stats that matter most to each class. `Classes.lua`:
+`C.WANTS` (class -> specs -> stats, most wanted first), `C.statOf` (an enchant's stat from its name), `C.wants`,
+`C.wantsText` (the line beside the class name), gold rows with a band. Sources, all for WoW Forever: Timesaver.gg
+"WoW Forever Best Enchants for Every Spec", Warcraft Tavern's Forever "Stats & Attributes Guide", Icy Veins' Forever
+stat priority pages (Retribution, Balance). Icy Veins calls its Balance list preliminary until level 60 data. Not
+tested in game: the look, and whether every enchant name the owner knows maps to the right stat.
+
 ## Shipped: 0.27.0
 
 The owner asked for a Settings field for one universal over- or undercut, usable as `[cut]` in any chat line. The
 box ("Universal cut") is `db.priceDefault`, the default percent 0.26.0 already had (`/esh pricepct`), so it also
 prices enchants with no percent of their own. `{cut}` and `[cut]` both work, any case, and give the size without
 the sign ("25%"). Not tested in game: the taller Settings window and the Options panel's new box.
-
-Next asked (not started): in the class whisper window, highlight the enchant stats that matter most to each class.
 
 ## Shipped: 0.26.0
 
