@@ -3,7 +3,7 @@
 	the announcements (Say, Yell, Trade chat, Whisper). Loaded first (see the .toc); every other file hangs off the
 	one global table, EnchSellerHelper.
 
-	* Saved settings (account): EnchSellerHelperDB = { message, messages, kindMessages, useAll, tradeChannel, forgetAfter, nearbyMinutes,
+	* Saved settings (account): EnchSellerHelperDB = { message, messages, kindMessages, useAll, classWhispers, tradeChannel, forgetAfter, nearbyMinutes,
 	  showAll, pos, collapsed (Window.lua), minimap (Minimap.lua), openWhisper (Settings.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
 	  (Enchants.lua), whispered (Whisper.lua), skill, maxSkill, readAt }. A newer build fills in what an older one did
 	  not save.
@@ -46,6 +46,7 @@ local DEFAULTS = {
 	messages = {},       -- [recipeID] = this enchant's own message
 	kindMessages = {},   -- (0.17.0) [kind] = that button's own line ("SAY", "YELL", "TRADE", "WHISPER"); none: the All line
 	useAll = false,      -- (0.17.0) every button sends the All line
+	classWhispers = {},  -- (0.20.0) [CLASS] = { on, message, enchants = { recipeID, ... } }: that class's whisper (Classes.lua)
 	tradeChannel = "Trade",
 	forgetAfter = 60,    -- minutes a whisper check lasts (0 = until cleared)
 	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
@@ -210,7 +211,14 @@ function ESH.fill(template, links)
 end
 
 -- What an enchant (or the ticked list) is called in the windows and the whisper checks.
+-- (0.20.0) "class:PALADIN" stands for that class's whisper (Classes.lua) wherever a recipeID goes: its class, or nil
+function ESH.classOf(id)
+	return type(id) == "string" and id:match("^class:(.+)$") or nil
+end
+
 function ESH.label(recipeID)
+	local class = ESH.classOf(recipeID)
+	if class then return ("your %s whisper"):format(ESH.Classes.name(class)) end
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 1 then return ESH.label(ids[1]) end
@@ -234,6 +242,8 @@ end
 -- The ticked list: the button's line with the ticked enchants' links in it (ESH.fill); one ticked enchant: its own
 -- line.
 function ESH.messageFor(recipeID, kind)
+	local class = ESH.classOf(recipeID)
+	if class then return ESH.Classes.messageFor(class) end
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 0 then return nil, "nothing is ticked: tick the enchants you want in the line first" end
@@ -337,6 +347,7 @@ local function Help()
 	ESH.print("  /esh forgetenchants       - forget this character's enchant list")
 	ESH.print("  /esh settings             - the settings window")
 	ESH.print("  /esh macros               - the Macros window: action-bar macros for each kind of message")
+	ESH.print("  /esh classes              - class whispers: a whisper of its own for each class")
 	ESH.print("  /esh find                 - the answers box: who answered your offers, with Find and Reply")
 	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
@@ -384,6 +395,8 @@ function ESH.slash(msg)
 		if ESH.Settings then ESH.Settings.toggle() end
 	elseif cmd == "macros" or cmd == "macro" then
 		if ESH.Macros then ESH.Macros.toggle() end
+	elseif cmd == "classes" or cmd == "class" then
+		if ESH.Classes then ESH.Classes.toggle() end
 	elseif cmd == "find" or cmd == "answers" then
 		if ESH.Find then ESH.Find.toggle() end
 	elseif cmd == "minimap" then

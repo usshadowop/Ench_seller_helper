@@ -387,6 +387,13 @@ function UnitIsPlayer(u) local x = W.units[u]; return x and x.player or false en
 function UnitIsUnit(a, b) return W.units[a] ~= nil and W.units[a] == W.units[b] end
 function UnitFactionGroup(u) local x = W.units[u]; if x then return x.faction, x.faction end end
 function UnitClass(u) local x = W.units[u]; if x then return x.class, x.class end end
+-- The game's classes: GetNumClasses, GetClassInfo(i) -> name, file, id. Forever's client knows all thirteen
+-- (UICharacterClassConstantsDocumentation.lua, forever branch), in the class ID order of the modern client.
+W.classes = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
+W.classNames = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest", DEATHKNIGHT = "Death Knight",
+	SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", MONK = "Monk", DRUID = "Druid", DEMONHUNTER = "Demon Hunter", EVOKER = "Evoker" }
+function GetNumClasses() return #W.classes end
+function GetClassInfo(i) local f = W.classes[i]; if f then return W.classNames[f], f, i end end
 function UnitLevel(u) local x = W.units[u]; return x and x.level or 0 end
 function GetPlayerInfoByGUID(guid) local x = W.guids[guid]; if x then return x.class, x.class, "Human", "Human", 2, x.name, x.realm end end
 -- (secret values: W.secret is a value the game would not let the addon read)

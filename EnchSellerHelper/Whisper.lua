@@ -21,6 +21,9 @@
 	  check.
 	* (0.8.0) /esh whisper (the whisper macro, Macros.lua) whispers your target, or a name, the ticked list with the
 	  same check (Wh.whisperTarget). The target must be a player of your faction, not you.
+	* (0.20.0) Someone whose class has a whisper of its own (Classes.lua) gets it instead of the ticked list, from a
+	  click on their name, the Name box or the Whisper target macro; a row's own Whisper (one enchant) still sends
+	  that enchant.
 	* (0.7.0) The panel folds to its title bar like the main window (ESH.collapsible); it is part of the main
 	  window's body, so folding the main window puts it away too, and unfolding brings it back.
 ]]
@@ -73,14 +76,20 @@ end
 -- list's). With a check on them it asks first, unless force. Returns true when the whisper went out.
 function Wh.whisper(target, recipeID, force)
 	recipeID = recipeID or Wh.recipeID
+	local key, full = ESH.Nearby.key(target)
+	local asked = recipeID
+	recipeID = Wh.idFor(key, recipeID)
 	if not recipeID then
 		ESH.print("Pick an enchant first: the Whisper button on its row, or above the list for the ticked ones.")
 		return false, "no enchant"
 	end
-	local key, full = ESH.Nearby.key(target)
 	if not key then return false, "no name" end
 	local msg, why = ESH.buildMessage(recipeID, "WHISPER")
-	if not msg then ESH.print("Not sent: %s", why) return false, why end
+	if not msg then
+		if asked == ESH.LIST and ESH.Classes and ESH.Classes.any() then why = why .. " (and their class has no class whisper)" end
+		ESH.print("Not sent: %s", why)
+		return false, why
+	end
 	local rec = Wh.checked(key)
 	if rec and not force then
 		Wh.ask(full, recipeID, rec)
@@ -93,6 +102,16 @@ function Wh.whisper(target, recipeID, force)
 		ESH.refresh()
 	end
 	return ok, why
+end
+
+-- (0.20.0) What someone is whispered: their class's whisper ("class:PALADIN") when it is on and nothing more
+-- particular was picked (the ticked list, or nothing), else what was picked.
+function Wh.idFor(key, recipeID)
+	if key and (recipeID == nil or recipeID == ESH.LIST) and ESH.Classes then
+		local p = ESH.Nearby.people[key]
+		return ESH.Classes.whisperFor(p and p.class) or recipeID
+	end
+	return recipeID
 end
 
 -- (0.8.0) /esh whisper, the whisper macro: whispers your target (or the name given) the ticked list's line, with the
@@ -294,7 +313,14 @@ local function RowTip(row)
 	if rec then
 		GameTooltip:AddLine(("Whispered %s%s%s. A click asks before whispering again."):format(ESH.ago(time() - rec.t), rec.enchant and (": " .. rec.enchant) or "", (rec.n or 1) > 1 and (" (" .. rec.n .. " times)") or ""), 1, 0.82, 0, true)
 	else
-		GameTooltip:AddLine(Wh.recipeID == ESH.LIST and "Click to whisper them the ticked list." or "Click to whisper them this enchant's message.", 0.6, 1, 0.6, true)
+		local id = Wh.idFor(p.key, Wh.recipeID)
+		local msg, why = id and ESH.buildMessage(id, "WHISPER")
+		GameTooltip:AddLine(ESH.classOf(id) and ("Click to whisper them " .. ESH.label(id) .. ":") or (id == ESH.LIST and "Click to whisper them the ticked list:" or "Click to whisper them this enchant's message:"), 0.6, 1, 0.6, true)
+		if msg then
+			GameTooltip:AddLine(msg, 1, 1, 1, true)
+		else
+			GameTooltip:AddLine("Will not send: " .. tostring(why or "pick an enchant first"), 1, 0.38, 0.38, true)
+		end
 	end
 	GameTooltip:Show()
 end
@@ -364,6 +390,15 @@ function Wh.refresh()
 	if not (ESH.db and panel:IsShown()) then return end
 	local id = Wh.recipeID
 	local sends = (id == ESH.LIST and ESH.label(id)) or (id and ESH.Enchants.get(id) and ESH.Enchants.link(id))
+	-- (0.20.0) the classes with a whisper of their own, when the ticked list (or nothing) is picked
+	local classes = {}
+	if (id == nil or id == ESH.LIST) and ESH.Classes then
+		for _, c in ipairs(ESH.Classes.list()) do if ESH.Classes.whisperFor(c.file) then classes[#classes + 1] = c.name end end
+	end
+	if #classes > 0 then
+		local own = table.concat(classes, ", ") .. ": their own"
+		sends = ((id == ESH.LIST and #ESH.Enchants.tickedIDs() > 0) and (sends .. "; ") or "") .. own
+	end
 	ui.enchant.text:SetText("Sends: " .. (sends or "|cffff6060pick an enchant|r"))
 	local wait = ESH.Nearby.whoWait()
 	ui.scan:SetEnabled(wait <= 0)

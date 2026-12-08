@@ -3,9 +3,36 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.19.0
+## 0.20.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Class whispers.** A new **Classes** button in the main window (or `/esh classes`) opens a window with every
+  class on the left. Click one (say Paladin) and give it its own whisper on the right:
+  - **Its enchants:** tick the enchants you want for Paladins in the main window, in order, and click **Use
+    ticked**. They are listed numbered; **x** takes one off, **Clear** takes them all off.
+  - **Its message:** `{enchant1}`, `{enchant2}` ... are its enchants in that order; the 1, 2, 3 and All buttons
+    put them in for you. Left empty, it uses your Whisper line from the main window with these enchants.
+  - The tick box at the top turns it on or off. Classes with one on have a check in the list. The line at the
+    bottom shows exactly what that class is whispered.
+- **Who gets it:** anyone whose class the addon knows, when you whisper from the whisper list (click a name, or the
+  Name box if they are on the list) or with the **Whisper target** macro. A Paladin gets the Paladin whisper, a
+  Warlock the Warlock one, anyone else your ticked list as before. A row's own Whisper button (one enchant picked)
+  still sends just that enchant. The whisper list's top line says which classes get their own, and hovering a name
+  shows exactly what they would get.
+- With a class whisper on, the bar's **Whisper** works even with nothing ticked.
+- Still one line per click, and someone already whispered still gets the "Whisper again?" box first.
+
+What to watch for: the class list is the game's own, and Forever's client knows all thirteen modern classes, so the
+list may show classes Forever does not have (Death Knight, Monk, Demon Hunter, Evoker): tell me and I will hide them.
+Someone's class is known once they have had a nameplate up, been targeted or moused over, spoken near you, or come up
+in Scan zone; someone typed into the Name box who is not on the list gets the ticked list. The main window's Find
+box is 40 pixels narrower to make room for the button. **Not tested in game yet.** Saved settings: one new,
+`classWhispers` (each class's whisper; empty to start).
+
+## 0.19.0
+
+Build: `5e3bea0442e3306737fc824e7b1fcfa43a4e12ef` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/5e3bea0442e3306737fc824e7b1fcfa43a4e12ef.zip))
 
 - **All button** beside the 1, 2, 3 of each line: puts a place for every ticked enchant where your cursor is,
   `{enchant1} / {enchant2} / {enchant3}` for three ticked, so you only type your words between them. With one or

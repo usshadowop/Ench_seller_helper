@@ -308,7 +308,7 @@ do -- Find, All recipes, Open Enchanting
 	label:SetPoint("TOPLEFT", 12, -168)
 	label:SetText("Find:")
 	local find = CreateFrame("EditBox", "EnchSellerHelperFindEdit", body, "InputBoxTemplate")
-	find:SetSize(160, 20)
+	find:SetSize(120, 20)
 	find:SetPoint("TOPLEFT", 50, -163)
 	find:SetAutoFocus(false)
 	find:SetScript("OnTextChanged", function(self) ui.find = self:GetText() or ""; ui.offset = 0; Win.refresh() end)
@@ -319,7 +319,7 @@ do -- Find, All recipes, Open Enchanting
 
 	local all = CreateFrame("CheckButton", "EnchSellerHelperAllCheck", body, "UICheckButtonTemplate")
 	all:SetSize(22, 22)
-	all:SetPoint("TOPLEFT", 222, -162)
+	all:SetPoint("TOPLEFT", 182, -162)
 	all:SetScript("OnClick", function(self) ESH.db.showAll = self:GetChecked() and true or false; ui.offset = 0; Win.refresh() end)
 	Tip(all, "Show every Enchanting recipe you know, rods, wands and oils too, not only the enchants.")
 	local allText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -340,6 +340,12 @@ do -- Find, All recipes, Open Enchanting
 	local settings = Button(body, "Settings", 70, "EnchSellerHelperSettingsButton")
 	settings:SetPoint("RIGHT", macros, "LEFT", -6, 0)
 	settings:SetScript("OnClick", function() ESH.Settings.toggle() end)
+
+	-- (0.20.0) class whispers (Classes.lua)
+	local classes = Button(body, "Classes", 70, "EnchSellerHelperClassesButton")
+	classes:SetPoint("RIGHT", settings, "LEFT", -6, 0)
+	classes:SetScript("OnClick", function() ESH.Classes.toggle() end)
+	Tip(classes, "Class whispers: give a class a whisper of its own, with its own enchants. Someone of that class on the whisper list (or your target, with the Whisper target macro) is whispered that instead of the ticked list.")
 	Tip(settings, "The settings: open the whisper list with this window, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel.")
 end
 
@@ -719,6 +725,8 @@ function Win.refresh()
 	local ticked, isTicked = ESH.Enchants.tickedIDs(), {}
 	for i, id in ipairs(ticked) do isTicked[id] = i end
 	for _, b in pairs(ui.listSend) do b:SetEnabled(#ticked > 0) end
+	-- (0.20.0) the whisper list is of use with nothing ticked when a class has a whisper of its own
+	if ESH.Classes and ESH.Classes.any() then ui.listSend.WHISPER:SetEnabled(true) end
 	Win.paintLines()
 
 	for i, row in ipairs(ui.rows) do

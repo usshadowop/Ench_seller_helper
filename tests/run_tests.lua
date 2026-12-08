@@ -1082,6 +1082,98 @@ do
 	W.click(EnchSellerHelperUntickButton)
 end
 
+print("== class whispers (0.20.0)")
+do
+	local Cl = ESH.Classes
+	if not win.isShown() then W.slash("") end
+	ESH.Enchants.untickAll()
+	ESH.char.whispered = {}
+	W.type(win.ui.edit, "WTS {enchant} - PST")
+	local list = Cl.list()
+	check(#list == 13 and list[2].file == "PALADIN" and list[9].file == "WARLOCK" and Cl.name("DEMONHUNTER") == "Demon Hunter", "the classes are the game's own list")
+	check(not EnchSellerHelperListWhisper:IsEnabled(), "nothing ticked, no class whispers: the bar's Whisper is off")
+	W.click(EnchSellerHelperClassesButton)
+	check(Cl.frame:IsShown() and Cl.selected == "WARRIOR", "Classes opens the window, on the first class")
+	W.slash("classes")
+	check(not Cl.frame:IsShown(), "/esh classes closes it")
+	W.slash("classes")
+
+	W.click(EnchSellerHelperClassPALADIN)
+	check(Cl.selected == "PALADIN" and Cl.ui.name:GetText() == "Paladin" and EnchSellerHelperClassPALADIN.sel:IsShown(), "a click on Paladin picks it")
+	W.chat = {}
+	W.click(EnchSellerHelperClassUseTicked)
+	check(lastChat("Tick the enchants for Paladin in the main window first") ~= nil and ESH.db.classWhispers.PALADIN == nil, "Use ticked with nothing ticked: it says what to do")
+	W.click(rowFor(7867).tick)
+	W.click(rowFor(7418).tick)
+	W.click(EnchSellerHelperClassUseTicked)
+	local set = ESH.db.classWhispers.PALADIN
+	check(set and set.on and set.enchants[1] == 7867 and set.enchants[2] == 7418 and #set.enchants == 2, "Use ticked: the ticked enchants, in order, and it is on")
+	check(Cl.ui.enchants[1]:IsShown() and Cl.ui.enchants[1].text:GetText() == "Enchant Boots - Minor Agility" and not Cl.ui.enchants[3]:IsShown(), "listed under it, numbered")
+	check(EnchSellerHelperClassPALADIN.check:IsShown() and not EnchSellerHelperClassMAGE.check:IsShown(), "Paladin has a check in the list")
+	W.keys(EnchSellerHelperClassMessage, "Light be with you! ")
+	W.click(EnchSellerHelperClassSlotAll)
+	check(set.message == "Light be with you! {enchant1} / {enchant2}", "the message, kept as typed; All puts a place for each of its enchants")
+	W.keys(EnchSellerHelperClassMessage, ", your mats")
+	EnchSellerHelperClassMessage:ClearFocus()
+	local BOOTS4, BRACER4 = W.spellLink(7867, "Enchant Boots - Minor Agility"), W.spellLink(7418, "Enchant Bracer - Minor Health")
+	local PAL = "Light be with you! " .. BOOTS4 .. " / " .. BRACER4 .. ", your mats"
+	check(ESH.buildMessage("class:PALADIN") == PAL and Cl.ui.preview:GetText():find(PAL, 1, true), "the line, and the window shows it")
+	W.click(EnchSellerHelperUntickButton)
+	check(EnchSellerHelperListWhisper:IsEnabled(), "with a class whisper on, the bar's Whisper works with nothing ticked")
+
+	-- a warlock: its own enchant, no message of its own (the Whisper line)
+	W.click(EnchSellerHelperClassWARLOCK)
+	check(EnchSellerHelperClassMessage:GetText() == "" and Cl.ui.hint:IsShown(), "another class: its own, empty, message")
+	W.click(rowFor(13935).tick)
+	W.click(EnchSellerHelperClassUseTicked)
+	W.click(EnchSellerHelperUntickButton)
+	local AGI = W.spellLink(13935, "Enchant Boots - Agility")
+	check(ESH.buildMessage("class:WARLOCK") == "WTS " .. AGI .. " - PST", "no message: the Whisper line, with the class's enchant")
+
+	N.see("Lightbringer", nil, "near", { class = "PALADIN" })
+	N.see("Shadowbolt", nil, "near", { class = "WARLOCK" })
+	N.see("Frostbolt", nil, "near", { class = "MAGE" })
+	W.click(EnchSellerHelperListWhisper)
+	check(wh.isOpen() and wh.recipeID == ESH.LIST and wh.ui.enchant.text:GetText():find("Paladin, Warlock: their own", 1, true), "the whisper list says which classes get their own")
+	W.sent, W.chat = {}, {}
+	W.press(function() wh.whisper("Lightbringer") end)
+	check(#W.sent == 1 and lastSent().target == "Lightbringer" and lastSent().msg == PAL, "a Paladin is whispered the Paladin line")
+	check(ESH.char.whispered.lightbringer and ESH.char.whispered.lightbringer.enchant == "your Paladin whisper", "and checked: \"your Paladin whisper\"")
+	W.press(function() wh.whisper("Shadowbolt") end)
+	check(#W.sent == 2 and lastSent().msg == "WTS " .. AGI .. " - PST", "a Warlock the Warlock line")
+	W.press(function() wh.whisper("Frostbolt") end)
+	check(#W.sent == 2 and lastChat("nothing is ticked") ~= nil and lastChat("their class has no class whisper") ~= nil, "a Mage, nothing ticked: not sent, and it says why")
+	W.press(function() wh.whisper("Lightbringer") end)
+	check(#W.sent == 2 and wh.askFrame:IsShown() and wh.askFrame.text:GetText():find("your Paladin whisper", 1, true), "the Paladin again: the box asks first")
+	W.run(3)
+	W.click(EnchSellerHelperAskAgain)
+	check(#W.sent == 3 and lastSent().msg == PAL, "Whisper again sends the Paladin line")
+	W.press(function() wh.whisper("Lightbringer", 13935, true) end)
+	check(#W.sent == 4 and lastSent().msg == ESH.buildMessage(13935, "WHISPER"), "one enchant picked (a row's Whisper): that enchant, not the class's")
+
+	W.units.target = { name = "Felbinder", player = true, faction = "Alliance", class = "WARLOCK" }
+	W.macro("ESH Whisper")
+	check(#W.sent == 5 and lastSent().target == "Felbinder" and lastSent().msg == "WTS " .. AGI .. " - PST", "the Whisper target macro on a Warlock: the Warlock line")
+	W.units.target = nil
+
+	W.click(EnchSellerHelperClassPALADIN)
+	W.click(EnchSellerHelperClassRemove1)
+	check(#set.enchants == 1 and set.enchants[1] == 7418, "x takes an enchant off; the next moves up")
+	check(Cl.ui.preview:GetText():find("the message has {enchant2}, but Paladin has 1 enchant: add more with Use ticked", 1, true)
+		and ESH.buildMessage("class:PALADIN") == nil, "its message still has {enchant2}: it says so, in the class's words, and is not sent")
+	EnchSellerHelperClassMessage:SetFocus()
+	EnchSellerHelperClassMessage:SetText("")
+	W.keys(EnchSellerHelperClassMessage, "{enchant1} for Paladins")
+	EnchSellerHelperClassMessage:ClearFocus()
+	W.click(Cl.ui.on)
+	check(set.on == false and Cl.whisperFor("PALADIN") == nil and Cl.ui.preview:GetText():find("(off", 1, true), "untick it: Paladins get the ticked list again")
+
+	ESH.db.classWhispers, ESH.char.whispered = {}, {}
+	for _, k in ipairs({ "lightbringer", "shadowbolt", "frostbolt", "felbinder" }) do N.people[k] = nil end
+	Cl.close()
+	wh.close()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

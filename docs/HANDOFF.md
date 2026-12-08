@@ -114,6 +114,15 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.20.0
+
+The owner asked for whispers tied to classes ("when I select a paladin it sends one set, a warlock another"), with a
+nested or dropdown way to set them up. Built as a Classes window (class list on the left, the picked class's
+message and enchants on the right), `db.classWhispers`, and `"class:FILE"` as a recipe id. Read "a set of whispers"
+as one line per class: the owner's rule is one line per click; ask if they meant several lines (that would need
+their say-so against that rule). The class list is the game's (13 in Forever's client data); trimming to the
+classes Forever really has waits on the owner.
+
 ## Shipped: 0.19.0
 
 The owner asked for an All button beside 1, 2, 3 (every needed `{enchantN}` at the cursor) and for lines that may
@@ -211,6 +220,8 @@ Ask the owner to check, in this order:
    too tall for the screen; the number on a ticked enchant's icon readable; Say, Yell, Trade and Whisper each send
    their own line, and the All tick box makes them all send All. The 1, 2, 3 (0.18.0): put the text where the
    cursor is; typing then clicking Trade at once sends what the line shows.
+   Class whispers (0.20.0): the Classes window fits (13 classes, the right side not overlapping); whisper a Paladin
+   from the whisper list and the Whisper target macro: the Paladin line; whether Forever lists classes it lacks.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;
