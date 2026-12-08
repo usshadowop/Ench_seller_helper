@@ -3,14 +3,20 @@
 	the announcements (Say, Yell, Trade chat, Whisper). Loaded first (see the .toc); every other file hangs off the
 	one global table, EnchSellerHelper.
 
-	* Saved settings (account): EnchSellerHelperDB = { message, messages, tradeChannel, forgetAfter, nearbyMinutes,
+	* Saved settings (account): EnchSellerHelperDB = { message, messages, kindMessages, useAll, tradeChannel, forgetAfter, nearbyMinutes,
 	  showAll, pos, collapsed (Window.lua), minimap (Minimap.lua), openWhisper (Settings.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
 	  (Enchants.lua), whispered (Whisper.lua), skill, maxSkill, readAt }. A newer build fills in what an older one did
 	  not save.
 	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
 	  in front. Each enchant can have a message of its own (messages[recipeID]); an empty one means "the default".
+	* (0.17.0) The lines, the owner's call: the All line (db.message) and a line per button (db.kindMessages[kind]:
+	  SAY, YELL, TRADE, WHISPER). With "All" ticked (db.useAll) every button sends the All line; unticked, each button
+	  sends its own line, and an empty one the All line (ESH.lineFor). An enchant's own message still comes first.
+	* (0.17.0) {enchant1}, {enchant2}, ...: the first, second, ... enchant in the line (the ticked list in the order
+	  ticked), so words can go between them; {enchant} is every one without a number of its own. A line that leaves a
+	  ticked enchant out, or has a number with no enchant for it, is not sent (ESH.fill says why).
 	* The ticked list (0.6.0): ESH.LIST stands for "every ticked enchant" wherever a recipeID goes (buildMessage,
-	  send, the whisper panel). It goes out as the default message with all their links where {enchant} is,
+	  send, the whisper panel). It goes out as the button's line with all their links where {enchant} is,
 	  with " / " between them (ESH.LINK_SEP, 0.14.0): one line, refused like any other over 255 characters (a link is about 60 of them, so three or so fit).
 	  (0.8.0) One ticked enchant goes out with its own message, as its row's buttons send it.
 	* (0.8.0) /esh say, /esh yell, /esh trade and /esh whisper send the ticked list: the action-bar macros run them
@@ -35,8 +41,10 @@ ESH.LIST = "list" -- stands for the ticked enchants, wherever a recipeID goes
 ESH.DEFAULT_MESSAGE = "{enchant} - your mats, tips welcome. Whisper me!"
 
 local DEFAULTS = {
-	message = ESH.DEFAULT_MESSAGE,
+	message = ESH.DEFAULT_MESSAGE, -- the All line
 	messages = {},       -- [recipeID] = this enchant's own message
+	kindMessages = {},   -- (0.17.0) [kind] = that button's own line ("SAY", "YELL", "TRADE", "WHISPER"); none: the All line
+	useAll = false,      -- (0.17.0) every button sends the All line
 	tradeChannel = "Trade",
 	forgetAfter = 60,    -- minutes a whisper check lasts (0 = until cleared)
 	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
@@ -120,12 +128,32 @@ end)
 -- Messages
 -------------------------------------------------------------------------------
 
--- The message an enchant goes out with, as typed: its own when it has one, else the default. Second value: true
--- when it is the enchant's own.
-function ESH.template(recipeID)
+-- (0.17.0) The buttons with a line of their own, in the order the window shows them.
+ESH.LINE_KINDS = { "SAY", "YELL", "TRADE", "WHISPER" }
+
+-- The line a button sends (kind: "SAY", "YELL", "TRADE", "WHISPER"; nil: the All line), as typed. Second value:
+-- the kind whose line it is, or "ALL".
+function ESH.lineFor(kind)
+	local all = (ESH.db and ESH.db.message) or ESH.DEFAULT_MESSAGE
+	if not kind or not ESH.db or ESH.db.useAll then return all, "ALL" end
+	local own = type(ESH.db.kindMessages) == "table" and ESH.db.kindMessages[kind]
+	if type(own) == "string" and own:match("%S") then return own, kind end
+	return all, "ALL"
+end
+
+-- Sets a button's own line; nil or blank: it sends the All line.
+function ESH.setLine(kind, text)
+	text = ESH.trim(text)
+	ESH.db.kindMessages[kind] = text ~= "" and text or nil
+	ESH.refresh()
+end
+
+-- The message an enchant goes out with from a button (kind), as typed: its own when it has one, else the button's
+-- line. Second value: true when it is the enchant's own.
+function ESH.template(recipeID, kind)
 	local own = ESH.db and ESH.db.messages[recipeID]
 	if type(own) == "string" and own:match("%S") then return own, true end
-	return (ESH.db and ESH.db.message) or ESH.DEFAULT_MESSAGE, false
+	return (ESH.lineFor(kind)), false
 end
 
 -- Sets an enchant's own message; nil or blank goes back to the default.
@@ -141,12 +169,46 @@ function ESH.setDefaultTemplate(text)
 	ESH.refresh()
 end
 
--- A template with the link in it. {enchant}, in any letter case, is where the link goes; without one the link
--- goes in front.
-function ESH.fill(template, link)
+-- {enchant} or {enchant<n>}, in any letter case
+ESH.SLOT = "{[Ee][Nn][Cc][Hh][Aa][Nn][Tt](%d*)}"
+
+-- A template with the links in it (links: one link, or a list of them). {enchant1}, {enchant2}, ... (0.17.0) is
+-- the first, second, ... link; {enchant} is every link without a number of its own, ESH.LINK_SEP between them.
+-- With neither, the links go in front. Returns the line, or nil and why there is none: a number with no link for
+-- it, or a link with no place in the line (numbers, and no {enchant} for the rest).
+function ESH.fill(template, links)
+	if type(links) ~= "table" then links = { links } end
 	template = ESH.trim(template)
-	local out, n = template:gsub("{[Ee][Nn][Cc][Hh][Aa][Nn][Tt]}", function() return link end)
-	if n == 0 then out = link .. (template ~= "" and (" " .. template) or "") end
+	local used, slots, hasAll, top = {}, 0, false, 0
+	for d in template:gmatch(ESH.SLOT) do
+		slots = slots + 1
+		if d == "" then
+			hasAll = true
+		else
+			local k = tonumber(d)
+			if not links[k] then
+				if #links == 1 then
+					return nil, ("the line has {enchant%s}, but this is one enchant: tick several and use the bar above the list, or take {enchant%s} out"):format(d, d)
+				end
+				return nil, ("the line has {enchant%s}, but %d enchants are ticked"):format(d, #links)
+			end
+			used[k] = true
+			if k > top then top = k end
+		end
+	end
+	local rest = {}
+	for i, link in ipairs(links) do if not used[i] then rest[#rest + 1] = link end end
+	if slots == 0 then
+		local all = table.concat(links, ESH.LINK_SEP)
+		return ESH.trim(all .. (template ~= "" and (" " .. template) or ""))
+	end
+	if #rest > 0 and not hasAll then
+		return nil, ("%d enchants are ticked, but the line has places for %d: add {enchant%d}, or {enchant} for the rest"):format(#links, top, top + 1)
+	end
+	local out = template:gsub(ESH.SLOT, function(d)
+		if d == "" then return table.concat(rest, ESH.LINK_SEP) end
+		return links[tonumber(d)]
+	end)
 	return ESH.trim(out)
 end
 
@@ -164,25 +226,31 @@ end
 -- What goes between the ticked list's links (0.14.0, the owner's call): "[Enchant A] / [Enchant B]".
 ESH.LINK_SEP = " / "
 
--- The line as it comes out, however long, or nil and why there is none. The ticked list: the default message
--- with every ticked enchant's link where {enchant} is, ESH.LINK_SEP between them; one ticked enchant: its own line.
-function ESH.messageFor(recipeID)
+-- The ticked enchants' links, in the order ticked.
+function ESH.tickedLinks()
+	local links = {}
+	for i, id in ipairs(ESH.Enchants.tickedIDs()) do links[i] = ESH.Enchants.link(id) end
+	return links
+end
+
+-- The line as it comes out from a button (kind; nil: the All line), however long, or nil and why there is none.
+-- The ticked list: the button's line with the ticked enchants' links in it (ESH.fill); one ticked enchant: its own
+-- line.
+function ESH.messageFor(recipeID, kind)
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 0 then return nil, "nothing is ticked: tick the enchants you want in the line first" end
-		if #ids == 1 then return ESH.messageFor(ids[1]) end
-		local links = {}
-		for i, id in ipairs(ids) do links[i] = ESH.Enchants.link(id) end
-		return ESH.fill(ESH.db.message, table.concat(links, ESH.LINK_SEP))
+		if #ids == 1 then return ESH.messageFor(ids[1], kind) end
+		return ESH.fill((ESH.lineFor(kind)), ESH.tickedLinks())
 	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
 	if not e then return nil, "that enchant is not on your list" end
-	return ESH.fill((ESH.template(recipeID)), ESH.Enchants.link(recipeID))
+	return ESH.fill((ESH.template(recipeID, kind)), ESH.Enchants.link(recipeID))
 end
 
--- The line that goes out for an enchant (or the ticked list), or nil and why not.
-function ESH.buildMessage(recipeID)
-	local msg, why = ESH.messageFor(recipeID)
+-- The line that goes out for an enchant (or the ticked list) from a button (kind), or nil and why not.
+function ESH.buildMessage(recipeID, kind)
+	local msg, why = ESH.messageFor(recipeID, kind)
 	if not msg then return nil, why end
 	if #msg > ESH.MAX_CHAT then
 		if recipeID == ESH.LIST then
@@ -233,7 +301,7 @@ end
 -- the name to whisper). Returns true when the line went out.
 function ESH.send(recipeID, kind, target)
 	if not ESH.KINDS[kind] then return false, "unknown kind" end
-	local msg, why = ESH.buildMessage(recipeID)
+	local msg, why = ESH.buildMessage(recipeID, kind)
 	if not msg then ESH.print("Not sent: %s", why) return false, why end
 	local chatType, to = kind, nil
 	if kind == "TRADE" then
@@ -263,7 +331,7 @@ end
 local function Help()
 	ESH.print("v%s commands:", ESH.version())
 	ESH.print("  /esh                      - open or close the window")
-	ESH.print("  /esh message <text>       - the default message; {enchant} is where the link goes")
+	ESH.print("  /esh message <text>       - the All line; {enchant} is where the link goes")
 	ESH.print("  /esh channel <name|number> - the channel the Trade button posts in (now %s)", tostring(ESH.db.tradeChannel))
 	ESH.print("  /esh forget <minutes>     - how long a whisper check lasts, 0 = until cleared (now %s)", tostring(ESH.db.forgetAfter))
 	ESH.print("  /esh nearby <minutes>     - how long someone stays on the nearby list (now %s)", tostring(ESH.db.nearbyMinutes))
@@ -286,8 +354,8 @@ function ESH.slash(msg)
 	if cmd == "" or cmd == "show" then
 		if ESH.Window then ESH.Window.toggle() end
 	elseif cmd == "message" or cmd == "msg" then
-		if rest == "" then ESH.print("Default message: %s", ESH.db.message)
-		else ESH.setDefaultTemplate(rest); ESH.print("Default message: %s", ESH.db.message) end
+		if rest == "" then ESH.print("The All line: %s", ESH.db.message)
+		else ESH.setDefaultTemplate(rest); ESH.print("The All line: %s", ESH.db.message) end
 	elseif cmd == "channel" then
 		if rest ~= "" then ESH.db.tradeChannel = rest end
 		local id, name = ESH.tradeChannel()

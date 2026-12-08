@@ -3,9 +3,32 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.16.0
+## 0.17.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **A line for each button.** The message box at the top is now five lines: **All**, then **Say**, **Yell**,
+  **Trade** and **Whisper**. Each button sends its own line (Whisper: the whisper list and the Whisper target
+  macro). A line left empty sends the All line, so nothing changes until you type in one.
+- **The tick box left of All**: ticked, every button sends the All line, whatever is in the others (they go dim).
+- **A place for each enchant:** `{enchant1}`, `{enchant2}`, `{enchant3}` ... are the first, second, third ticked
+  enchant, so you can put words between them: `WTS {enchant1} 5g, {enchant2} 3g, your mats`. Each ticked enchant
+  shows its number on its icon (the order you ticked them). `{enchant}` still works: all of them with a / between, or
+  with numbers in the line, the ones that have no number. The numbers work in every line.
+- Right of each line, its length as it would go out now; under the lines, the line you last clicked into, in full.
+- A line that would leave a ticked enchant out (three ticked, places for two) or has a number with nothing for it
+  (`{enchant2}` with one enchant, as a row's own Say button sends) **is not sent**: it shows "will not send" in red,
+  and says why under the lines and in chat. Add `{enchant3}`, or `{enchant}` for the rest.
+
+What to watch for: an enchant's own message (its **Msg** button) still comes first for that enchant, on every button.
+A row's own Say, Yell or Trade sends one enchant, so a line with `{enchant2}` in it will not send from a row; leave
+that line with `{enchant}` or `{enchant1}`, or use the bar above the list. The window is 88 pixels taller (four more
+lines). **Not tested in game yet.** Saved settings: two new, `kindMessages` (each button's line, empty to start) and
+`useAll` (off); your message is kept as the All line.
+
+## 0.16.0
+
+Build: `f7d363513f12f9064c751ce82aaed147ca2b27a5` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/f7d363513f12f9064c751ce82aaed147ca2b27a5.zip))
 
 - **Skill-up arrows** before each enchant's name, the same arrows the game's Enchanting list shows: **orange** (a
   skill point every time you make it), **yellow** (most times), **green** (now and then). Grey enchants have none. On

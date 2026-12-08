@@ -114,6 +114,16 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.17.0
+
+The owner asked, one after the other, for a new `{enchant}` per ticked enchant so words can go between them, then for
+a line per button and one for all with a tick box. Done together: `{enchant1}`, `{enchant2}` ... in any line
+(`ESH.fill` takes a list of links), the number on each ticked row's icon, the All line (`db.message`) with
+`db.useAll`, and `db.kindMessages` for Say, Yell, Trade and Whisper (empty: the All line). A line that would drop a
+ticked enchant or has a number with nothing for it is refused with the reason, rather than guessed at, since the
+addon talks for the owner. Worth asking the owner: whether a row's own button with a line made for two should send
+something (say, the enchant where `{enchant1}` is and the rest cut) rather than refuse.
+
 ## Shipped: 0.16.0
 
 The owner asked for the level-up arrows and the number they can make beside each enchant. Done as the game's own
@@ -183,6 +193,9 @@ Ask the owner to check, in this order:
    Arrows and counts (0.16.0): after opening Enchanting once, arrows before the names match the game's list, the
    `[n]` after each name matches the game's while it is open, and changes as you loot or use materials with it
    closed; nothing overlaps on long names.
+   The lines (0.17.0): five lines fit, labels not overlapping the boxes, the lengths right of them, the window not
+   too tall for the screen; the number on a ticked enchant's icon readable; Say, Yell, Trade and Whisper each send
+   their own line, and the All tick box makes them all send All.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

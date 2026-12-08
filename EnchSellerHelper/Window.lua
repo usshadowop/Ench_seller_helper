@@ -2,9 +2,11 @@
 	Ench Seller Helper  -  the main window (/esh): your enchants, each with a tick box, Say, Yell, Trade, Whisper
 	and Msg.
 
-	* The message box at the top is the default message; {enchant} is where the link goes. The line under it shows
-	  what goes out, with its length (chat takes 255 characters, the links included): the ticked list's line when
-	  something is ticked, else the first enchant listed with the default message.
+	* (0.17.0) At the top, the lines, the owner's call: All, with a tick box (ticked: every button sends it), then
+	  Say, Yell, Trade and Whisper, each button's own (empty: the All line; see ESH.lineFor). {enchant} is where the
+	  link goes; {enchant1}, {enchant2}, ... the first, second, ... ticked enchant (the number on its icon). Right of
+	  each line, its length as it would go out now (chat takes 255 characters, the links included); under them, the
+	  line last clicked into in full: with the ticked list when two or more are ticked, else the first enchant listed.
 	* The ticked list (0.6.0): the tick box on a row puts that enchant in it. The list bar's Say, Yell, Trade and
 	  Whisper send every ticked enchant in one line (ESH.LIST, see the core); Untick all empties it.
 	* One row per enchant, grouped by slot. Shift-click a name: its link goes into your chat box. Hover: the game's
@@ -27,7 +29,7 @@ local ESH = _G.EnchSellerHelper
 local Win = {}
 ESH.Window = Win
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 640, 22, 15, -128
+local WIDTH, ROW_H, ROWS, ROWS_Y = 640, 22, 15, -216
 -- (0.16.0) the room a name has when the game has not laid the row out yet: the row (WIDTH - 40) less the tick box,
 -- icon and skill-up arrow (70) and the five buttons (270) and a gap
 local NAME_W = WIDTH - 40 - 70 - 270 - 6
@@ -212,26 +214,64 @@ do -- the title, the default message and its preview
 	Tip(cog, "Settings: open the whisper list with this window, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel.")
 	ui.cog = cog
 
-	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	label:SetPoint("TOPLEFT", 12, -38)
-	label:SetText("Message:")
-	local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit", body, "InputBoxTemplate")
-	edit:SetSize(WIDTH - 90, 20)
-	edit:SetPoint("TOPLEFT", 76, -33)
-	edit:SetAutoFocus(false)
-	edit:SetMaxLetters(ESH.MAX_CHAT)
-	local function Save(self)
-		ESH.setDefaultTemplate(self:GetText())
-		self:SetText(ESH.db.message)
+	-- (0.17.0) The lines: All (its tick box: every button sends it), then one per button. Each keeps what is typed
+	-- on Enter or a click elsewhere; Escape puts back what was kept.
+	local useAll = CreateFrame("CheckButton", "EnchSellerHelperUseAllCheck", body, "UICheckButtonTemplate")
+	useAll:SetSize(22, 22)
+	useAll:SetPoint("TOPLEFT", 8, -32)
+	useAll:SetScript("OnClick", function(self)
+		ESH.db.useAll = self:GetChecked() and true or false
+		ui.previewKind = nil
+		ESH.refresh()
+	end)
+	Tip(useAll, "Ticked: every button (Say, Yell, Trade, Whisper, and the macros) sends the All line.\nUnticked: each button sends its own line below; an empty one sends the All line.")
+	ui.useAll = useAll
+	ui.lines = {}
+	local LINE_TIP = {
+		ALL = "The All line: what every button sends while the tick box left of it is ticked, and what a button with an empty line sends.",
+		SAY = "What Say sends (the rows' Say, the bar's Say and the Say macro). Empty: the All line.",
+		YELL = "What Yell sends. Empty: the All line.",
+		TRADE = "What Trade sends. Empty: the All line.",
+		WHISPER = "What a whisper sends (the whisper list, the Whisper target macro). Empty: the All line.",
+	}
+	local KEYS = { "ALL", unpack(ESH.LINE_KINDS) }
+	for i, kind in ipairs(KEYS) do
+		local y = -33 - (i - 1) * 22
+		local word = kind == "ALL" and "All" or ESH.KINDS[kind]
+		local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		label:SetPoint("TOPLEFT", 34, y - 5)
+		label:SetText(word .. ":")
+		local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit" .. (kind == "ALL" and "" or word), body, "InputBoxTemplate")
+		edit:SetSize(WIDTH - 88 - 84, 20)
+		edit:SetPoint("TOPLEFT", 88, y)
+		edit:SetAutoFocus(false)
+		edit:SetMaxLetters(ESH.MAX_CHAT)
+		local hint = edit:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		hint:SetPoint("LEFT", 2, 0)
+		hint:SetText("empty: sends the All line")
+		hint:Hide()
+		local len = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		len:SetPoint("LEFT", edit, "RIGHT", 6, 0)
+		len:SetWidth(72)
+		len:SetJustifyH("LEFT")
+		len:SetWordWrap(false)
+		local function Kept() return kind == "ALL" and ESH.db.message or (ESH.db.kindMessages[kind] or "") end
+		local function Save(self)
+			if kind == "ALL" then ESH.setDefaultTemplate(self:GetText()) else ESH.setLine(kind, self:GetText()) end
+			self:SetText(Kept())
+		end
+		edit:SetScript("OnEnterPressed", function(self) Save(self); self:ClearFocus() end)
+		edit:SetScript("OnEditFocusLost", function(self) if ESH.db and self:GetText() ~= Kept() then Save(self) end end)
+		edit:SetScript("OnEscapePressed", function(self) self:SetText(Kept()); self:ClearFocus() end)
+		edit:SetScript("OnEditFocusGained", function() ui.previewKind = kind; Win.paintLines() end)
+		edit:SetScript("OnTextChanged", function() Win.paintLines() end)
+		Tip(edit, LINE_TIP[kind] .. "\n\n{enchant} is where the link goes (without it, in front). {enchant1}, {enchant2} ... are the first, second ... ticked enchant (the number on its icon), so you can put words between them. Enter keeps it.")
+		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept }
+		if kind == "ALL" then ui.edit = edit end
 	end
-	edit:SetScript("OnEnterPressed", function(self) Save(self); self:ClearFocus() end)
-	edit:SetScript("OnEditFocusLost", function(self) if ESH.db and self:GetText() ~= ESH.db.message then Save(self) end end)
-	edit:SetScript("OnEscapePressed", function(self) self:SetText(ESH.db.message); self:ClearFocus() end)
-	Tip(edit, "The message each button sends, unless an enchant has its own (its Msg button). {enchant} is where the enchant's link goes; without it the link goes in front. Enter keeps it.")
-	ui.edit = edit
 
 	local preview = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	preview:SetPoint("TOPLEFT", 14, -58)
+	preview:SetPoint("TOPLEFT", 14, -146)
 	preview:SetPoint("RIGHT", win, "RIGHT", -14, 0)
 	preview:SetJustifyH("LEFT")
 	preview:SetWordWrap(false)
@@ -240,11 +280,11 @@ end
 
 do -- Find, All recipes, Open Enchanting
 	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	label:SetPoint("TOPLEFT", 12, -80)
+	label:SetPoint("TOPLEFT", 12, -168)
 	label:SetText("Find:")
 	local find = CreateFrame("EditBox", "EnchSellerHelperFindEdit", body, "InputBoxTemplate")
 	find:SetSize(160, 20)
-	find:SetPoint("TOPLEFT", 50, -75)
+	find:SetPoint("TOPLEFT", 50, -163)
 	find:SetAutoFocus(false)
 	find:SetScript("OnTextChanged", function(self) ui.find = self:GetText() or ""; ui.offset = 0; Win.refresh() end)
 	find:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -254,7 +294,7 @@ do -- Find, All recipes, Open Enchanting
 
 	local all = CreateFrame("CheckButton", "EnchSellerHelperAllCheck", body, "UICheckButtonTemplate")
 	all:SetSize(22, 22)
-	all:SetPoint("TOPLEFT", 222, -74)
+	all:SetPoint("TOPLEFT", 222, -162)
 	all:SetScript("OnClick", function(self) ESH.db.showAll = self:GetChecked() and true or false; ui.offset = 0; Win.refresh() end)
 	Tip(all, "Show every Enchanting recipe you know, rods, wands and oils too, not only the enchants.")
 	local allText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -263,7 +303,7 @@ do -- Find, All recipes, Open Enchanting
 	ui.all = all
 
 	local open = Button(body, "Open Enchanting", 120, "EnchSellerHelperOpenButton")
-	open:SetPoint("TOPRIGHT", -14, -75)
+	open:SetPoint("TOPRIGHT", -14, -163)
 	open:SetScript("OnClick", function() ESH.Enchants.open() end)
 	Tip(open, "Opens your Enchanting window. Your enchants are read each time it opens, so new ones you learn show up here.")
 
@@ -298,7 +338,7 @@ local LIST_TIP = {
 local function SendTip(kind, list)
 	return function(self)
 		local id = list and ESH.LIST or self:GetParent().id
-		local msg, why = ESH.buildMessage(id)
+		local msg, why = ESH.buildMessage(id, kind)
 		local lines = { (list and LIST_TIP or KIND_TIP)[kind], "" , msg and ("|cffffffff" .. msg .. "|r") or ("|cffff6060Will not send: " .. tostring(why) .. "|r") }
 		if kind == "TRADE" then
 			local chan, name = ESH.tradeChannel()
@@ -311,13 +351,13 @@ end
 
 do -- the list bar: what is ticked, and the buttons that send it all in one line
 	local count = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	count:SetPoint("TOPLEFT", 14, -106)
+	count:SetPoint("TOPLEFT", 14, -194)
 	count:SetJustifyH("LEFT")
 	count:SetWordWrap(false)
 	ui.tickCount = count
 
 	local untick = Button(body, "Untick all", 80, "EnchSellerHelperUntickButton")
-	untick:SetPoint("TOPRIGHT", -14, -101)
+	untick:SetPoint("TOPRIGHT", -14, -189)
 	untick:SetScript("OnClick", function() ESH.Enchants.untickAll() end)
 	Tip(untick, "Empty the ticked list.")
 	local whisper = Button(body, "Whisper", 66, "EnchSellerHelperListWhisper")
@@ -366,13 +406,18 @@ local function MakeRow(i)
 	tick:SetSize(22, 22)
 	tick:SetPoint("LEFT", 0, 0)
 	tick:SetScript("OnClick", function(self) ESH.Enchants.tick(self:GetParent().id, self:GetChecked() and true or false) end)
-	Tip(tick, "Tick to add this enchant to the ticked list: Say, Yell, Trade and Whisper above the list send every ticked enchant in one line, in the order you ticked them.")
+	Tip(tick, "Tick to add this enchant to the ticked list: Say, Yell, Trade and Whisper above the list send every ticked enchant in one line, in the order you ticked them. The number on its icon is its place: {enchant1}, {enchant2} ... in a line.")
 	row.tick = tick
 
 	local icon = row:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(18, 18)
 	icon:SetPoint("LEFT", tick, "RIGHT", 2, 0)
 	row.icon = icon
+	-- (0.17.0) its place in the ticked list, as a stack count on an item: {enchant1}, {enchant2} ... in a line
+	local order = row:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+	order:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 3, -2)
+	order:Hide()
+	row.order = order
 
 	-- (0.16.0) the skill-up arrow, laid out as the game's recipe list does it (Blizzard_ProfessionsRecipeList.xml:
 	-- a 26 x 15 button, the arrow at its right, the skill points left of the arrow)
@@ -411,7 +456,8 @@ local function MakeRow(i)
 	Tip(msg, function(self)
 		local id = self:GetParent().id
 		local t, own = ESH.template(id)
-		return (own and "This enchant's own message:\n" or "This enchant uses the default message:\n") .. "|cffffffff" .. t .. "|r\n\nClick to give it a message of its own."
+		if not own then return "This enchant goes out with each button's line (the lines at the top).\n\nClick to give it a message of its own, for every button." end
+		return "This enchant's own message, for every button:\n|cffffffff" .. t .. "|r\n\nClick to change it."
 	end)
 	row.msg = msg
 	local whisper = Button(row, "Whisper", 66)
@@ -485,7 +531,7 @@ local function ShowEnchant(row, on)
 	row.tick:SetShown(on)
 	row.icon:SetShown(on)
 	row.name:SetShown(on)
-	if not on then row.skill:Hide() end
+	if not on then row.skill:Hide(); row.order:Hide() end
 	row.msg:SetShown(on)
 	row.whisper:SetShown(on)
 	for _, b in pairs(row.send) do b:SetShown(on) end
@@ -536,11 +582,77 @@ ui.empty = empty
 -- Drawing
 -------------------------------------------------------------------------------
 
+-- (0.17.0) The lines as typed, each as it would go out now, with the ticked list when two or more are ticked, else
+-- the first enchant listed (or the one ticked): its length right of it, and the line last clicked into in full under
+-- them. Runs as you type, so it reads the boxes, not what is kept.
+local function Typed(kind)
+	local t = ESH.trim(ui.lines[kind].edit:GetText() or "")
+	if kind == "ALL" and t == "" then t = ESH.DEFAULT_MESSAGE end
+	return t
+end
+local function Effective(kind)
+	if kind == "ALL" or ESH.db.useAll then return Typed("ALL") end
+	local t = Typed(kind)
+	return t ~= "" and t or Typed("ALL")
+end
+function Win.paintLines()
+	if not (ESH.db and win:IsShown() and ui.lines) then return end
+	local ticked = ESH.Enchants.tickedIDs()
+	local links, many
+	if #ticked > 1 then
+		links, many = ESH.tickedLinks(), true
+	else
+		local id = ticked[1]
+		if not id then for _, r in ipairs(ui.list) do if r.id then id = r.id break end end end
+		links = id and ESH.Enchants.link(id)
+	end
+	local function Out(kind)
+		if not links then return nil end
+		return ESH.fill(Effective(kind), links)
+	end
+	local function Len(out)
+		local len = ("%d/%d"):format(#out, ESH.MAX_CHAT)
+		return #out > ESH.MAX_CHAT and ("|cffff6060" .. len .. "|r") or len
+	end
+	for kind, line in pairs(ui.lines) do
+		local used = kind == "ALL" or not ESH.db.useAll
+		local empty = (line.edit:GetText() or "") == ""
+		line.edit:SetAlpha(used and 1 or 0.45)
+		line.label:SetAlpha(used and 1 or 0.45)
+		line.hint:SetShown(kind ~= "ALL" and empty and not line.edit:HasFocus())
+		local out = used and links and Out(kind)
+		line.len:SetText((not used or not links) and "" or (out and Len(out) or "|cffff6060will not send|r"))
+	end
+
+	local kind = ESH.db.useAll and "ALL" or ui.previewKind or "SAY"
+	local word = (ESH.db.useAll and "Every button") or (kind == "ALL" and "All") or ESH.KINDS[kind]
+	local out, why = Out(kind)
+	if #ticked == 0 then
+		ui.tickCount:SetText("|cff888888Tick enchants to send several in one line.|r")
+	elseif not out then
+		ui.tickCount:SetText(("Ticked: %d |cffff6060will not send|r"):format(#ticked))
+	else
+		ui.tickCount:SetText(("Ticked: %d %s(%d/%d)|r"):format(#ticked, #out > ESH.MAX_CHAT and "|cffff6060too long " or "|cff888888", #out, ESH.MAX_CHAT))
+	end
+	if not links then
+		ui.preview:SetText("{enchant} is where the link goes; {enchant1}, {enchant2} ... the first, second ... ticked enchant.")
+	elseif not out then
+		ui.preview:SetText(("|cffff6060%s will not send: %s|r"):format(word, tostring(why)))
+	elseif many then
+		ui.preview:SetText(("%s, ticked list (%s): %s"):format(word, Len(out), out))
+	else
+		ui.preview:SetText(("%s goes out as (%s): %s"):format(word, Len(out), out))
+	end
+end
+
 function Win.refresh()
 	if not (ESH.db and win:IsShown()) then return end
 	ui.drawing = true
 	ui.title:SetText("Ench Seller Helper  |cffccccccv" .. ESH.version() .. "|r")
-	if not ui.edit:HasFocus() then ui.edit:SetText(ESH.db.message) end
+	for _, line in pairs(ui.lines) do
+		if not line.edit:HasFocus() then line.edit:SetText(line.kept()) end
+	end
+	ui.useAll:SetChecked(ESH.db.useAll and true or false)
 	ui.all:SetChecked(ESH.db.showAll and true or false)
 
 	local list, count = ESH.Enchants.rows(ESH.db.showAll, ui.find)
@@ -550,31 +662,11 @@ function Win.refresh()
 	ui.bar:SetValue(ui.offset)
 	ui.bar:SetShown(#list > ROWS)
 
-	-- the ticked list: how many, and its line's length
+	-- the ticked list (its place in it: {enchant1}, {enchant2} ...), the lines' lengths, the preview
 	local ticked, isTicked = ESH.Enchants.tickedIDs(), {}
-	for _, id in ipairs(ticked) do isTicked[id] = true end
-	local listLine = ESH.messageFor(ESH.LIST)
-	local tooLong = listLine and #listLine > ESH.MAX_CHAT
-	if #ticked == 0 then
-		ui.tickCount:SetText("|cff888888Tick enchants to send several in one line.|r")
-	else
-		ui.tickCount:SetText(("Ticked: %d %s(%d/%d)|r"):format(#ticked, tooLong and "|cffff6060too long " or "|cff888888", #listLine, ESH.MAX_CHAT))
-	end
+	for i, id in ipairs(ticked) do isTicked[id] = i end
 	for _, b in pairs(ui.listSend) do b:SetEnabled(#ticked > 0) end
-
-	-- what goes out: the ticked list's line, else the default message with the first enchant on the list
-	local first
-	for _, r in ipairs(list) do if r.id then first = r.id break end end
-	if listLine then
-		local len = ("%d/%d"):format(#listLine, ESH.MAX_CHAT)
-		if tooLong then len = "|cffff6060" .. len .. "|r" end
-		ui.preview:SetText(("Ticked list goes out as (%s): %s"):format(len, listLine))
-	elseif first then
-		local out = ESH.fill(ESH.db.message, ESH.Enchants.link(first))
-		ui.preview:SetText(("Goes out as (%d/%d): %s"):format(#out, ESH.MAX_CHAT, out))
-	else
-		ui.preview:SetText("{enchant} is where the link goes.")
-	end
+	Win.paintLines()
 
 	for i, row in ipairs(ui.rows) do
 		local r = list[ui.offset + i]
@@ -624,7 +716,9 @@ function Win.refresh()
 			end
 			local _, own = ESH.template(r.id)
 			row.msg:SetText(own and "Msg|cffffd100*|r" or "Msg")
-			row.tick:SetChecked(isTicked[r.id] or false)
+			row.tick:SetChecked(isTicked[r.id] and true or false)
+			row.order:SetText(isTicked[r.id] and tostring(isTicked[r.id]) or "")
+			row.order:SetShown(isTicked[r.id] ~= nil and #ticked > 1)
 			local whisperFor = ESH.Whisper.isOpen() and ESH.Whisper.recipeID
 			row.sel:SetShown(whisperFor == r.id or (whisperFor == ESH.LIST and isTicked[r.id]) or false)
 		end
@@ -707,9 +801,14 @@ do
 		local id = box.id
 		if not id then return end
 		local t = ESH.trim(edit:GetText())
-		local out = ESH.fill(t ~= "" and t or ESH.db.message, ESH.Enchants.link(id))
+		if t == "" then
+			box.info:SetText("Empty: it goes out with each button's line. {enchant} is where the link goes.")
+			return
+		end
+		local out, why = ESH.fill(t, ESH.Enchants.link(id))
+		if not out then box.info:SetText("|cffff6060Will not send: " .. tostring(why) .. "|r") return end
 		local color = #out > ESH.MAX_CHAT and "|cffff6060" or ""
-		box.info:SetText(("%s%d/%d|r with the link. Empty: the default message. {enchant} is where the link goes."):format(color, #out, ESH.MAX_CHAT))
+		box.info:SetText(("%s%d/%d|r with the link, for every button. Empty: each button's line. {enchant} is where the link goes."):format(color, #out, ESH.MAX_CHAT))
 	end
 	box.update = Update
 	edit:SetScript("OnTextChanged", Update)
@@ -722,7 +821,7 @@ do
 	local default = Button(box, "Use default", 100, "EnchSellerHelperOwnMessageDefault")
 	default:SetPoint("RIGHT", save, "LEFT", -6, 0)
 	default:SetScript("OnClick", function() ESH.setTemplate(box.id, nil); box:Hide() end)
-	Tip(default, "Forget this enchant's own message: it goes out with the default message again.")
+	Tip(default, "Forget this enchant's own message: it goes out with each button's line again.")
 	local cancel = Button(box, "Cancel", 80, "EnchSellerHelperOwnMessageCancel")
 	cancel:SetPoint("RIGHT", default, "LEFT", -6, 0)
 	cancel:SetScript("OnClick", function() box:Hide() end)

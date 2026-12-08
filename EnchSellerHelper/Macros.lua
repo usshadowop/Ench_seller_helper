@@ -212,8 +212,19 @@ end
 
 function M.refresh()
 	if not (ESH.db and frame:IsShown()) then return end
-	local msg, why = ESH.buildMessage(ESH.LIST)
-	ui.sends:SetText(msg and ("Sends now: " .. ESH.label(ESH.LIST)) or ("|cffff8800Sends nothing yet: " .. tostring(why) .. "|r"))
+	-- (0.17.0) each macro sends its own button's line: say which one would not send, and why
+	local bad, why, fails = nil, nil, 0
+	for _, m in ipairs(M.LIST) do
+		local msg, w = ESH.buildMessage(ESH.LIST, m.kind)
+		if not msg then fails, bad, why = fails + 1, bad or m, why or w end
+	end
+	if not bad then
+		ui.sends:SetText("Sends now: " .. ESH.label(ESH.LIST))
+	elseif fails == #M.LIST then
+		ui.sends:SetText("|cffff8800Sends nothing yet: " .. tostring(why) .. "|r")
+	else
+		ui.sends:SetText(("|cffff8800%s sends nothing yet: %s|r"):format(bad.label or ESH.KINDS[bad.kind], tostring(why)))
+	end
 	for _, row in ipairs(ui.rows) do
 		local there = M.find(row.m.name)
 		row.status:SetText((there and "|cff66ff66made|r  " or "not made yet  ") .. row.m.body)

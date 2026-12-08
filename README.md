@@ -15,16 +15,20 @@ have whispered so you never whisper anyone twice by accident.
 
 - **`/esh`**, or a click on the **minimap button** (the Enchanting icon), opens the window. The first time, open your Enchanting window once (the **Open Enchanting** button):
   your enchants are read from it and kept.
-- **The message box** at the top is what gets sent. `{enchant}` is where the enchant's link goes, for example
-  `WTS {enchant} - your mats, tips welcome!`. The line under the box shows exactly what goes out.
+- **The lines** at the top are what gets sent: **All**, then one for each button, **Say**, **Yell**, **Trade** and
+  **Whisper**. Each button sends its own line; an empty one sends the All line. Tick the box left of **All** and every
+  button sends the All line. `{enchant}` is where the enchant's link goes, for example
+  `WTS {enchant} - your mats, tips welcome!`. Right of each line, its length; under them, exactly what goes out.
 - **Next to each enchant:**
   - **Say**, **Yell**, **Trade**: send its message there.
   - **Whisper**: opens the whisper list beside the window: the people around you. Click a name to whisper them;
     they get a check. Clicking someone with a check asks before whispering them again.
   - **Msg**: a message for that enchant alone (a gold * shows it has one).
 - **Several enchants in one line:** tick the box at the left of each enchant you want, then use **Say**, **Yell**,
-  **Trade** or **Whisper** on the bar above the list. They all go out in one message, your message box's message with
-  every ticked link where `{enchant}` is. Chat takes 255 characters and each link is about 60, so three or so fit; a
+  **Trade** or **Whisper** on the bar above the list. They all go out in one message: that button's line with every
+  ticked link where `{enchant}` is, a / between them. To put words between them, use `{enchant1}`, `{enchant2}` ...:
+  the first, second ... ticked (each ticked enchant shows its number on its icon), e.g.
+  `WTS {enchant1} 5g, {enchant2} 3g, your mats`. Chat takes 255 characters and each link is about 60, so three or so fit; a
   line that is too long shows in red and is not sent. **Untick all** empties the list.
 - **Macro buttons:** **Macros** (beside Open Enchanting) makes an action-bar macro for each kind of message: Whisper
   target, Say, Yell, Trade. **Make** puts it on your cursor; click an action bar slot to drop it there. They send your
@@ -56,7 +60,7 @@ People who only yell or post in Trade chat are not added: those reach far beyond
 | Command | What it does |
 |---|---|
 | `/esh` | open or close the window |
-| `/esh message <text>` | the default message (`{enchant}` = the link) |
+| `/esh message <text>` | the All line (`{enchant}` = the link) |
 | `/esh channel <name or number>` | the channel the Trade button posts in (`Trade`) |
 | `/esh forget <minutes>` | how long a whisper check lasts (60; 0 = until cleared) |
 | `/esh nearby <minutes>` | how long someone stays on the whisper list after last seen (15) |

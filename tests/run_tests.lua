@@ -201,7 +201,7 @@ boots.name._scripts.OnEnter(boots.name)
 check(W.tooltipLink == BOOTS, "hover a name: the game's tooltip for its spell link")
 check(win.ui.rows[1].header:GetText() == "2H Weapon" and win.ui.rows[1].header:IsShown() and not win.ui.rows[1].send.SAY:IsShown(), "slot headings are rows without buttons")
 check(win.ui.status:GetText():find("5 enchant(s) listed. Enchanting 150/225", 1, true) ~= nil, "the status line: how many, the skill")
-check(win.ui.preview:GetText():find("Goes out as (", 1, true) and win.ui.preview:GetText():find("|Hspell:", 1, true), "under the message: what goes out, with a link")
+check(win.ui.preview:GetText():find("Say goes out as (", 1, true) == 1 and win.ui.preview:GetText():find("|Hspell:", 1, true), "under the lines: what goes out (Say's line to start with), with a link")
 
 W.sent = {}
 check(W.click(boots.send.SAY), "click Say")
@@ -458,7 +458,7 @@ ESH.setTemplate(7418, "Bracers! {enchant}")
 check(ESH.buildMessage(ESH.LIST) == LINE, "an enchant's own message does not change the list's line")
 ESH.setTemplate(7418, nil)
 check(win.ui.tickCount:GetText():find("Ticked: 2", 1, true) and win.ui.tickCount:GetText():find("(" .. #LINE .. "/255)", 1, true), "the bar counts them, with the line's length")
-check(win.ui.preview:GetText() == ("Ticked list goes out as (%d/255): %s"):format(#LINE, LINE), "the line under the message shows the list's line")
+check(win.ui.preview:GetText() == ("All, ticked list (%d/255): %s"):format(#LINE, LINE), "the line under the lines shows the list's line, for the line last typed in (All)")
 check(rowFor(7867).tick:GetChecked() and rowFor(7418).tick:GetChecked() and not rowFor(13935).tick:GetChecked(), "the ticks show on their rows")
 W.click(EnchSellerHelperListSay)
 check(#W.sent == 1 and lastSent().chatType == "SAY" and lastSent().msg == LINE, "the list's Say sends every ticked enchant in one line")
@@ -504,7 +504,7 @@ W.click(rowFor(7867).tick)
 check(ESH.char.ticked[5] == 7867, "ticked again, it goes at the end of the line")
 W.click(EnchSellerHelperUntickButton)
 check(#ESH.char.ticked == 0 and not rowFor(7418).tick:GetChecked() and not EnchSellerHelperListSay:IsEnabled(), "Untick all empties the list")
-check(win.ui.preview:GetText():find("Goes out as (", 1, true) == 1, "and the line under the message is the first enchant's again")
+check(win.ui.preview:GetText():find("All goes out as (", 1, true) == 1, "and the line under the lines is the first enchant's again")
 W.click(rowFor(7418).tick)
 ESH.char.ticked[#ESH.char.ticked + 1] = 99999
 check(#ESH.Enchants.tickedIDs() == 1, "a ticked enchant no longer on the list is left out")
@@ -944,6 +944,82 @@ check(Fd.frame:IsShown() and #Fd.list == 4, "/esh find opens it again, with the 
 W.slash("find")
 check(not Fd.frame:IsShown(), "and closes it")
 check(#W.violations == violationsBefore, "nothing done to a locked frame in combat")
+
+print("== a line per button, and a place per enchant (0.17.0)")
+do
+	local A, B, C = "[A]", "[B]", "[C]"
+	check(ESH.fill("WTS {enchant1} 2g, {enchant2} 3g", { A, B }) == "WTS [A] 2g, [B] 3g", "{enchant1}, {enchant2}: the first and second enchant, words between them")
+	check(ESH.fill("{Enchant2} then {ENCHANT1}", { A, B }) == "[B] then [A]", "in any order, in any letter case")
+	check(ESH.fill("{enchant1} 2g, and {enchant}", { A, B, C }) == "[A] 2g, and [B] / [C]", "{enchant} is the rest, a / between them")
+	check(ESH.fill("{enchant} - your mats", { A, B }) == "[A] / [B] - your mats", "{enchant} alone: all of them, as before")
+	check(ESH.fill("your mats", { A, B }) == "[A] / [B] your mats", "no place at all: in front, as before")
+	check(ESH.fill("{enchant1} for 2g", A) == "[A] for 2g", "one enchant: {enchant1} is it")
+	local out, why = ESH.fill("{enchant1} 2g, {enchant2} 3g", { A, B, C })
+	check(out == nil and why:find("3 enchants are ticked, but the line has places for 2: add {enchant3}, or {enchant} for the rest", 1, true), "an enchant with no place: not sent, and why")
+	out, why = ESH.fill("{enchant1} 2g, {enchant3} 3g", { A, B })
+	check(out == nil and why:find("the line has {enchant3}, but 2 enchants are ticked", 1, true), "a number with no enchant: not sent, and why")
+	out, why = ESH.fill("{enchant1} 2g, {enchant2} 3g", A)
+	check(out == nil and why:find("this is one enchant", 1, true), "one enchant in a line made for two: not sent, and why")
+
+	W.slash("")
+	if not win.isShown() then W.slash("") end
+	local ui, L = win.ui, win.ui.lines
+	ESH.Enchants.untickAll()
+	W.type(ui.edit, "WTS {enchant} - PST")
+	check(L.ALL and L.SAY and L.YELL and L.TRADE and L.WHISPER and L.ALL.edit == EnchSellerHelperMessageEdit and L.SAY.edit == EnchSellerHelperMessageEditSay,
+		"the lines: All, then Say, Yell, Trade and Whisper")
+	check(ui.useAll and not ui.useAll:GetChecked() and ESH.db.useAll == false, "All's tick box, unticked to start with")
+	check(L.SAY.hint:IsShown() and L.TRADE.hint:IsShown() and not L.ALL.hint:IsShown(), "an empty line says it sends the All line")
+	W.type(L.SAY.edit, "  Say: {enchant1} 5g, {enchant2} 3g  ")
+	check(ESH.db.kindMessages.SAY == "Say: {enchant1} 5g, {enchant2} 3g" and not L.SAY.hint:IsShown(), "Enter keeps Say's line (trimmed)")
+	local BOOTS2, BRACER2 = W.spellLink(7867, "Enchant Boots - Minor Agility"), W.spellLink(7418, "Enchant Bracer - Minor Health")
+	W.click(rowFor(7867).tick)
+	W.click(rowFor(7418).tick)
+	check(rowFor(7867).order:IsShown() and rowFor(7867).order:GetText() == "1" and rowFor(7418).order:GetText() == "2", "each ticked enchant shows its number on its icon")
+	check(not rowFor(13935).order:IsShown(), "an unticked one none")
+	check(L.SAY.len:GetText() == ("%d/255"):format(#("Say: " .. BOOTS2 .. " 5g, " .. BRACER2 .. " 3g")), "right of each line: its length as it goes out now")
+	W.sent = {}
+	W.click(EnchSellerHelperListSay)
+	check(#W.sent == 1 and lastSent().msg == "Say: " .. BOOTS2 .. " 5g, " .. BRACER2 .. " 3g", "the bar's Say sends Say's line, each enchant in its place")
+	W.click(EnchSellerHelperListYell)
+	check(#W.sent == 2 and lastSent().chatType == "YELL" and lastSent().msg == "WTS " .. BOOTS2 .. " / " .. BRACER2 .. " - PST", "Yell's line is empty: Yell sends the All line")
+	W.chat = {}
+	W.click(rowFor(13935).send.SAY)
+	check(#W.sent == 2 and lastChat("Not sent: the line has {enchant2}, but this is one enchant") ~= nil, "a row's Say with a line made for two: not sent, and it says why")
+	W.click(rowFor(13935).tick)
+	check(L.SAY.len:GetText():find("will not send", 1, true) and ui.tickCount:GetText():find("will not send", 1, true), "three ticked for Say's two places: the line says it will not send")
+	L.SAY.edit:SetFocus()
+	check(ui.preview:GetText():find("Say will not send: 3 enchants are ticked, but the line has places for 2", 1, true), "click into it: the reason, under the lines")
+	L.SAY.edit:ClearFocus()
+	W.click(rowFor(13935).tick)
+
+	W.click(ui.useAll)
+	check(ESH.db.useAll == true and ui.useAll:GetChecked(), "tick All: kept")
+	W.click(EnchSellerHelperListSay)
+	check(lastSent().chatType == "SAY" and lastSent().msg == "WTS " .. BOOTS2 .. " / " .. BRACER2 .. " - PST", "every button now sends the All line, Say too")
+	check(L.SAY.len:GetText() == "" and ui.preview:GetText():find("Every button, ticked list (", 1, true) == 1, "the other lines are not counted; the preview says every button")
+	W.click(ui.useAll)
+	check(ESH.db.useAll == false and ESH.buildMessage(ESH.LIST, "SAY"):find("^Say: "), "untick it: each button's own line again")
+
+	W.type(L.WHISPER.edit, "Hi! {enchant1} and {enchant2}, your mats")
+	W.sent = {}
+	W.press(function() wh.whisper("Zeltan", ESH.LIST) end)
+	check(#W.sent == 1 and lastSent().chatType == "WHISPER" and lastSent().msg == "Hi! " .. BOOTS2 .. " and " .. BRACER2 .. ", your mats", "a whisper sends Whisper's line")
+	ESH.char.whispered.zeltan = nil
+
+	ESH.setTemplate(7867, "Boots! {enchant} 1g")
+	W.click(EnchSellerHelperUntickButton)
+	W.click(rowFor(7867).send.SAY)
+	check(lastSent().msg == "Boots! " .. BOOTS2 .. " 1g", "an enchant's own message still comes first, for every button")
+	ESH.setTemplate(7867, nil)
+
+	L.SAY.edit:SetFocus()
+	L.SAY.edit:SetText("changed my mind")
+	W.press(function() L.SAY.edit._scripts.OnEscapePressed(L.SAY.edit) end)
+	check(L.SAY.edit:GetText() == ESH.db.kindMessages.SAY, "Escape puts back what was kept")
+	for _, kind in ipairs(ESH.LINE_KINDS) do W.type(L[kind].edit, "") end
+	check(next(ESH.db.kindMessages) == nil and L.SAY.hint:IsShown(), "an emptied line is forgotten: it sends the All line again")
+end
 
 print("== closing")
 W.slash("")

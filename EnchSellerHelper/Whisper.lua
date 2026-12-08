@@ -79,7 +79,7 @@ function Wh.whisper(target, recipeID, force)
 	end
 	local key, full = ESH.Nearby.key(target)
 	if not key then return false, "no name" end
-	local msg, why = ESH.buildMessage(recipeID)
+	local msg, why = ESH.buildMessage(recipeID, "WHISPER")
 	if not msg then ESH.print("Not sent: %s", why) return false, why end
 	local rec = Wh.checked(key)
 	if rec and not force then
@@ -205,7 +205,7 @@ do
 	et:SetWordWrap(false)
 	enchant.text = et
 	Tip(enchant, function()
-		local msg, why = Wh.recipeID and ESH.buildMessage(Wh.recipeID)
+		local msg, why = Wh.recipeID and ESH.buildMessage(Wh.recipeID, "WHISPER")
 		return msg and ("A click on a name whispers:\n|cffffffff" .. msg .. "|r") or ("Will not send: " .. tostring(why))
 	end)
 	ui.enchant = enchant

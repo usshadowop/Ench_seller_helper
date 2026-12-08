@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.16.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.17.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -19,7 +19,8 @@ part off it. Files load in `.toc` order.
 
 ## Saved data
 
-- `EnchSellerHelperDB` (account): `message` (the default message), `messages[recipeID]` (an enchant's own message),
+- `EnchSellerHelperDB` (account): `message` (the All line, once the default message), `messages[recipeID]` (an enchant's own message),
+  `kindMessages[kind]` (0.17.0: the Say, Yell, Trade and Whisper lines, `SAY` / `YELL` / `TRADE` / `WHISPER`; none: the All line), `useAll` (0.17.0: every button sends the All line),
   `tradeChannel` ("Trade", or a channel number), `forgetAfter` (minutes a whisper check lasts, 0 = until cleared),
   `nearbyMinutes`, `showAll`, `pos` (the window's place), `collapsed[window name] = true` (0.7.0: folded to its
   title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `findPopup`, `findMark`,
@@ -47,12 +48,17 @@ part off it. Files load in `.toc` order.
   window) and kept, so a yellow link kept by an older build is replaced; else the kept link; else
   `C_TradeSkillUI.GetRecipeLink` (the yellow `[Enchanting: ...]`), else the recipe's `hyperlink`; else the name in
   brackets.
-- **Sending.** A button's `OnClick` calls `ESH.send(recipeID, kind, target)`: builds the line (`buildMessage`:
+- **Which message** (0.17.0). `ESH.template(recipeID, kind)`: the enchant's own message, else `ESH.lineFor(kind)`:
+  the All line when `useAll` is on or the button's line is empty, else the button's line. `ESH.fill(template, links)`
+  puts the links in: `{enchantN}` the Nth, `{enchant}` the rest joined by `ESH.LINK_SEP`, neither: in front. It
+  refuses (nil, why) a number with no link and, when numbers are used without `{enchant}`, a link with no place.
+  The window's lines show each line's length as typed (`Window.paintLines`, on every keystroke).
+- **Sending.** A button's `OnClick` calls `ESH.send(recipeID, kind, target)`: builds the line (`buildMessage(recipeID, kind)`:
   refused over 255 characters), finds the Trade channel for `TRADE`, and calls `C_ChatInfo.SendChatMessage` inside
   that click (it is restricted). The same line to the same place again within 2 s is dropped (double clicks).
 - **The ticked list** (0.6.0). A row's tick box calls `Enchants.tick`. The list bar's buttons send `ESH.LIST`:
-  `messageFor(ESH.LIST)` is the default message with every ticked enchant's link (`Enchants.link`), joined by
-  `ESH.LINK_SEP` (" / ", 0.14.0; a space before), where `{enchant}` is; enchants' own messages are not used, except that one ticked enchant goes out as its
+  `messageFor(ESH.LIST, kind)` is the button's line with the ticked enchants' links (`ESH.tickedLinks`, in the order
+  ticked) put in by `ESH.fill` (with `{enchant}` alone: all of them joined by `ESH.LINK_SEP`, " / ", 0.14.0); enchants' own messages are not used, except that one ticked enchant goes out as its
   own line (0.8.0). One line only: over 255 characters it is refused, never split. The bar's Whisper opens the
   whisper panel with `recipeID = ESH.LIST`; checks and the "Whisper again?" box work the same, the check's `enchant`
   reading "your N ticked enchants" (one: the enchant's name).
