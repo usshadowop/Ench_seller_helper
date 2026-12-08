@@ -26,7 +26,8 @@ have whispered so you never whisper anyone twice by accident.
   - **Say**, **Yell**, **Trade**: send its message there.
   - **Whisper**: opens the whisper list beside the window: the people around you. Click a name to whisper them;
     they get a check. Clicking someone with a check asks before whispering them again. Anyone you open a trade with
-    gets a check too ("traded"): you have already done business.
+    gets a check too ("traded"): you have already done business. **Only levels** (under Scan zone): tick it and type
+    the lowest and highest level to list only people in that range (unknown levels stay on the list).
   - **Msg**: a message for that enchant alone, used by every button instead of the lines (a gold * shows it has
     one).
   - **`{bracer1}`** (left of Say): the enchant's own variable. A click puts it where you are typing, or in the line

@@ -114,6 +114,11 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.25.0
+
+The owner asked for a min / max level filter in the whisper window, enabled by a tick box. Unknown and hidden (`??`)
+levels pass the filter (a /say asker has no level yet and is the likeliest buyer); only the panel's list is filtered.
+
 ## Shipped: 0.24.0
 
 The owner asked for every enchant to have a variable ("Bracer 1 / 2 / 3") to pick for class whispers, listed in the
@@ -271,6 +276,7 @@ Ask the owner to check, in this order:
    Variables (0.24.0): the `{bracer1}` buttons fit on the rows (Cast now first), clicking one while typing in a line
    puts it at the cursor; the Classes window's list on the right fits and scrolls with the mouse wheel; a line naming
    enchants sends their links with nothing ticked.
+   Level filter (0.25.0): the tick box and two boxes fit under Scan zone; ticked, the list keeps only that range.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

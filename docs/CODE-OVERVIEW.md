@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.24.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.25.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -26,7 +26,7 @@ part off it. Files load in `.toc` order.
   `nearbyMinutes`, `showAll`, `pos` (the window's place), `collapsed[window name] = true` (0.7.0: folded to its
   title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `findPopup`, `findMark`,
   `findPos` (0.15.0: the answers box pops up, its Find puts the star, where it was dragged),
-  `classWhispers[CLASS] = { on, message, enchants = { recipeID, ... } }` (0.20.0: a class's own whisper; CLASS is the game's class file name, "PALADIN"), `minimap = { show, angle }` (the minimap button: shown or
+  `classWhispers[CLASS] = { on, message, enchants = { recipeID, ... } }` (0.20.0: a class's own whisper; CLASS is the game's class file name, "PALADIN"), `levelFilter`, `levelMin`, `levelMax` (0.25.0: the whisper list's level filter), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents, var }`
   (0.24.0: `var`, the enchant's variable without braces, "bracer1": given once by `Enchants.assignVars`, kept on re-reads)
@@ -82,7 +82,8 @@ part off it. Files load in `.toc` order.
 - **Whispering.** A click on a name in the panel calls `Whisper.whisper(name)`: with a check on that person it shows
   the "Whisper again?" box instead; otherwise it sends and records the check. The box's Whisper again button calls
   `whisper(name, recipeID, true)` (its own click). Checks run out after `forgetAfter` minutes; they are pruned at
-  login. (0.23.0) `TRADE_SHOW` calls `Whisper.traded()`: the unit "NPC" (the trade partner) is seen near you
+  login. (0.25.0) `Whisper.people()` keeps only `Whisper.levelOK(p)` (db `levelFilter`, `levelMin`, `levelMax`; an
+  unknown or hidden level passes) and returns how many it left out. (0.23.0) `TRADE_SHOW` calls `Whisper.traded()`: the unit "NPC" (the trade partner) is seen near you
   (`Nearby.seeUnit`) and gets a check with `traded`; `Whisper.what(rec, name)` words a check for the box, tooltip
   and chat. `Find.why` counts a check as an offer only when `n > 0`.
 - **Folding a window** (0.7.0). `ESH.collapsible(frame, body, height)` gives a named window its - / + button (16 px,

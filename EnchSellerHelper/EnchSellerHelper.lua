@@ -55,6 +55,9 @@ local DEFAULTS = {
 	openWhisper = false, -- the whisper list opens whenever the main window opens (Settings.lua)
 	findPopup = true,    -- (0.15.0) the answers box pops up when someone answers an offer (Find.lua)
 	findMark = true,     -- (0.15.0) its Find button also puts the star over them
+	levelFilter = false, -- (0.25.0) the whisper list shows only levelMin to levelMax (Whisper.lua)
+	levelMin = 1,
+	levelMax = 60,
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
 

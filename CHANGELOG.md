@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.24.0
+## 0.25.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Level filter in the whisper list.** Under Scan zone: a tick box **Only levels**, then the lowest and highest
+  level (1 and 60 to start with). Type the levels (Enter keeps them), tick the box, and the list shows only people in
+  that range, so you whisper the ones likely to want your enchants. Untick it to see everyone again.
+- Someone whose level is not known yet (only heard in /say, no nameplate or target yet) or hidden from you (`??`)
+  stays on the list: they may be in range. Target them or Scan zone to learn it.
+- The count line says how many the filter leaves out ("3 outside the levels").
+- Only the list is filtered: the Name box and the Whisper target macro whisper whoever you name or target.
+
+What to watch for: the list starts 24 pixels lower to make room; check the boxes and the tick fit on one line.
+**Not tested in game yet.** Saved settings: three new ones (`levelFilter`, `levelMin`, `levelMax`); older builds
+ignore them.
+
+## 0.24.0
+
+Build: `3e15b6efb6528862e8c27febf1a046b22b53ecf0` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/3e15b6efb6528862e8c27febf1a046b22b53ecf0.zip))
 
 - **Every enchant has a variable of its own**: its slot and a number, like `{bracer1}`, `{bracer2}`, `{boots1}`,
   `{2hweapon1}` (rods and oils: `{other1}` ...). Put one in any line, an enchant's own message (Msg) or a class

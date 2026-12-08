@@ -1477,6 +1477,39 @@ do
 	ESH.refresh()
 end
 
+print("== the whisper list's level filter (0.25.0)")
+do
+	if not win.isShown() then W.slash("") end
+	wh.open(ESH.LIST)
+	W.units.nameplate7 = { name = "Lowbie", player = true, faction = "Alliance", class = "MAGE", level = 12 }
+	W.units.nameplate8 = { name = "Midling", player = true, faction = "Alliance", class = "HUNTER", level = 35 }
+	W.units.nameplate9 = { name = "Veteran", player = true, faction = "Alliance", class = "WARRIOR", level = 60 }
+	for i = 7, 9 do W.fire("NAME_PLATE_UNIT_ADDED", "nameplate" .. i) end
+	W.fire("CHAT_MSG_SAY", "need enchants", "Chatty-Forever", "Common", "", "Chatty", "", 0, 0, "", 0, 1, nil)
+	wh.refresh()
+	local lf, lmin, lmax = EnchSellerHelperLevelFilter, EnchSellerHelperLevelMin, EnchSellerHelperLevelMax
+	check(lf and not lf:GetChecked() and ESH.db.levelFilter == false and lmin:GetText() == "1" and lmax:GetText() == "60", "off to start with, levels 1 to 60")
+	check(personRow("Lowbie") and personRow("Midling") and personRow("Veteran") and personRow("Chatty"), "off: everyone is listed")
+	W.type(lmin, "30")
+	W.type(lmax, "59")
+	check(ESH.db.levelMin == 30 and ESH.db.levelMax == 59, "the levels typed are kept")
+	check(personRow("Lowbie") ~= nil, "typing them does not turn the filter on")
+	W.click(lf)
+	check(ESH.db.levelFilter == true, "the tick box turns it on (kept)")
+	check(personRow("Midling") and not personRow("Lowbie") and not personRow("Veteran"), "on: only levels 30 to 59 (Midling 35); Lowbie 12 and Veteran 60 are not listed")
+	check(personRow("Chatty") ~= nil, "someone whose level is not known yet stays on the list")
+	local _, outside = wh.people()
+	check(outside >= 2 and wh.ui.count:GetText():find(outside .. " outside the levels", 1, true) ~= nil, "the count says how many are left out")
+	check(wh.levelOK({ level = -1 }) and wh.levelOK({}) and not wh.levelOK({ level = 29 }) and wh.levelOK({ level = 59 }), "a hidden level (??) stays too; 29 is out, 59 is in")
+	W.type(lmin, "0")
+	check(ESH.db.levelMin == 30 and lmin:GetText() == "30", "0 or nothing: the level stays as it was")
+	W.type(lmax, "")
+	check(ESH.db.levelMax == 59 and lmax:GetText() == "59", "(the highest too)")
+	W.click(lf)
+	check(ESH.db.levelFilter == false and personRow("Lowbie") and personRow("Veteran"), "untick: everyone again")
+	wh.close()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

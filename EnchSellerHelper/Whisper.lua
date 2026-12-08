@@ -26,6 +26,9 @@
 	  that enchant.
 	* (0.7.0) The panel folds to its title bar like the main window (ESH.collapsible); it is part of the main
 	  window's body, so folding the main window puts it away too, and unfolding brings it back.
+	* (0.25.0) Levels, the owner's call: with its tick box ticked, the list shows only people from the lowest to the
+	  highest level typed (db.levelFilter, levelMin, levelMax). Someone whose level is not known yet (only heard in
+	  chat) or hidden ("??") stays on it: they may be in range. The Name box and the Whisper target macro ignore it.
 	* (0.23.0) Someone you open a trade with gets a check too (the owner: a trade means you have done business), so
 	  they are not whispered an offer after it without the box asking. The record keeps traded = time(); the trade
 	  partner is the unit "NPC" while the trade window is open (TradeFrame.lua, forever branch: TradeFrame_Update).
@@ -36,7 +39,7 @@ local Wh = {}
 ESH.Whisper = Wh
 local Tip, Button = ESH.tip, ESH.button
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 300, 20, 16, -100
+local WIDTH, ROW_H, ROWS, ROWS_Y = 300, 20, 16, -124 -- (0.25.0: 24 lower, for the level filter)
 local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
 -------------------------------------------------------------------------------
@@ -274,8 +277,50 @@ do
 			.. (m == 0 and "never (/esh forget <minutes> changes it)" or (m .. " min (/esh forget <minutes>)")) .. "."
 	end)
 
+	-- (0.25.0) the level filter: [x] Levels [ 1] to [60]
+	local lv = CreateFrame("CheckButton", "EnchSellerHelperLevelFilter", body, "UICheckButtonTemplate")
+	lv:SetSize(22, 22)
+	lv:SetPoint("TOPLEFT", 8, -74)
+	lv:SetScript("OnClick", function(self)
+		ESH.db.levelFilter = self:GetChecked() and true or false
+		ui.offset = 0
+		ESH.refresh()
+	end)
+	Tip(lv, "Ticked: the list shows only people from the lowest to the highest level here, the ones likely to want your enchants. Someone whose level is not known yet (heard in chat) or hidden (??) stays on it. The Name box and the Whisper target macro are not filtered.")
+	local lvText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	lvText:SetPoint("LEFT", lv, "RIGHT", 0, 1)
+	lvText:SetText("Only levels")
+	local function LevelBox(name, key, other)
+		local e = CreateFrame("EditBox", name, body, "InputBoxTemplate")
+		e:SetSize(30, 20)
+		e:SetAutoFocus(false)
+		e:SetNumeric(true)
+		e:SetMaxLetters(3)
+		e:SetJustifyH("CENTER")
+		local function Keep(self)
+			local n = tonumber(self:GetText())
+			if n and n >= 1 then ESH.db[key] = math.floor(n) end
+			self:SetText(tostring(ESH.db[key]))
+			ui.offset = 0
+			ESH.refresh()
+		end
+		e:SetScript("OnEnterPressed", function(self) Keep(self); self:ClearFocus() end)
+		e:SetScript("OnEditFocusLost", Keep)
+		e:SetScript("OnEscapePressed", function(self) self:SetText(tostring(ESH.db[key])); self:ClearFocus() end)
+		Tip(e, ("The %s level the list shows while Only levels is ticked. Enter keeps it."):format(other))
+		return e
+	end
+	local lmin = LevelBox("EnchSellerHelperLevelMin", "levelMin", "lowest")
+	lmin:SetPoint("LEFT", lvText, "RIGHT", 8, 0)
+	local to = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	to:SetPoint("LEFT", lmin, "RIGHT", 4, 0)
+	to:SetText("to")
+	local lmax = LevelBox("EnchSellerHelperLevelMax", "levelMax", "highest")
+	lmax:SetPoint("LEFT", to, "RIGHT", 8, 0)
+	ui.level, ui.levelMin, ui.levelMax = lv, lmin, lmax
+
 	local count = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	count:SetPoint("TOPLEFT", 12, -78)
+	count:SetPoint("TOPLEFT", 12, -102)
 	count:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
 	count:SetJustifyH("LEFT")
 	count:SetWordWrap(false)
@@ -285,7 +330,8 @@ do
 	empty:SetPoint("TOPLEFT", 16, ROWS_Y - 20)
 	empty:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
 	empty:SetJustifyH("LEFT")
-	empty:SetText("Nobody seen yet.\n\nPeople show up here when their nameplate is up (turn on friendly player nameplates), when you target or mouse over them, when they say something or emote near you, or after Scan zone.")
+	Wh.EMPTY = "Nobody seen yet.\n\nPeople show up here when their nameplate is up (turn on friendly player nameplates), when you target or mouse over them, when they say something or emote near you, or after Scan zone."
+	empty:SetText(Wh.EMPTY)
 	ui.empty = empty
 
 	-- whisper anyone by name
@@ -402,8 +448,21 @@ local function LastSource(p)
 end
 
 -- the people in the panel's order: not whispered first, then nameplate up, then most recently seen
+-- (0.25.0) true when someone is in the level filter's range (or it is off, or their level is not known)
+function Wh.levelOK(p)
+	local db = ESH.db
+	if not (db and db.levelFilter) then return true end
+	local l = tonumber(p.level)
+	if not l or l <= 0 then return true end
+	return l >= (tonumber(db.levelMin) or 1) and l <= (tonumber(db.levelMax) or 999)
+end
+
+-- The people on the list, in its order, and how many the level filter leaves out.
 function Wh.people()
-	local list = ESH.Nearby.list()
+	local list, out = {}, 0
+	for _, p in ipairs(ESH.Nearby.list()) do
+		if Wh.levelOK(p) then list[#list + 1] = p else out = out + 1 end
+	end
 	local checked = {}
 	for _, p in ipairs(list) do checked[p] = Wh.checked(p.key) and true or false end
 	table.sort(list, function(a, b)
@@ -412,7 +471,7 @@ function Wh.people()
 		if (a.last or 0) ~= (b.last or 0) then return (a.last or 0) > (b.last or 0) end
 		return a.key < b.key
 	end)
-	return list
+	return list, out
 end
 
 function Wh.refresh()
@@ -433,13 +492,25 @@ function Wh.refresh()
 	ui.scan:SetEnabled(wait <= 0)
 	ui.scan:SetText(ESH.Nearby.whoPending and "Scanning..." or "Scan zone (/who)")
 
-	local list = Wh.people()
+	ui.level:SetChecked(ESH.db.levelFilter and true or false)
+	if not ui.levelMin:HasFocus() then ui.levelMin:SetText(tostring(ESH.db.levelMin)) end
+	if not ui.levelMax:HasFocus() then ui.levelMax:SetText(tostring(ESH.db.levelMax)) end
+	ui.levelMin:SetAlpha(ESH.db.levelFilter and 1 or 0.5)
+	ui.levelMax:SetAlpha(ESH.db.levelFilter and 1 or 0.5)
+
+	local list, outside = Wh.people()
 	ui.list = list
 	ui.offset = math.max(0, math.min(ui.offset, math.max(0, #list - ROWS)))
 	local done = 0
 	for _, p in ipairs(list) do if Wh.checked(p.key) then done = done + 1 end end
-	ui.count:SetText(("%d around you, %d checked off. Click a name to whisper."):format(#list, done))
+	local hidden = outside > 0 and (", %d outside the levels"):format(outside) or ""
+	ui.count:SetText(("%d around you%s, %d checked off. Click a name to whisper."):format(#list, hidden, done))
 	ui.empty:SetShown(#list == 0)
+	if #list == 0 and outside > 0 then
+		ui.empty:SetText(("Nobody in levels %d to %d around you (%d outside them). Untick Only levels to see everyone."):format(ESH.db.levelMin, ESH.db.levelMax, outside))
+	else
+		ui.empty:SetText(Wh.EMPTY)
+	end
 
 	local now = GetTime()
 	for i, row in ipairs(ui.rows) do
