@@ -19,7 +19,8 @@ have whispered so you never whisper anyone twice by accident.
   **Whisper**. Each button sends its own line; an empty one sends the All line. Tick the box left of **All** and every
   button sends the All line. `{enchant}` is where the enchant's link goes, for example
   `WTS {enchant} - your mats, tips welcome!`. The **1**, **2**, **3** beside each line put `{enchant1}`,
-  `{enchant2}`, `{enchant3}` in it where your cursor is. A line is kept as you type; Escape puts it back. Right of
+  `{enchant2}`, `{enchant3}` in it where your cursor is; **All** puts one for every ticked enchant. A line need not
+  hold every ticked enchant: the ones without a place are left out. A line is kept as you type; Escape puts it back. Right of
   each line, its length; under them, exactly what goes out.
 - **Next to each enchant:**
   - **Say**, **Yell**, **Trade**: send its message there.

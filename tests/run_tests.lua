@@ -954,8 +954,9 @@ do
 	check(ESH.fill("{enchant} - your mats", { A, B }) == "[A] / [B] - your mats", "{enchant} alone: all of them, as before")
 	check(ESH.fill("your mats", { A, B }) == "[A] / [B] your mats", "no place at all: in front, as before")
 	check(ESH.fill("{enchant1} for 2g", A) == "[A] for 2g", "one enchant: {enchant1} is it")
-	local out, why = ESH.fill("{enchant1} 2g, {enchant2} 3g", { A, B, C })
-	check(out == nil and why:find("3 enchants are ticked, but the line has places for 2: add {enchant3}, or {enchant} for the rest", 1, true), "an enchant with no place: not sent, and why")
+	local out, why, left = ESH.fill("{enchant1} 2g, {enchant2} 3g", { A, B, C })
+	check(out == "[A] 2g, [B] 3g" and left == 1, "(0.19.0) an enchant with no place is left out, and counted")
+	check(select(3, ESH.fill("{enchant1}, the rest {enchant}", { A, B, C })) == 0, "with {enchant} for the rest, none is")
 	out, why = ESH.fill("{enchant1} 2g, {enchant3} 3g", { A, B })
 	check(out == nil and why:find("the line has {enchant3}, but 2 enchants are ticked", 1, true), "a number with no enchant: not sent, and why")
 	out, why = ESH.fill("{enchant1} 2g, {enchant2} 3g", A)
@@ -987,9 +988,13 @@ do
 	W.click(rowFor(13935).send.SAY)
 	check(#W.sent == 2 and lastChat("Not sent: the line has {enchant2}, but this is one enchant") ~= nil, "a row's Say with a line made for two: not sent, and it says why")
 	W.click(rowFor(13935).tick)
-	check(L.SAY.len:GetText():find("will not send", 1, true) and ui.tickCount:GetText():find("will not send", 1, true), "three ticked for Say's two places: the line says it will not send")
+	check(not L.SAY.len:GetText():find("will not send", 1, true) and not ui.tickCount:GetText():find("will not send", 1, true), "(0.19.0) three ticked for Say's two places: it still sends")
 	L.SAY.edit:SetFocus()
-	check(ui.preview:GetText():find("Say will not send: 3 enchants are ticked, but the line has places for 2", 1, true), "click into it: the reason, under the lines")
+	check(ui.preview:GetText():find("Say, ticked list (", 1, true) == 1 and ui.preview:GetText():find("(leaves out 1 of the ticked)", 1, true), "click into it: the preview says one is left out")
+	W.sent = {}
+	W.run(3) -- past the double-click guard: the same line went to Say a moment ago
+	W.click(EnchSellerHelperListSay)
+	check(#W.sent == 1 and lastSent().msg == "Say: " .. BOOTS2 .. " 5g, " .. BRACER2 .. " 3g", "and Say sends the first two")
 	L.SAY.edit:ClearFocus()
 	W.click(rowFor(13935).tick)
 
@@ -1059,6 +1064,21 @@ do
 	check(trade:HasFocus() and ESH.buildMessage(ESH.LIST, "TRADE") == "Trade: " .. BOOTS3 .. " and " .. BRACER3, "no Enter: the bar's Trade would send the line as it shows")
 	W.press(function() trade._scripts.OnEscapePressed(trade) end)
 	check(trade:GetText() == "" and ESH.db.kindMessages.TRADE == nil and not trade:HasFocus(), "Escape puts back what was there when you clicked in (empty here)")
+	W.click(EnchSellerHelperUntickButton)
+
+	-- (0.19.0) All: a place for every ticked enchant
+	check(EnchSellerHelperSlotTradeAll and EnchSellerHelperSlotWhisperAll and EnchSellerHelperSlotAllAll, "every line has an All beside its 1, 2, 3")
+	trade:SetText("")
+	trade:ClearFocus()
+	W.click(EnchSellerHelperSlotTradeAll)
+	check(trade:GetText() == "{enchant}", "nothing ticked: {enchant}")
+	trade:SetText("")
+	for _, id in ipairs({ 7867, 7418, 13935 }) do W.click(rowFor(id).tick) end
+	W.keys(trade, "WTS")
+	W.click(EnchSellerHelperSlotTradeAll)
+	check(trade:GetText() == "WTS {enchant1} / {enchant2} / {enchant3}" and ESH.db.kindMessages.TRADE == trade:GetText(), "three ticked: {enchant1} / {enchant2} / {enchant3} at the cursor, kept")
+	trade:SetText("")
+	trade:ClearFocus()
 	W.click(EnchSellerHelperUntickButton)
 end
 

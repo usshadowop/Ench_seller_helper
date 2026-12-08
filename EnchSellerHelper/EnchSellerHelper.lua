@@ -13,8 +13,9 @@
 	  SAY, YELL, TRADE, WHISPER). With "All" ticked (db.useAll) every button sends the All line; unticked, each button
 	  sends its own line, and an empty one the All line (ESH.lineFor). An enchant's own message still comes first.
 	* (0.17.0) {enchant1}, {enchant2}, ...: the first, second, ... enchant in the line (the ticked list in the order
-	  ticked), so words can go between them; {enchant} is every one without a number of its own. A line that leaves a
-	  ticked enchant out, or has a number with no enchant for it, is not sent (ESH.fill says why).
+	  ticked), so words can go between them; {enchant} is every one without a number of its own. A line with a number
+	  that has no enchant for it is not sent (ESH.fill says why). (0.19.0, the owner's call) A line with numbers and no
+	  {enchant} may leave ticked enchants out: they are not sent, and the window's preview says so.
 	* The ticked list (0.6.0): ESH.LIST stands for "every ticked enchant" wherever a recipeID goes (buildMessage,
 	  send, the whisper panel). It goes out as the button's line with all their links where {enchant} is,
 	  with " / " between them (ESH.LINK_SEP, 0.14.0): one line, refused like any other over 255 characters (a link is about 60 of them, so three or so fit).
@@ -174,12 +175,12 @@ ESH.SLOT = "{[Ee][Nn][Cc][Hh][Aa][Nn][Tt](%d*)}"
 
 -- A template with the links in it (links: one link, or a list of them). {enchant1}, {enchant2}, ... (0.17.0) is
 -- the first, second, ... link; {enchant} is every link without a number of its own, ESH.LINK_SEP between them.
--- With neither, the links go in front. Returns the line, or nil and why there is none: a number with no link for
--- it, or a link with no place in the line (numbers, and no {enchant} for the rest).
+-- With neither, the links go in front. Returns the line and how many links it leaves out (0.19.0: numbers and no
+-- {enchant}; the owner sends several different lines), or nil and why: a number with no link for it.
 function ESH.fill(template, links)
 	if type(links) ~= "table" then links = { links } end
 	template = ESH.trim(template)
-	local used, slots, hasAll, top = {}, 0, false, 0
+	local used, slots, hasAll = {}, 0, false
 	for d in template:gmatch(ESH.SLOT) do
 		slots = slots + 1
 		if d == "" then
@@ -193,7 +194,6 @@ function ESH.fill(template, links)
 				return nil, ("the line has {enchant%s}, but %d enchants are ticked"):format(d, #links)
 			end
 			used[k] = true
-			if k > top then top = k end
 		end
 	end
 	local rest = {}
@@ -202,14 +202,11 @@ function ESH.fill(template, links)
 		local all = table.concat(links, ESH.LINK_SEP)
 		return ESH.trim(all .. (template ~= "" and (" " .. template) or ""))
 	end
-	if #rest > 0 and not hasAll then
-		return nil, ("%d enchants are ticked, but the line has places for %d: add {enchant%d}, or {enchant} for the rest"):format(#links, top, top + 1)
-	end
 	local out = template:gsub(ESH.SLOT, function(d)
 		if d == "" then return table.concat(rest, ESH.LINK_SEP) end
 		return links[tonumber(d)]
 	end)
-	return ESH.trim(out)
+	return ESH.trim(out), nil, hasAll and 0 or #rest
 end
 
 -- What an enchant (or the ticked list) is called in the windows and the whisper checks.

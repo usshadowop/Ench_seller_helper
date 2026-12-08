@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.18.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.19.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -51,10 +51,12 @@ part off it. Files load in `.toc` order.
 - **Which message** (0.17.0). `ESH.template(recipeID, kind)`: the enchant's own message, else `ESH.lineFor(kind)`:
   the All line when `useAll` is on or the button's line is empty, else the button's line. `ESH.fill(template, links)`
   puts the links in: `{enchantN}` the Nth, `{enchant}` the rest joined by `ESH.LINK_SEP`, neither: in front. It
-  refuses (nil, why) a number with no link and, when numbers are used without `{enchant}`, a link with no place.
+  refuses (nil, why) a number with no link; (0.19.0) with numbers and no `{enchant}` the other links are left out
+  (its third value counts them, for the preview).
   The window's lines show each line's length as typed (`Window.paintLines`, on every keystroke). (0.18.0) A line is
   kept as typed (`OnTextChanged` with `userInput`), not only on Enter, since a click on a button leaves the box
-  focused; the 1, 2, 3 beside each line insert `{enchantN}` at the cursor (`Window.putSlot`) and keep it.
+  focused; the 1, 2, 3 beside each line insert `{enchantN}` at the cursor (`Window.putSlot`) and keep it; (0.19.0)
+  All inserts one per ticked enchant (`Window.putAll`).
 - **Sending.** A button's `OnClick` calls `ESH.send(recipeID, kind, target)`: builds the line (`buildMessage(recipeID, kind)`:
   refused over 255 characters), finds the Trade channel for `TRADE`, and calls `C_ChatInfo.SendChatMessage` inside
   that click (it is restricted). The same line to the same place again within 2 s is dropped (double clicks).

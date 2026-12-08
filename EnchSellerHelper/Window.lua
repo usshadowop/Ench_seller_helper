@@ -8,7 +8,7 @@
 	  each line, its length as it would go out now (chat takes 255 characters, the links included); under them, the
 	  line last clicked into in full: with the ticked list when two or more are ticked, else the first enchant listed.
 	* (0.18.0) The 1, 2 and 3 beside each line put {enchant1}, {enchant2}, {enchant3} in it where the cursor is
-	  (Win.putSlot). A line is kept as you type, so a button clicked straight after sends what the line shows.
+	  (Win.putSlot); (0.19.0) All puts a place for every ticked enchant, {enchant1} / {enchant2} / ... (Win.putAll). A line is kept as you type, so a button clicked straight after sends what the line shows.
 	* The ticked list (0.6.0): the tick box on a row puts that enchant in it. The list bar's Say, Yell, Trade and
 	  Whisper send every ticked enchant in one line (ESH.LIST, see the core); Untick all empties it.
 	* One row per enchant, grouped by slot. Shift-click a name: its link goes into your chat box. Hover: the game's
@@ -244,7 +244,7 @@ do -- the title, the default message and its preview
 		label:SetPoint("TOPLEFT", 34, y - 5)
 		label:SetText(word .. ":")
 		local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit" .. (kind == "ALL" and "" or word), body, "InputBoxTemplate")
-		edit:SetSize(WIDTH - 88 - 166, 20)
+		edit:SetSize(WIDTH - 88 - 198, 20)
 		edit:SetPoint("TOPLEFT", 88, y)
 		edit:SetAutoFocus(false)
 		edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -286,7 +286,11 @@ do -- the title, the default message and its preview
 			Tip(b, ("Puts {enchant%d} in the %s line, where the cursor is: the %s ticked enchant (the number %d on its icon)."):format(n, word, ({ "first", "second", "third" })[n], n))
 			prev = b
 		end
-		len:SetPoint("LEFT", prev, "RIGHT", 6, 0)
+		local all = Button(body, "All", 30, ("EnchSellerHelperSlot%sAll"):format(word))
+		all:SetPoint("LEFT", prev, "RIGHT", 2, 0)
+		all:SetScript("OnClick", function() Win.putAll(edit, #ESH.Enchants.tickedIDs()); Keep(edit) end)
+		Tip(all, ("Puts a place for every ticked enchant in the %s line, where the cursor is: {enchant1} / {enchant2} / ... as many as are ticked (one or none ticked: {enchant}). Type your words between them."):format(word))
+		len:SetPoint("LEFT", all, "RIGHT", 6, 0)
 		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept }
 		if kind == "ALL" then ui.edit = edit end
 	end
@@ -616,6 +620,20 @@ function Win.putSlot(edit, n)
 	edit:Insert(slot)
 end
 
+-- (0.19.0) Puts a place for each of n enchants where the cursor is, {enchant1} / {enchant2} / ... (ESH.LINK_SEP
+-- between, as the ticked list went out before the numbers); n under 2: {enchant}.
+function Win.putAll(edit, n)
+	local parts = {}
+	for i = 1, n do parts[i] = ("{enchant%d}"):format(i) end
+	local slot = n > 1 and table.concat(parts, ESH.LINK_SEP) or "{enchant}"
+	if not edit:HasFocus() then edit:SetFocus() end
+	local text = edit:GetText() or ""
+	local pos = edit:GetCursorPosition() or #text
+	if text:sub(pos, pos):match("[%w}]") then slot = " " .. slot end
+	if text:sub(pos + 1, pos + 1):match("[%w{]") then slot = slot .. " " end
+	edit:Insert(slot)
+end
+
 -- (0.17.0) The lines as typed, each as it would go out now, with the ticked list when two or more are ticked, else
 -- the first enchant listed (or the one ticked): its length right of it, and the line last clicked into in full under
 -- them. Runs as you type, so it reads the boxes, not what is kept.
@@ -660,7 +678,8 @@ function Win.paintLines()
 
 	local kind = ESH.db.useAll and "ALL" or ui.previewKind or "SAY"
 	local word = (ESH.db.useAll and "Every button") or (kind == "ALL" and "All") or ESH.KINDS[kind]
-	local out, why = Out(kind)
+	local out, why, left = Out(kind)
+	local leftOut = (many and left and left > 0) and ("  |cff888888(leaves out %d of the ticked)|r"):format(left) or ""
 	if #ticked == 0 then
 		ui.tickCount:SetText("|cff888888Tick enchants to send several in one line.|r")
 	elseif not out then
@@ -673,7 +692,7 @@ function Win.paintLines()
 	elseif not out then
 		ui.preview:SetText(("|cffff6060%s will not send: %s|r"):format(word, tostring(why)))
 	elseif many then
-		ui.preview:SetText(("%s, ticked list (%s): %s"):format(word, Len(out), out))
+		ui.preview:SetText(("%s, ticked list (%s): %s%s"):format(word, Len(out), out, leftOut))
 	else
 		ui.preview:SetText(("%s goes out as (%s): %s"):format(word, Len(out), out))
 	end

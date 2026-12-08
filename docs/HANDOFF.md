@@ -114,6 +114,12 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.19.0
+
+The owner asked for an All button beside 1, 2, 3 (every needed `{enchantN}` at the cursor) and for lines that may
+leave ticked enchants out, since they will keep several different whispers. `ESH.fill` no longer refuses leftover
+links (it counts them; the preview shows "leaves out n"); a number with nothing for it is still refused.
+
 ## Shipped: 0.18.0
 
 The owner asked for buttons that put `{enchant1}`, `{enchant2}`, `{enchant3}` in the lines. Done as 1, 2, 3 beside

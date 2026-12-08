@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.18.0
+## 0.19.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **All button** beside the 1, 2, 3 of each line: puts a place for every ticked enchant where your cursor is,
+  `{enchant1} / {enchant2} / {enchant3}` for three ticked, so you only type your words between them. With one or
+  none ticked it puts `{enchant}`.
+- **A line may now leave ticked enchants out.** A line with `{enchant1}` and `{enchant2}` sends those two even
+  when three are ticked; the third is simply not in it. The line under the boxes says "(leaves out 1 of the ticked)"
+  so you can see it. Before, such a line was refused. A line with a number that has nothing ticked for it
+  (`{enchant3}` with two ticked) is still not sent, since it would leave a gap in your sentence.
+
+What to watch for: each line's box is 32 pixels narrower for the All button. **Not tested in game yet.** Saved
+settings: none changed.
+
+## 0.18.0
+
+Build: `d19fb874bb413fe3c3d4172ef12f7bcd402439b3` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/d19fb874bb413fe3c3d4172ef12f7bcd402439b3.zip))
 
 - **1, 2 and 3 buttons beside each line** put `{enchant1}`, `{enchant2}` and `{enchant3}` in that line where your
   cursor is, so you don't have to type them. A space is added before or after when it would touch a word, none
