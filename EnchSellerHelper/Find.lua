@@ -54,7 +54,8 @@ local function Locked() return InCombatLockdown and InCombatLockdown() end
 -- Why a whisper from this key counts as an answer (the text the box shows), or nil when it does not.
 function F.why(key)
 	local rec = ESH.Whisper and ESH.Whisper.checked(key)
-	if rec then return "answered your whisper" .. (rec.enchant and (" (" .. rec.enchant .. ")") or "") end
+	-- (0.23.0) a check from a trade alone (never whispered) is no offer to answer
+	if rec and (rec.n or 1) > 0 then return "answered your whisper" .. (rec.enchant and (" (" .. rec.enchant .. ")") or "") end
 	local at, kind
 	for k in pairs(KIND_NAME) do
 		local t = ESH.lastSent[k]

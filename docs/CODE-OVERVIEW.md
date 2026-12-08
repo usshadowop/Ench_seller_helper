@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.22.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.23.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -31,7 +31,8 @@ part off it. Files load in `.toc` order.
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents }`
   (0.16.0: `skillUp = { d, n }` or false, the game's relative difficulty 0 to 2 and skill points; `reagents = { { items = { itemID, ... }, need }, ... }`, the required basic materials),
   `ticked = { recipeID, ... }` (0.6.0: the ticked list, in the order ticked),
-  `whispered[key] = { t, name, enchant, n }` (key: the lower-case name, `name-realm` for another realm), `skill`,
+  `whispered[key] = { t, name, enchant, n, traded }` (key: the lower-case name, `name-realm` for another realm;
+  0.23.0: `traded` = the time of a trade with them, `n` = 0 when only traded), `skill`,
   `maxSkill`, `readAt`.
 
 ## Main flows
@@ -77,7 +78,9 @@ part off it. Files load in `.toc` order.
 - **Whispering.** A click on a name in the panel calls `Whisper.whisper(name)`: with a check on that person it shows
   the "Whisper again?" box instead; otherwise it sends and records the check. The box's Whisper again button calls
   `whisper(name, recipeID, true)` (its own click). Checks run out after `forgetAfter` minutes; they are pruned at
-  login.
+  login. (0.23.0) `TRADE_SHOW` calls `Whisper.traded()`: the unit "NPC" (the trade partner) is seen near you
+  (`Nearby.seeUnit`) and gets a check with `traded`; `Whisper.what(rec, name)` words a check for the box, tooltip
+  and chat. `Find.why` counts a check as an offer only when `n > 0`.
 - **Folding a window** (0.7.0). `ESH.collapsible(frame, body, height)` gives a named window its - / + button (16 px,
   26 px left of the close button: Item Sniper's look). `setCollapsed` hides the body, sets the height to 28 (the
   title bar), and records `db.collapsed[name]`; a window placed by its centre is re-placed by its top left corner

@@ -114,6 +114,13 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.23.0
+
+The owner asked for anyone they trade with to be checked off the whisper list ("it's implied we already exchanged
+services"). On `TRADE_SHOW` the trade partner (unit "NPC", as Forever's `TradeFrame_Update` names them) gets a check
+with `traded`; marked when the trade opens, not when it completes (simpler, and an opened trade already means
+contact). Find ignores a trade-only check.
+
 ## Shipped: 0.22.0
 
 The owner confirmed the game casts only with the Enchanting window open, and asked for Cast to open it. Cast with it
@@ -250,6 +257,8 @@ Ask the owner to check, in this order:
    game does nothing (owner, while 0.21.0 was out). Cast opening it (0.22.0): does the cursor wait for the item after
    one click, or does the addon ask for a second? Does the window close after the enchant (and stay closed when you
    cancel), and does the trade still carry the enchant once it has closed? A window opened by hand stays open.
+   Trades (0.23.0): opening a trade with someone checks them off the whisper list ("traded ..."), with the chat line
+   once; a click on them asks first.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

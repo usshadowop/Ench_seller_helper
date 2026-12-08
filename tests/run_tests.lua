@@ -1306,6 +1306,66 @@ do
 	W.combat = false
 end
 
+print("== a trade checks them off the whisper list (0.23.0)")
+do
+	W.now = W.now + 3 * 3600 -- earlier posts and checks are long gone
+	ESH.Whisper.prune()
+	if not win.isShown() then W.slash("") end
+	ESH.Enchants.untickAll()
+	ESH.Enchants.tick(7867, true)
+	wh.open(ESH.LIST)
+	W.chat = {}
+	W.units.NPC = { name = "Thessa", player = true, faction = "Alliance", class = "PRIEST", level = 33 }
+	W.fire("TRADE_SHOW")
+	local rec = wh.checked("thessa")
+	check(rec and rec.traded and rec.n == 0, "Thessa opens a trade with you: she gets a check (traded, never whispered)")
+	check(lastChat("Thessa is checked off the whisper list (you are trading with them)") ~= nil, "and it says so")
+	wh.refresh()
+	local row = personRow("Thessa")
+	check(row and row.check:IsShown() and row.info:GetText():find("^traded "), "she is on the list (from the trade), checked: \"traded ...\"")
+	check(row.levelText:GetText() == "33", "with her level")
+	W.tooltipLines = {}
+	row._scripts.OnEnter(row)
+	check(table.concat(W.tooltipLines, "|"):find("Traded with them", 1, true) ~= nil, "her tooltip says you traded")
+	local n = #W.sent
+	W.click(row)
+	check(#W.sent == n and wh.askFrame:IsShown() and wh.askFrame.text:GetText():find("You already traded with |cffffd100Thessa|r", 1, true), "a click on her asks first, and nothing is sent")
+	check(lastChat("You already traded with Thessa") ~= nil, "and says why in chat")
+	wh.askFrame.cancel:Click()
+	W.chat = {}
+	W.fire("TRADE_SHOW")
+	check(lastChat("checked off") == nil, "a second trade: the check is renewed, nothing said")
+
+	-- someone you whispered, then traded with
+	W.units.nameplate6 = { name = "Orrin", player = true, faction = "Alliance", class = "ROGUE", level = 40 }
+	W.fire("NAME_PLATE_UNIT_ADDED", "nameplate6")
+	W.press(function() wh.whisper("Orrin", ESH.LIST) end)
+	check(wh.checked("orrin") and wh.checked("orrin").n == 1, "(Orrin is whispered)")
+	W.units.NPC = W.units.nameplate6
+	W.chat = {}
+	W.fire("TRADE_SHOW")
+	rec = wh.checked("orrin")
+	check(rec.traded and rec.n == 1 and rec.enchant ~= nil, "Orrin trades with you: marked traded, his whisper count and enchant kept")
+	check(lastChat("checked off") == nil, "nothing said (he had a check)")
+	check(wh.what(rec, "Orrin"):find("traded with Orrin .* %(whispered 1 time before%)") ~= nil, "the box would say both")
+
+	-- the answers box: a trade alone is no offer
+	local Fd = ESH.Find
+	local function listed(key) for _, a in ipairs(Fd.list) do if a.key == key then return true end end end
+	W.fire("CHAT_MSG_WHISPER", "thanks!", "Thessa-Forever", "", "", "Thessa-Forever", "", 0, 0, "", 0, 1, nil)
+	check(not listed("thessa"), "Thessa whispers after the trade: not an answer to an offer (she was never whispered one)")
+	W.fire("CHAT_MSG_WHISPER", "ty", "Orrin-Forever", "", "", "Orrin-Forever", "", 0, 0, "", 0, 1, nil)
+	check(Fd.list[1] and Fd.list[1].key == "orrin", "Orrin, who was whispered an offer: still an answer")
+	Fd.frame:Hide()
+
+	-- no name: nothing
+	W.units.NPC = nil
+	W.chat = {}
+	W.fire("TRADE_SHOW")
+	check(#W.chat == 0, "no trade partner the game names: nothing happens")
+	wh.close()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

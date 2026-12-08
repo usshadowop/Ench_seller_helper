@@ -25,7 +25,8 @@ have whispered so you never whisper anyone twice by accident.
 - **Next to each enchant:**
   - **Say**, **Yell**, **Trade**: send its message there.
   - **Whisper**: opens the whisper list beside the window: the people around you. Click a name to whisper them;
-    they get a check. Clicking someone with a check asks before whispering them again.
+    they get a check. Clicking someone with a check asks before whispering them again. Anyone you open a trade with
+    gets a check too ("traded"): you have already done business.
   - **Msg**: a message for that enchant alone (a gold * shows it has one).
 - **Several enchants in one line:** tick the box at the left of each enchant you want, then use **Say**, **Yell**,
   **Trade** or **Whisper** on the bar above the list. They all go out in one message: that button's line with every

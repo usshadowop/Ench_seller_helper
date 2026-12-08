@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.22.0
+## 0.23.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **A trade checks them off the whisper list.** When a trade window opens with someone (you or they started it),
+  they get a check on the whisper list as if you had whispered them, since you have already done business. Clicking
+  them then asks first ("You already traded with ... Whisper them again?"), like anyone you whispered. The list shows
+  "traded 2 min ago" beside them, and their tooltip says so. The first time, chat says "... is checked off the whisper
+  list (you are trading with them)".
+- The check lasts as long as a whisper check (Settings: how long checks last) and is cleared the same way.
+- Someone you only traded with (never whispered an offer) does not pop up the answers box when they whisper you
+  ("thanks!" after the trade). Someone you whispered an offer still does.
+- The whisper list's count reads "N checked off" instead of "N whispered".
+
+What to watch for: the trade window opening marks them at once, even if the trade is then cancelled. **Not tested in
+game yet** (the trade partner's name comes from the game's "NPC" unit, as the trade window's own name does). Saved
+settings: a check from a trade carries `traded` (the time); older builds read it as an ordinary check.
+
+## 0.22.0
+
+Build: `e2a257c78db6137b2c3da42e55566dfcff3ef209` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e2a257c78db6137b2c3da42e55566dfcff3ef209.zip))
 
 - **Cast opens Enchanting for you.** You found the game casts only with the Enchanting window open. Now, with it
   closed, **Cast** opens it, waits until its list is loaded (usually a moment), casts, and the cursor waits for the

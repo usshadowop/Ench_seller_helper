@@ -26,6 +26,9 @@
 	  that enchant.
 	* (0.7.0) The panel folds to its title bar like the main window (ESH.collapsible); it is part of the main
 	  window's body, so folding the main window puts it away too, and unfolding brings it back.
+	* (0.23.0) Someone you open a trade with gets a check too (the owner: a trade means you have done business), so
+	  they are not whispered an offer after it without the box asking. The record keeps traded = time(); the trade
+	  partner is the unit "NPC" while the trade window is open (TradeFrame.lua, forever branch: TradeFrame_Update).
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -172,17 +175,42 @@ do
 	ask:SetScript("OnHide", function() ask.name, ask.recipeID = nil, nil end)
 end
 
+-- what a check says happened: "whispered 4 min ago (Enchant ...), 2 times in all", or "traded with 4 min ago"
+function Wh.what(rec, name)
+	local whispered = (rec.n or 1) > 0
+	if rec.traded then
+		local s = ("traded with %s %s"):format(name or "them", ESH.ago(time() - rec.traded))
+		if whispered then s = s .. (" (whispered %d time%s before)"):format(rec.n or 1, (rec.n or 1) == 1 and "" or "s") end
+		return s
+	end
+	return ("whispered %s %s%s%s"):format(name or "them", ESH.ago(time() - (rec.t or 0)),
+		rec.enchant and (" (" .. rec.enchant .. ")") or "",
+		(rec.n or 1) > 1 and (", " .. rec.n .. " times in all") or "")
+end
+
 function Wh.ask(name, recipeID, rec)
 	ask.name, ask.recipeID = name, recipeID
-	ask.text:SetText(("You already whispered |cffffd100%s|r %s%s%s.\n\nWhisper them %s again?"):format(
-		name, ESH.ago(time() - (rec.t or 0)),
-		rec.enchant and (" (" .. rec.enchant .. ")") or "",
-		(rec.n or 1) > 1 and (", " .. rec.n .. " times in all") or "",
-		ESH.label(recipeID) or "this enchant"))
+	ask.text:SetText(("You already %s.\n\nWhisper them %s again?"):format(
+		Wh.what(rec, "|cffffd100" .. name .. "|r"), ESH.label(recipeID) or "this enchant"))
 	ask:Show()
 	if ask.Raise then ask:Raise() end
-	ESH.print("You already whispered %s %s: not sent. Click Whisper again in the box to send anyway.", name, ESH.ago(time() - (rec.t or 0)))
+	ESH.print("You already %s: not sent. Click Whisper again in the box to send anyway.", Wh.what(rec, name))
 end
+
+-- (0.23.0) A trade opened (by you or them): the person you trade with gets a check, as if whispered.
+function Wh.traded()
+	if not ESH.char then return end
+	local name, realm = UnitName("NPC")
+	local key, full = ESH.Nearby.key(name, realm)
+	if not key or key == ESH.Nearby.selfKey() then return end
+	ESH.Nearby.seeUnit("NPC", "near") -- they are next to you, and the list learns their class and level
+	local recs = Records()
+	local old = Wh.checked(key)
+	recs[key] = { t = time(), name = full, enchant = old and old.enchant, n = old and old.n or 0, traded = time() }
+	if not old then ESH.print("%s is checked off the whisper list (you are trading with them).", full) end
+	ESH.refresh()
+end
+ESH.on("TRADE_SHOW", function() Wh.traded() end)
 
 -------------------------------------------------------------------------------
 -- The panel
@@ -311,7 +339,8 @@ local function RowTip(row)
 	GameTooltip:AddLine("Seen: " .. ESH.Nearby.sourcesText(p) .. (p.near and " (nameplate up now)" or (", " .. ESH.ago(GetTime() - (p.last or 0)))), 0.8, 0.8, 0.8, true)
 	local rec = Wh.checked(p.key)
 	if rec then
-		GameTooltip:AddLine(("Whispered %s%s%s. A click asks before whispering again."):format(ESH.ago(time() - rec.t), rec.enchant and (": " .. rec.enchant) or "", (rec.n or 1) > 1 and (" (" .. rec.n .. " times)") or ""), 1, 0.82, 0, true)
+		local what = Wh.what(rec)
+		GameTooltip:AddLine(what:sub(1, 1):upper() .. what:sub(2) .. ". A click asks before whispering them.", 1, 0.82, 0, true)
 	else
 		local id = Wh.idFor(p.key, Wh.recipeID)
 		local msg, why = id and ESH.buildMessage(id, "WHISPER")
@@ -409,7 +438,7 @@ function Wh.refresh()
 	ui.offset = math.max(0, math.min(ui.offset, math.max(0, #list - ROWS)))
 	local done = 0
 	for _, p in ipairs(list) do if Wh.checked(p.key) then done = done + 1 end end
-	ui.count:SetText(("%d around you, %d whispered. Click a name to whisper."):format(#list, done))
+	ui.count:SetText(("%d around you, %d checked off. Click a name to whisper."):format(#list, done))
 	ui.empty:SetShown(#list == 0)
 
 	local now = GetTime()
@@ -427,7 +456,7 @@ function Wh.refresh()
 			if rec then r, g, b = r * 0.55, g * 0.55, b * 0.55 end
 			row.nameText:SetTextColor(r, g, b)
 			local seen = p.near and "nearby" or ((ESH.Nearby.SOURCES[LastSource(p)] or "seen") .. " " .. ESH.ago(now - (p.last or now)))
-			row.info:SetText(rec and ("whispered " .. ESH.ago(time() - rec.t)) or seen)
+			row.info:SetText(rec and ((rec.traded and "traded " or "whispered ") .. ESH.ago(time() - rec.t)) or seen)
 			row:Show()
 		else
 			row:Hide()
