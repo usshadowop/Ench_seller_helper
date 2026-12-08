@@ -47,6 +47,8 @@ have whispered so you never whisper anyone twice by accident.
 - **Before each name, the skill-up arrow** (orange, yellow, green), as in the game's Enchanting list; **after it,
   `[n]`**: how many you can make with what is in your bags. Hover the name for the materials. Open your Enchanting
   window once so they can be read.
+- **Cast** (left of Say) casts the enchant: then click the customer's item in the trade window's "Will not be
+  traded" slot, or an item in your bags. If nothing happens, open Enchanting once and leave it open behind.
 - **Shift-click** an enchant's name to put its link in your chat box.
 - **Settings** (the cog in the main window's title bar, the button beside Macros, a right-click on the minimap
   button, or `/esh settings`): open the whisper list whenever the window opens, the minimap button, how long whisper

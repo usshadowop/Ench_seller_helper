@@ -15,6 +15,8 @@
 	  tooltip for it.
 	* Say, Yell, Trade: send the enchant's message there at once (ESH.send). Whisper: opens the whisper panel for
 	  that enchant (Whisper.lua). Msg: a message for this enchant alone; a gold * on the button means it has one.
+	* (0.21.0) Cast, left of Say: casts the enchant (Enchants.cast); the cursor then waits for the item, in your bags
+	  or the trade window's "Will not be traded" slot. The window is 50 pixels wider for it.
 	* (0.16.0) Before each name, the skill-up arrow (orange, yellow or green; the skill points beside an orange one
 	  when over 1); after it, "[n]": how many you can make. Both as the game's Enchanting list shows them
 	  (Enchants.lua: skillUp, count). The count follows your bags (BAG_UPDATE_DELAYED).
@@ -31,10 +33,10 @@ local ESH = _G.EnchSellerHelper
 local Win = {}
 ESH.Window = Win
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 640, 22, 15, -216
+local WIDTH, ROW_H, ROWS, ROWS_Y = 690, 22, 15, -216
 -- (0.16.0) the room a name has when the game has not laid the row out yet: the row (WIDTH - 40) less the tick box,
--- icon and skill-up arrow (70) and the five buttons (270) and a gap
-local NAME_W = WIDTH - 40 - 70 - 270 - 6
+-- icon and skill-up arrow (70) and the buttons (270; 0.21.0: Cast, 52 more) and a gap
+local NAME_W = WIDTH - 40 - 70 - 322 - 6
 local HEIGHT = -ROWS_Y + ROWS * ROW_H + 34
 
 local function Tip(widget, text)
@@ -506,6 +508,22 @@ local function MakeRow(i)
 		row.send[kind] = b
 		prev = b
 	end
+	-- (0.21.0) Cast: the enchant, from here
+	local cast = Button(row, "Cast", 44)
+	cast:SetPoint("RIGHT", prev, "LEFT", -8, 0)
+	cast:SetScript("OnClick", function(self) ESH.Enchants.cast(self:GetParent().id) end)
+	Tip(cast, function(self)
+		local id = self:GetParent().id
+		local e = id and ESH.Enchants.get(id)
+		if not e then return end
+		local n = ESH.Enchants.count(id)
+		local lines = { e.enchant and ("Casts " .. e.name .. ". The cursor then waits for the item: click it in your bags, or the customer's item in the trade window's \"Will not be traded\" slot. Right-click or Escape cancels.")
+			or ("Makes " .. e.name .. ".") }
+		if n then lines[#lines + 1] = (n > 0 and ("You can make %d."):format(n)) or "|cffff6060You are out of materials for it.|r" end
+		return table.concat(lines, "\n\n")
+	end)
+	row.cast = cast
+	prev = cast
 
 	-- the name: hover for the game's tooltip, shift-click to put the link in chat
 	local name = CreateFrame("Button", nil, row)
@@ -564,6 +582,7 @@ local function ShowEnchant(row, on)
 	row.name:SetShown(on)
 	if not on then row.skill:Hide(); row.order:Hide() end
 	row.msg:SetShown(on)
+	row.cast:SetShown(on)
 	row.whisper:SetShown(on)
 	for _, b in pairs(row.send) do b:SetShown(on) end
 	row.header:SetShown(not on)
@@ -798,7 +817,7 @@ function Win.refresh()
 	end
 	local skill = ESH.char.skill and ("Enchanting " .. ESH.char.skill .. "/" .. tostring(ESH.char.maxSkill or "?")) or "Enchanting"
 	local read = ESH.char.readAt and (", read " .. ESH.ago(time() - ESH.char.readAt)) or ""
-	ui.status:SetText(("%d enchant(s) listed. %s%s. Shift-click a name to link it in chat."):format(count, skill, read))
+	ui.status:SetText(("%d enchant(s) listed. %s%s. Shift-click a name to link it in chat; Cast casts it."):format(count, skill, read))
 	ui.drawing = false
 end
 table.insert(ESH.refreshers, Win.refresh)

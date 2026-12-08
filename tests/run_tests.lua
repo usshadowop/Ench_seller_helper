@@ -1174,6 +1174,55 @@ do
 	wh.close()
 end
 
+print("== Cast an enchant from the window (0.21.0)")
+do
+	if not win.isShown() then W.slash("") end
+	local row = rowFor(7867)
+	check(row.cast:IsShown() and row.cast:GetText() == "Cast", "every enchant row has Cast")
+	check(not win.ui.rows[1].cast:IsShown(), "slot headings have none")
+	W.tooltipLines = {}
+	row.cast._scripts.OnEnter(row.cast)
+	check(table.concat(W.tooltipLines, "|"):find("\"Will not be traded\" slot", 1, true), "its tooltip says where to click next")
+
+	-- Enchanting open (an empty list, so nothing is read over)
+	W.trade = { prof = { professionID = 333, professionName = "Enchanting", skillLevel = 150, maxSkillLevel = 225 }, recipes = {} }
+	W.fire("TRADE_SKILL_SHOW")
+	W.crafted, W.targeting, W.chat = {}, nil, {}
+	W.click(row.cast)
+	check(#W.crafted == 1 and W.crafted[1].id == 7867 and W.crafted[1].n == 1 and W.crafted[1].hw, "Cast asks the game to cast it (CraftRecipe, once), from the click")
+	check(SpellIsTargeting(), "the cursor waits for the item")
+	W.run(1)
+	check(lastChat("did not start") == nil, "and nothing more is said")
+	SpellStopTargeting()
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+
+	-- Enchanting closed
+	W.chat = {}
+	W.click(rowFor(7867).cast)
+	check(#W.crafted == 2, "closed: it still asks the game")
+	W.run(0.3)
+	check(lastChat("did not start") == nil, "and waits half a second before judging")
+	W.run(0.5)
+	check(lastChat("Enchant Boots - Minor Agility did not start. The game may want your Enchanting window open") ~= nil, "nothing happened: it says the game may want Enchanting open, and what to do")
+	W.craftClosed, W.chat = true, {}
+	W.click(rowFor(7867).cast)
+	W.run(1)
+	check(SpellIsTargeting() and lastChat("did not start") == nil, "if the game casts with it closed after all: nothing said")
+	SpellStopTargeting()
+	W.craftClosed, W.chat = nil, {}
+	W.click(rowFor(7867).cast)
+	W.fire("UNIT_SPELLCAST_SENT", "player", "", "Cast-GUID", 7867)
+	W.run(1)
+	check(lastChat("did not start") == nil, "the item clicked at once (the cast went out): nothing said")
+
+	W.combat, W.chat = true, {}
+	local n = #W.crafted
+	W.click(rowFor(7867).cast)
+	check(#W.crafted == n and lastChat("Not in combat") ~= nil, "in combat: not asked, and it says so")
+	W.combat = false
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

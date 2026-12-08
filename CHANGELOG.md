@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.20.0
+## 0.21.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Cast** on each enchant's row (left of Say) casts the enchant from the helper window. The cursor then waits for
+  the item, as when you cast from the Enchanting window: click the customer's item in the trade window's **"Will not
+  be traded"** slot (or an item in your bags), then accept the trade as usual. Right-click or Escape cancels.
+  Hovering Cast shows how many you can make.
+- It uses the same call as the game's own Enchant button. **The one thing the code cannot tell is whether the game
+  allows it with your Enchanting window closed.** If it does not, nothing happens and the addon says, half a second
+  later, "... did not start. The game may want your Enchanting window open": then click **Open Enchanting** once,
+  leave that window open behind, and Cast works from the helper. **Please tell me which it is.**
+- Not in combat (the game does not allow casting enchants then; the addon says so).
+
+What to watch for: the main window is 50 pixels wider to fit the button. **Not tested in game yet.** Saved settings:
+none changed.
+
+## 0.20.0
+
+Build: `cc9be3445549ac4d88ec53b3776035a22a8070b0` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/cc9be3445549ac4d88ec53b3776035a22a8070b0.zip))
 
 - **Class whispers.** A new **Classes** button in the main window (or `/esh classes`) opens a window with every
   class on the left. Click one (say Paladin) and give it its own whisper on the right:

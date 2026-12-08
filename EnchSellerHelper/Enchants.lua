@@ -237,6 +237,68 @@ do -- read a moment after the window opens or changes (its list arrives in piece
 end
 
 -------------------------------------------------------------------------------
+-- (0.21.0) Casting an enchant from the window, the owner's call
+-------------------------------------------------------------------------------
+
+-- C_TradeSkillUI.CraftRecipe(recipeID, 1) is what the game's own Create button calls when no item is picked
+-- (Blizzard_ProfessionsCrafting.lua, forever branch, CreateInternal). For an enchant the cursor then waits for the
+-- item: a click on it in your bags, or on the customer's item in the trade window's "Will not be traded" slot (a
+-- click there while a spell waits is ClickTargetTradeButton, TradeFrame.xml), puts the enchant on it. It is not a
+-- restricted call (TradeSkillUIDocumentation: no HasRestrictions), and it goes from the click all the same. Whether
+-- it works with the Enchanting window closed the code does not say, so E.CAST_CHECK seconds later, if the game
+-- neither waits for a target nor started the cast, the addon says so.
+E.CAST_CHECK = 0.5
+do
+	local check = CreateFrame("Frame")
+	check:Hide()
+	check:SetScript("OnUpdate", function(self)
+		local c = E.casting
+		if not c then self:Hide() return end
+		if GetTime() - c.at < E.CAST_CHECK then return end
+		self:Hide()
+		E.casting = nil
+		if c.started or (SpellIsTargeting and SpellIsTargeting()) or (UnitCastingInfo and UnitCastingInfo("player")) then return end
+		if c.open then
+			ESH.print("%s did not start (the game says why in red, if it did: materials, say).", c.name)
+		else
+			ESH.print("%s did not start. The game may want your Enchanting window open for it: click Open Enchanting, then Cast again from here (that window can sit behind this one). Please tell me if you see this.", c.name)
+		end
+	end)
+	-- the cast went: the game sent it (a click on the item came quickly), or it is casting
+	local function Started(unit, spellID)
+		local c = E.casting
+		if c and unit == "player" and spellID == c.id then c.started = true end
+	end
+	ESH.on("UNIT_SPELLCAST_SENT", function(unit, _, _, spellID) Started(unit, spellID) end)
+	ESH.on("UNIT_SPELLCAST_START", function(unit, _, spellID) Started(unit, spellID) end)
+	ESH.on("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID) Started(unit, spellID) end)
+	E.castCheck = check
+end
+
+-- Casts a recipe (from a click). Returns true when the game was asked.
+function E.cast(id)
+	local e = E.get(id)
+	local name = (e and e.name) or ("recipe " .. tostring(id))
+	local T = C_TradeSkillUI
+	if not (T and T.CraftRecipe) then
+		ESH.print("This game gives addons no way to cast a recipe: cast %s from your Enchanting window.", name)
+		return false
+	end
+	if InCombatLockdown and InCombatLockdown() then
+		ESH.print("Not in combat: cast %s when the fight is over.", name)
+		return false
+	end
+	local ok, err = pcall(T.CraftRecipe, id, 1)
+	if not ok then
+		ESH.print("%s was not cast: %s", name, tostring(err))
+		return false
+	end
+	E.casting = { id = id, name = name, at = GetTime(), open = E.windowOpen() }
+	E.castCheck:Show()
+	return true
+end
+
+-------------------------------------------------------------------------------
 -- (0.16.0) Skill-ups and how many you can make
 -------------------------------------------------------------------------------
 

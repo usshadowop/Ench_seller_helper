@@ -114,6 +114,16 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.21.0
+
+The owner asked to cast an enchant from the helper window instead of opening the crafting menu. Forever's own
+Create button calls `C_TradeSkillUI.CraftRecipe(recipeID, count)` when no item is picked
+(`Blizzard_ProfessionsCrafting.lua`, `CreateInternal`); it is not `HasRestrictions`. The trade window's slot 7
+takes a waiting spell on a click (`ClickTargetTradeButton`, `TradeFrame.xml`). Not done: calling
+`ClickTargetTradeButton(7)` from the addon to skip the item click (undocumented; if protected, the game would block
+the addon with a popup). Open question for the owner: does Cast work with Enchanting closed? If not, the addon says
+to open it; an automatic open-then-cast could follow once we know.
+
 ## Shipped: 0.20.0
 
 The owner asked for whispers tied to classes ("when I select a paladin it sends one set, a warlock another"), with a
@@ -185,7 +195,11 @@ SetAttribute on a protected frame, or one holding one, in combat). Ideas if want
 The owner asked for a / between the enchants when several are ticked: `ESH.LINK_SEP = " / "` joins the ticked
 list's links (a space before). Each / costs 3 characters of the 255.
 
-## Confirmed in game (owner's screenshots, 0.4.0)
+## Confirmed in game
+
+- The answers box's **Find** (0.15.0): the owner reports it "works perfectly" (said while 0.20.0 was out).
+
+From the owner's screenshots, 0.4.0:
 
 - Reading Enchanting works ("Enchanting read: 10 recipe(s) known").
 - **Say** sends the line with a working link (the yellow recipe link then).
@@ -210,9 +224,8 @@ Ask the owner to check, in this order:
    (0.11.0) in the main and settings titles and the minimap tooltip. The cog (0.12.0) left of the main window's -:
    a gear, not overlapping, opens and closes the settings, there when the window is folded. Options, AddOns,
    Ench Seller Helper (0.13.0): listed, its settings shown and kept, nothing overlapping.
-   The answers box (0.15.0): whisper an offer to a friend and have them answer: the box pops up; Find targets,
-   pings and stars them when they are near. **Whether a ping and a star show when you are not in a group**; whether
-   the box behaves in combat (nothing should error).
+   The answers box (0.15.0): Find confirmed by the owner (above). Still worth knowing: whether it behaves in combat
+   (nothing should error).
    Arrows and counts (0.16.0): after opening Enchanting once, arrows before the names match the game's list, the
    `[n]` after each name matches the game's while it is open, and changes as you loot or use materials with it
    closed; nothing overlaps on long names.
@@ -222,6 +235,8 @@ Ask the owner to check, in this order:
    cursor is; typing then clicking Trade at once sends what the line shows.
    Class whispers (0.20.0): the Classes window fits (13 classes, the right side not overlapping); whisper a Paladin
    from the whisper list and the Whisper target macro: the Paladin line; whether Forever lists classes it lacks.
+   Cast (0.21.0): with Enchanting closed, does the cursor wait for the item, or does the addon say it did not start?
+   With it open: the trade window's "Will not be traded" slot takes the enchant.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

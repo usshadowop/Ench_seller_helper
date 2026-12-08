@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.20.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.21.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -8,7 +8,7 @@ part off it. Files load in `.toc` order.
 | File | What it holds |
 |---|---|
 | `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.messageFor`, `ESH.buildMessage`, `ESH.label`; `ESH.LIST` stands for the ticked list wherever a recipeID goes), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command, `ESH.version()` (the `.toc`'s `## Version:`, shown in the main and settings windows' titles and the minimap tooltip, 0.11.0). |
-| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). 0.16.0: the skill-up arrow (`skillUp`, `SKILL_UP`, `skillColor`) and how many you can make (`count`, with `windowOpen`; `materials` for the tooltip). |
+| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). 0.21.0: casting (`cast`: `C_TradeSkillUI.CraftRecipe`, then `castCheck`). 0.16.0: the skill-up arrow (`skillUp`, `SKILL_UP`, `skillColor`) and how many you can make (`count`, with `windowOpen`; `materials` for the tooltip). |
 | `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0), nor yells (0.3.0). Not saved. |
 | `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with a tick box, Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`) and folding a window to its title bar (`ESH.collapsible`, `ESH.setCollapsed`, `ESH.syncCollapsed`; 0.7.0). Everything but the title bar lives in `Window.body`; the title bar holds the settings cog (`ESH.COG_ATLAS`, 0.12.0) left of the - / +. |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window (a child of the main window's body; its own body is `Whisper.body`), the checks (`checked`, `prune`, `clear`), whispering (`whisper`, `whisperTarget`) and the "Whisper again?" box (`ask`); each name with its level (`levelText`, 0.9.0). |
@@ -84,6 +84,11 @@ part off it. Files load in `.toc` order.
   first so the title bar does not move (the main window's new place is saved). `syncCollapsed` applies the saved
   state each time a window is shown (`Window.show`, `Whisper.open`). Folding the main window hides the whisper panel
   with its body. Popups that want an answer do not fold.
+- **Casting** (0.21.0). A row's Cast calls `Enchants.cast(id)` from the click: `C_TradeSkillUI.CraftRecipe(id, 1)`
+  (the game's Create button's call with no item picked), so the cursor waits for the item (bags, or the trade
+  window's slot 7). `CAST_CHECK` (0.5 s) later `castCheck` looks for `SpellIsTargeting`, `UnitCastingInfo` or a
+  `UNIT_SPELLCAST_SENT` / `_START` / `_SUCCEEDED` for that spell; with none it says the game may want Enchanting
+  open. Refused in combat.
 - **Class whispers** (0.20.0). `Whisper.whisper` asks `Whisper.idFor(key, recipeID)`: when the ticked list (or
   nothing) is picked and `Nearby.people[key].class` has a whisper on (`Classes.whisperFor`), the id becomes
   `"class:PALADIN"`, which the core takes wherever a recipeID goes (`ESH.classOf`; `messageFor` hands it to
