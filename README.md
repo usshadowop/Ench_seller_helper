@@ -27,7 +27,12 @@ have whispered so you never whisper anyone twice by accident.
   - **Whisper**: opens the whisper list beside the window: the people around you. Click a name to whisper them;
     they get a check. Clicking someone with a check asks before whispering them again. Anyone you open a trade with
     gets a check too ("traded"): you have already done business.
-  - **Msg**: a message for that enchant alone (a gold * shows it has one).
+  - **Msg**: a message for that enchant alone, used by every button instead of the lines (a gold * shows it has
+    one).
+  - **`{bracer1}`** (left of Say): the enchant's own variable. A click puts it where you are typing, or in the line
+    you last clicked into. Any line, Msg message or class whisper with `{bracer1}` in it sends that enchant's link
+    there, ticked or not; a line that names its enchants this way needs nothing ticked. The numbers go A to Z within
+    each slot and stay put; an enchant learned later gets the next number.
 - **Several enchants in one line:** tick the box at the left of each enchant you want, then use **Say**, **Yell**,
   **Trade** or **Whisper** on the bar above the list. They all go out in one message: that button's line with every
   ticked link where `{enchant}` is, a / between them. To put words between them, use `{enchant1}`, `{enchant2}` ...:
@@ -40,15 +45,17 @@ have whispered so you never whisper anyone twice by accident.
   whispered and checked off; press it on someone already whispered and the "Whisper again?" box asks first.
 - **Class whispers:** **Classes** (main window, or `/esh classes`) gives a class a whisper of its own, with its own
   enchants: pick the class, tick its enchants in the main window and click **Use ticked**, and write its message
-  (`{enchant1}` ... are its enchants; empty: your Whisper line). Whispering someone of that class from the whisper
-  list or the Whisper target macro then sends theirs instead of the ticked list.
+  (`{enchant1}` ... are its enchants; empty: your Whisper line). Or click enchants in the list on the right of the
+  Classes window to put their variables (`{bracer1}`) in the message: then it needs no enchants of its own.
+  Whispering someone of that class from the whisper list or the Whisper target macro then sends theirs instead of
+  the ticked list.
 - **When someone answers** (whispers you back after your whisper, or whispers you soon after a Say, Yell or Trade
   post), a box pops up with them: **Find** targets them, pings them and puts a star over them so you can see where
   they are (they must be near enough to be in sight); **Reply** opens a whisper to them. `/esh find` opens it again.
 - **Before each name, the skill-up arrow** (orange, yellow, green), as in the game's Enchanting list; **after it,
   `[n]`**: how many you can make with what is in your bags. Hover the name for the materials. Open your Enchanting
   window once so they can be read.
-- **Cast** (left of Say) casts the enchant: then click the customer's item in the trade window's "Will not be
+- **Cast** (at the left of each row, before the tick box) casts the enchant: then click the customer's item in the trade window's "Will not be
   traded" slot, or an item in your bags. The game casts it only with Enchanting open, so Cast opens it for you and
   closes it again once the enchant is on (or you cancel); a window you opened yourself stays open. If the addon says
   "click Cast again", the game wanted a click of its own: one more click casts it.

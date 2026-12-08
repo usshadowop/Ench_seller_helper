@@ -173,15 +173,44 @@ end
 
 -- {enchant} or {enchant<n>}, in any letter case
 ESH.SLOT = "{[Ee][Nn][Cc][Hh][Aa][Nn][Tt](%d*)}"
+-- (0.24.0) any {word}: an enchant's own variable ({bracer1}, Enchants.var) when it is not one of the above
+ESH.NAMED = "{(%w+)}"
+local function IsSlotWord(w) return w:lower():match("^enchant%d*$") ~= nil end
+
+-- (0.24.0) true when a line names an enchant by its variable ({bracer1}, or a word that is none: fill says so)
+function ESH.hasNamed(t)
+	for w in tostring(t or ""):gmatch(ESH.NAMED) do if not IsSlotWord(w) then return true end end
+	return false
+end
+
+-- (0.24.0) true when a line names its enchants by variable only (no {enchant}, {enchant1} ...): nothing need be
+-- ticked for it
+function ESH.onlyNamed(t)
+	t = tostring(t or "")
+	return ESH.hasNamed(t) and not t:find(ESH.SLOT)
+end
 
 -- A template with the links in it (links: one link, or a list of them). {enchant1}, {enchant2}, ... (0.17.0) is
 -- the first, second, ... link; {enchant} is every link without a number of its own, ESH.LINK_SEP between them.
--- With neither, the links go in front. Returns the line and how many links it leaves out (0.19.0: numbers and no
--- {enchant}; the owner sends several different lines), or nil and why: a number with no link for it.
+-- (0.24.0) {bracer1}, {boots2} ... is that enchant of yours, wherever it is (Enchants.var); one of the links
+-- named that way is not put in again for {enchant}. With none of these, the links go in front. Returns the line and
+-- how many links it leaves out (0.19.0: numbers and no {enchant}; the owner sends several different lines), or nil
+-- and why: a number with no link for it, or a {word} that is no enchant of yours.
 function ESH.fill(template, links)
 	if type(links) ~= "table" then links = { links } end
 	template = ESH.trim(template)
-	local used, slots, hasAll = {}, 0, false
+	local used, slots, hasAll, named = {}, 0, false, {}
+	for w in template:gmatch(ESH.NAMED) do
+		if not IsSlotWord(w) and not named[w:lower()] then
+			local id = ESH.Enchants.byVar(w)
+			if not id then
+				return nil, ("the line has {%s}, which is none of your enchants (the button beside each enchant puts its own in)"):format(w)
+			end
+			local link = ESH.Enchants.link(id)
+			named[w:lower()] = link
+			for i, l in ipairs(links) do if l == link then used[i] = true end end
+		end
+	end
 	for d in template:gmatch(ESH.SLOT) do
 		slots = slots + 1
 		if d == "" then
@@ -199,11 +228,12 @@ function ESH.fill(template, links)
 	end
 	local rest = {}
 	for i, link in ipairs(links) do if not used[i] then rest[#rest + 1] = link end end
-	if slots == 0 then
+	if slots == 0 and next(named) == nil then
 		local all = table.concat(links, ESH.LINK_SEP)
 		return ESH.trim(all .. (template ~= "" and (" " .. template) or ""))
 	end
-	local out = template:gsub(ESH.SLOT, function(d)
+	local out = template:gsub(ESH.NAMED, function(w) return named[w:lower()] end) -- (nil: {enchant...} stays)
+	out = out:gsub(ESH.SLOT, function(d)
 		if d == "" then return table.concat(rest, ESH.LINK_SEP) end
 		return links[tonumber(d)]
 	end)
@@ -222,6 +252,7 @@ function ESH.label(recipeID)
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 1 then return ESH.label(ids[1]) end
+		if #ids == 0 then return "your line" end -- (0.24.0) a line that names its enchants
 		return ("your %d ticked enchants"):format(#ids)
 	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
@@ -246,7 +277,12 @@ function ESH.messageFor(recipeID, kind)
 	if class then return ESH.Classes.messageFor(class) end
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
-		if #ids == 0 then return nil, "nothing is ticked: tick the enchants you want in the line first" end
+		if #ids == 0 then
+			-- (0.24.0) a line that names its enchants ({bracer1}) needs nothing ticked
+			local line = (ESH.lineFor(kind))
+			if ESH.onlyNamed(line) then return ESH.fill(line, {}) end
+			return nil, "nothing is ticked: tick the enchants you want in the line first, or put them in by name (the button beside each enchant)"
+		end
 		if #ids == 1 then return ESH.messageFor(ids[1], kind) end
 		return ESH.fill((ESH.lineFor(kind)), ESH.tickedLinks())
 	end

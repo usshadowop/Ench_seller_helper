@@ -11,6 +11,9 @@
 	  "class:PALADIN" wherever a recipeID goes (ESH.classOf), so the check and "Whisper again?" work the same.
 	* The message: empty means the main window's Whisper line. 1, 2, 3 and All as on the main window's lines; kept as
 	  you type.
+	* (0.24.0) On the right, every enchant you know with its variable ({bracer1}, Enchants.var): a click puts it in
+	  the message where the cursor is, and that enchant's link goes there, whether it is among the class's enchants
+	  or not. A class whose own message names an enchant this way needs no enchants of its own.
 	* One line per click, as every whisper: the owner's no-spam rule.
 	* The class list is the game's (GetNumClasses, GetClassInfo). Forever's client knows all thirteen classes
 	  (UICharacterClassConstantsDocumentation.lua, forever branch); which of them can be played there the code does
@@ -71,10 +74,16 @@ function C.links(file)
 	return links
 end
 
+-- (0.24.0) true when the class's own message names an enchant by its variable ({bracer1})
+function C.named(file)
+	local set = C.get(file)
+	return set ~= nil and type(set.message) == "string" and ESH.hasNamed(set.message)
+end
+
 -- the id to whisper someone of this class with ("class:PALADIN"), or nil when their class has no whisper on
 function C.whisperFor(file)
 	local set = file and C.get(file)
-	if set and set.on and #C.links(file) > 0 then return "class:" .. file end
+	if set and set.on and (#C.links(file) > 0 or C.named(file)) then return "class:" .. file end
 	return nil
 end
 
@@ -97,7 +106,9 @@ end
 function C.messageFor(file)
 	if not C.get(file) then return nil, ("there is no whisper for %s"):format(C.name(file)) end
 	local links = C.links(file)
-	if #links == 0 then return nil, ("no enchants picked for %s: tick them in the main window, then Use ticked in Classes"):format(C.name(file)) end
+	if #links == 0 and not C.named(file) then
+		return nil, ("no enchants picked for %s: tick them in the main window, then Use ticked in Classes, or click one in the list on the right of Classes"):format(C.name(file))
+	end
 	return C.fill(file, C.template(file), links)
 end
 
@@ -119,7 +130,9 @@ end
 -- The window: the classes on the left, the picked one's whisper on the right
 -------------------------------------------------------------------------------
 
-local WIDTH, HEIGHT, LIST_W, ROW_H, ENCHANT_ROWS = 560, 420, 130, 20, 6
+-- MAIN_W: the classes and the picked class's whisper; (0.24.0) VARS_W more on the right: your enchants by variable
+local MAIN_W, VARS_W, HEIGHT, LIST_W, ROW_H, ENCHANT_ROWS, VAR_ROWS = 560, 250, 420, 130, 20, 6, 16
+local WIDTH = MAIN_W + VARS_W
 local RIGHT_X = 12 + LIST_W + 12
 
 local frame = CreateFrame("Frame", "EnchSellerHelperClassFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -140,8 +153,12 @@ C.frame = frame
 local body = CreateFrame("Frame", "EnchSellerHelperClassFrameBody", frame)
 body:SetPoint("TOPLEFT")
 body:SetSize(WIDTH, HEIGHT)
-local ui = { classes = {}, enchants = {} }
+local ui = { classes = {}, enchants = {}, vars = {}, varOffset = 0 }
 C.ui = ui
+-- the part left of the enchant list: the old window, its right-hand things anchored to it
+local main = CreateFrame("Frame", nil, body)
+main:SetPoint("TOPLEFT")
+main:SetSize(MAIN_W, HEIGHT)
 
 do
 	local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -173,7 +190,7 @@ do
 	label:SetPoint("TOPLEFT", RIGHT_X, -92)
 	label:SetText("Message:")
 	local edit = CreateFrame("EditBox", "EnchSellerHelperClassMessage", body, "InputBoxTemplate")
-	edit:SetSize(WIDTH - RIGHT_X - 60 - 108, 20)
+	edit:SetSize(MAIN_W - RIGHT_X - 60 - 108, 20)
 	edit:SetPoint("TOPLEFT", RIGHT_X + 58, -87)
 	edit:SetAutoFocus(false)
 	edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -186,6 +203,12 @@ do
 		C.get(C.selected, true).message = ESH.trim(self:GetText())
 		ESH.refresh()
 	end
+	-- (0.24.0) puts text ({bracer1}) in the message where the cursor is, and keeps it
+	function C.put(text)
+		if not C.selected then return end
+		ESH.Window.putText(edit, text)
+		Keep(edit)
+	end
 	local before
 	edit:SetScript("OnEditFocusGained", function() local set = C.get(C.selected); before = set and set.message or "" end)
 	edit:SetScript("OnTextChanged", function(self, userInput)
@@ -195,7 +218,7 @@ do
 	end)
 	edit:SetScript("OnEnterPressed", function(self) Keep(self); self:ClearFocus() end)
 	edit:SetScript("OnEscapePressed", function(self) self:SetText(before or ""); Keep(self); self:ClearFocus() end)
-	Tip(edit, "What this class is whispered. {enchant1}, {enchant2} ... are its enchants below, in order; {enchant} is the ones without a number. Empty: your Whisper line from the main window, with these enchants. Kept as you type.")
+	Tip(edit, "What this class is whispered. {enchant1}, {enchant2} ... are its enchants below, in order; {enchant} is the ones without a number. {bracer1}, {boots2} ... (the list on the right) is that enchant, whether it is below or not. Empty: your Whisper line from the main window, with these enchants. Kept as you type.")
 	local prev = edit
 	for n = 1, 3 do
 		local b = Button(body, tostring(n), 22, "EnchSellerHelperClassSlot" .. n)
@@ -219,7 +242,7 @@ do
 	elabel:SetPoint("TOPLEFT", RIGHT_X, -124)
 	elabel:SetText("Its enchants, in order:")
 	local use = Button(body, "Use ticked", 90, "EnchSellerHelperClassUseTicked")
-	use:SetPoint("TOPRIGHT", -14, -118)
+	use:SetPoint("TOPRIGHT", main, "TOPRIGHT", -14, -118)
 	use:SetScript("OnClick", function() C.useTicked() end)
 	Tip(use, "Takes the enchants ticked in the main window, in the order you ticked them, as this class's enchants (the ones it had are replaced).")
 	local clear = Button(body, "Clear", 60, "EnchSellerHelperClassClear")
@@ -231,7 +254,7 @@ do
 	Tip(clear, "Takes every enchant off this class's whisper.")
 	for i = 1, ENCHANT_ROWS do
 		local row = CreateFrame("Frame", nil, body)
-		row:SetSize(WIDTH - RIGHT_X - 14, ROW_H)
+		row:SetSize(MAIN_W - RIGHT_X - 14, ROW_H)
 		row:SetPoint("TOPLEFT", RIGHT_X, -146 - (i - 1) * ROW_H)
 		local num = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		num:SetPoint("LEFT", 0, 0)
@@ -262,7 +285,7 @@ do
 
 	local preview = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	preview:SetPoint("TOPLEFT", RIGHT_X, -300)
-	preview:SetPoint("RIGHT", frame, "RIGHT", -14, 0)
+	preview:SetPoint("RIGHT", main, "RIGHT", -14, 0)
 	preview:SetJustifyH("LEFT")
 	preview:SetJustifyV("TOP")
 	preview:SetHeight(56)
@@ -270,10 +293,56 @@ do
 
 	local info = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	info:SetPoint("BOTTOMLEFT", RIGHT_X, 14)
-	info:SetPoint("RIGHT", frame, "RIGHT", -14, 0)
+	info:SetPoint("RIGHT", main, "RIGHT", -14, 0)
 	info:SetJustifyH("LEFT")
 	info:SetText("Someone of this class is whispered this from the whisper list (bar's Whisper, Name box) and the Whisper target macro, instead of the ticked list. One line per click; the check and \"Whisper again?\" work as always.")
 	ui.info = info
+
+	-- (0.24.0) the far right: every enchant you know with its variable; a click puts it in the message
+	local vlabel = body:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	vlabel:SetPoint("TOPLEFT", MAIN_W, -36)
+	vlabel:SetText("Your enchants")
+	local vhint = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	vhint:SetPoint("TOPLEFT", MAIN_W, -52)
+	vhint:SetText("Click one to put it in the message.")
+	local vars = CreateFrame("Frame", nil, body)
+	vars:SetPoint("TOPLEFT", MAIN_W - 4, -66)
+	vars:SetSize(VARS_W - 10, VAR_ROWS * ROW_H)
+	vars:EnableMouseWheel(true)
+	vars:SetScript("OnMouseWheel", function(_, delta)
+		ui.varOffset = math.max(0, ui.varOffset - delta * 3)
+		C.paintVars()
+	end)
+	for i = 1, VAR_ROWS do
+		local b = CreateFrame("Button", "EnchSellerHelperClassVar" .. i, vars)
+		b:SetSize(VARS_W - 14, ROW_H)
+		b:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+		b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+		local v = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		v:SetPoint("LEFT", 4, 0)
+		v:SetWidth(78)
+		v:SetJustifyH("LEFT")
+		v:SetWordWrap(false)
+		local n = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		n:SetPoint("LEFT", 84, 0)
+		n:SetPoint("RIGHT", b, "RIGHT", -2, 0)
+		n:SetJustifyH("LEFT")
+		n:SetWordWrap(false)
+		b:SetScript("OnClick", function(self) C.putVar(self.id) end)
+		Tip(b, function(self)
+			local e = self.id and ESH.Enchants.get(self.id)
+			if not e then return end
+			return ("{%s} is %s.\n\nClick to put it in %s's message where the cursor is: its link goes there."):format(
+				ESH.Enchants.var(self.id), e.name, C.selected and C.name(C.selected) or "the class")
+		end)
+		b.var, b.name = v, n
+		ui.vars[i] = b
+	end
+	ui.varsEmpty = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	ui.varsEmpty:SetPoint("TOPLEFT", MAIN_W, -72)
+	ui.varsEmpty:SetText("None yet: open Enchanting once.")
+	ui.varsMore = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	ui.varsMore:SetPoint("TOPLEFT", MAIN_W, -70 - VAR_ROWS * ROW_H)
 
 	-- the left side: one button per class, the game's list
 	for i, c in ipairs(C.list()) do
@@ -303,6 +372,42 @@ do
 	end
 end
 
+-- (0.24.0) the enchants you know, by slot and name (the main window's order; with All recipes, the rest too)
+function C.varIDs()
+	local ids = {}
+	for _, r in ipairs(ESH.Enchants.rows(ESH.db and ESH.db.showAll, "")) do
+		if r.id then ids[#ids + 1] = r.id end
+	end
+	return ids
+end
+
+function C.paintVars()
+	if not (ESH.db and frame:IsShown()) then return end
+	local ids = C.varIDs()
+	ui.varOffset = math.max(0, math.min(ui.varOffset, math.max(0, #ids - VAR_ROWS)))
+	for i, b in ipairs(ui.vars) do
+		local id = ids[ui.varOffset + i]
+		b.id = id
+		if id then
+			local e = ESH.Enchants.get(id)
+			b.var:SetText("{" .. tostring(ESH.Enchants.var(id)) .. "}")
+			b.name:SetText((tostring(e and e.name or id):gsub("^Enchant ", "")))
+			b:Show()
+		else
+			b:Hide()
+		end
+	end
+	ui.varsEmpty:SetShown(#ids == 0)
+	local below = #ids - ui.varOffset - VAR_ROWS
+	ui.varsMore:SetText(below > 0 and ("%d more: scroll the list"):format(below) or "")
+end
+
+-- (0.24.0) puts an enchant's variable in the picked class's message
+function C.putVar(recipeID)
+	local v = recipeID and ESH.Enchants.var(recipeID)
+	if v then C.put("{" .. v .. "}") end
+end
+
 -- the line under the enchants: what this class is whispered, as typed now
 function C.paintLine()
 	if not (ESH.db and frame:IsShown() and C.selected) then return end
@@ -311,8 +416,8 @@ function C.paintLine()
 	local typed = ESH.trim(ui.edit:GetText() or "")
 	if typed == "" then typed = (ESH.lineFor("WHISPER")) end
 	local name = C.name(file)
-	if #links == 0 then
-		ui.preview:SetText(("No enchants for %s yet: tick them in the main window, then Use ticked."):format(name))
+	if #links == 0 and not ESH.hasNamed(ui.edit:GetText()) then -- (as C.named: the class's own message)
+		ui.preview:SetText(("No enchants for %s yet: tick them in the main window, then Use ticked, or click one on the right to put it in the message."):format(name))
 		return
 	end
 	local out, why, left = C.fill(file, typed, links)
@@ -360,8 +465,9 @@ function C.refresh()
 			row:Hide()
 		end
 	end
-	ui.more:SetText(#ids > ENCHANT_ROWS and ("and %d more"):format(#ids - ENCHANT_ROWS) or (#ids == 0 and "None yet: tick enchants in the main window, then Use ticked." or ""))
+	ui.more:SetText(#ids > ENCHANT_ROWS and ("and %d more"):format(#ids - ENCHANT_ROWS) or (#ids == 0 and "None yet: tick enchants in the main window, then Use ticked (or name them in the message from the right)." or ""))
 	C.paintLine()
+	C.paintVars()
 end
 table.insert(ESH.refreshers, C.refresh)
 

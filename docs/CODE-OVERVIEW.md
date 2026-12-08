@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.23.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.24.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -8,13 +8,13 @@ part off it. Files load in `.toc` order.
 | File | What it holds |
 |---|---|
 | `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.messageFor`, `ESH.buildMessage`, `ESH.label`; `ESH.LIST` stands for the ticked list wherever a recipeID goes), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command, `ESH.version()` (the `.toc`'s `## Version:`, shown in the main and settings windows' titles and the minimap tooltip, 0.11.0). |
-| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). 0.21.0: casting (`cast`: `C_TradeSkillUI.CraftRecipe`, then `castCheck`). 0.16.0: the skill-up arrow (`skillUp`, `SKILL_UP`, `skillColor`) and how many you can make (`count`, with `windowOpen`; `materials` for the tooltip). |
+| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). 0.21.0: casting (`cast`: `C_TradeSkillUI.CraftRecipe`, then `castCheck`). 0.24.0: each recipe's variable (`var`, `byVar`, `assignVars`, `varPrefix`). 0.16.0: the skill-up arrow (`skillUp`, `SKILL_UP`, `skillColor`) and how many you can make (`count`, with `windowOpen`; `materials` for the tooltip). |
 | `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0), nor yells (0.3.0). Not saved. |
-| `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with a tick box, Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`) and folding a window to its title bar (`ESH.collapsible`, `ESH.setCollapsed`, `ESH.syncCollapsed`; 0.7.0). Everything but the title bar lives in `Window.body`; the title bar holds the settings cog (`ESH.COG_ATLAS`, 0.12.0) left of the - / +. |
+| `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with Cast, a tick box, its variable (0.24.0: `putVar`, `putText`, `lastLine`), Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`) and folding a window to its title bar (`ESH.collapsible`, `ESH.setCollapsed`, `ESH.syncCollapsed`; 0.7.0). Everything but the title bar lives in `Window.body`; the title bar holds the settings cog (`ESH.COG_ATLAS`, 0.12.0) left of the - / +. |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window (a child of the main window's body; its own body is `Whisper.body`), the checks (`checked`, `prune`, `clear`), whispering (`whisper`, `whisperTarget`) and the "Whisper again?" box (`ask`); each name with its level (`levelText`, 0.9.0). |
 | `Macros.lua` | `ESH.Macros` (0.8.0): the action-bar macros, one per kind (`LIST`: Whisper target, Say, Yell, Trade; each one `/esh` line), made or rewritten by name (`make`, `find`) and put on the cursor; the Macros window (`open`, `toggle`, `refresh`). |
 | `Minimap.lua` | `ESH.Minimap` (0.4.0): the minimap button (`button`), placed by its angle (`place`), shown or hidden (`refresh`, `set`, `/esh minimap`); a click toggles the window, a right-click the settings (0.10.0), a drag moves it along the minimap's edge. |
-| `Classes.lua` | `ESH.Classes` (0.20.0): class whispers. The game's class list (`list`, `name`, `color`), a class's whisper (`get`, `links`, `template`, `messageFor`, `fill`), who gets one (`whisperFor`, `any`), and the window: classes on the left, the picked one's message, enchants (`useTicked`) and line on the right (`select`, `open`, `toggle`). |
+| `Classes.lua` | `ESH.Classes` (0.20.0): class whispers. The game's class list (`list`, `name`, `color`), a class's whisper (`get`, `links`, `template`, `messageFor`, `fill`), who gets one (`whisperFor`, `any`; 0.24.0: `named`, a message that names enchants by variable, counts), and the window: classes on the left, the picked one's message, enchants (`useTicked`) and line in the middle (`select`, `open`, `toggle`), and (0.24.0) your enchants by variable on the right (`paintVars`, `putVar`, `put`). |
 | `Find.lua` | `ESH.Find` (0.15.0): the answers box. Who counts as answering (`why`), the list (`list`, `add`, `dismiss`; 4 rows), the rows' secure Find buttons and their macro (`macro`), Reply, laying out (`layout`, held until combat ends), `open`, `toggle`, `close`. |
 | `Settings.lua` | `ESH.Settings` (0.10.0, loaded last): the settings window (`open`, `toggle`, `refresh`; `/esh settings`, the Settings button, the cog in the main window's title bar, a right-click on the minimap button): open the whisper list with the window, the minimap button, `forgetAfter`, `nearbyMinutes`, `tradeChannel`. The same controls (one builder, `Build`) also make the panel in the game's Options, AddOns tab (`panel`, `category`; 0.13.0: `Settings.RegisterCanvasLayoutCategory` and `RegisterAddOnCategory`, its `OnRefresh` called by the Options window); `refresh` redraws whichever is showing. |
 
@@ -28,7 +28,8 @@ part off it. Files load in `.toc` order.
   `findPos` (0.15.0: the answers box pops up, its Find puts the star, where it was dragged),
   `classWhispers[CLASS] = { on, message, enchants = { recipeID, ... } }` (0.20.0: a class's own whisper; CLASS is the game's class file name, "PALADIN"), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
-- `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents }`
+- `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents, var }`
+  (0.24.0: `var`, the enchant's variable without braces, "bracer1": given once by `Enchants.assignVars`, kept on re-reads)
   (0.16.0: `skillUp = { d, n }` or false, the game's relative difficulty 0 to 2 and skill points; `reagents = { { items = { itemID, ... }, need }, ... }`, the required basic materials),
   `ticked = { recipeID, ... }` (0.6.0: the ticked list, in the order ticked),
   `whispered[key] = { t, name, enchant, n, traded }` (key: the lower-case name, `name-realm` for another realm;
@@ -52,7 +53,10 @@ part off it. Files load in `.toc` order.
   `C_TradeSkillUI.GetRecipeLink` (the yellow `[Enchanting: ...]`), else the recipe's `hyperlink`; else the name in
   brackets.
 - **Which message** (0.17.0). `ESH.template(recipeID, kind)`: the enchant's own message, else `ESH.lineFor(kind)`:
-  the All line when `useAll` is on or the button's line is empty, else the button's line. `ESH.fill(template, links)`
+  the All line when `useAll` is on or the button's line is empty, else the button's line. (0.24.0) Any `{word}` that
+  is not `{enchant...}` (`ESH.NAMED`) is an enchant's variable (`Enchants.byVar`): `fill` puts that link there, and
+  leaves it out of `{enchant}`; an unknown one refuses the line. A line with variables only (`ESH.onlyNamed`) needs
+  nothing ticked: `messageFor(LIST)` fills it with no links, and the bar's buttons are on for it. `ESH.fill(template, links)`
   puts the links in: `{enchantN}` the Nth, `{enchant}` the rest joined by `ESH.LINK_SEP`, neither: in front. It
   refuses (nil, why) a number with no link; (0.19.0) with numbers and no `{enchant}` the other links are left out
   (its third value counts them, for the preview).

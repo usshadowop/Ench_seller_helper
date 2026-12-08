@@ -15,8 +15,12 @@
 	  tooltip for it.
 	* Say, Yell, Trade: send the enchant's message there at once (ESH.send). Whisper: opens the whisper panel for
 	  that enchant (Whisper.lua). Msg: a message for this enchant alone; a gold * on the button means it has one.
-	* (0.21.0) Cast, left of Say: casts the enchant (Enchants.cast); the cursor then waits for the item, in your bags
-	  or the trade window's "Will not be traded" slot. The window is 50 pixels wider for it.
+	* (0.21.0) Cast: casts the enchant (Enchants.cast); the cursor then waits for the item, in your bags or the
+	  trade window's "Will not be traded" slot. (0.24.0) At the very left of the row, before the tick box (the
+	  owner's call).
+	* (0.24.0) Left of Say, the enchant's variable ({bracer1}, Enchants.var): a click puts it where you are typing
+	  (the Classes window's message or an enchant's own message, when you are in one), else in the line last clicked
+	  into (Win.putVar). Any line with it sends that enchant's link there. The window is 66 pixels wider for it.
 	* (0.16.0) Before each name, the skill-up arrow (orange, yellow or green; the skill points beside an orange one
 	  when over 1); after it, "[n]": how many you can make. Both as the game's Enchanting list shows them
 	  (Enchants.lua: skillUp, count). The count follows your bags (BAG_UPDATE_DELAYED).
@@ -33,10 +37,11 @@ local ESH = _G.EnchSellerHelper
 local Win = {}
 ESH.Window = Win
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 690, 22, 15, -216
+local WIDTH, ROW_H, ROWS, ROWS_Y = 756, 22, 15, -216
 -- (0.16.0) the room a name has when the game has not laid the row out yet: the row (WIDTH - 40) less the tick box,
--- icon and skill-up arrow (70) and the buttons (270; 0.21.0: Cast, 52 more) and a gap
-local NAME_W = WIDTH - 40 - 70 - 322 - 6
+-- icon and skill-up arrow (70; 0.24.0: Cast before them, 48 more) and the buttons (270; 0.24.0: the variable, 70
+-- more) and a gap
+local NAME_W = WIDTH - 40 - 118 - 340 - 6
 local HEIGHT = -ROWS_Y + ROWS * ROW_H + 34
 
 local function Tip(widget, text)
@@ -277,7 +282,7 @@ do -- the title, the default message and its preview
 		edit:SetScript("OnTextChanged", function(self, userInput)
 			if userInput and ESH.db then Keep(self) else Win.paintLines() end
 		end)
-		Tip(edit, LINE_TIP[kind] .. "\n\n{enchant} is where the link goes (without it, in front). {enchant1}, {enchant2} ... are the first, second ... ticked enchant (the number on its icon), so you can put words between them: the 1, 2 and 3 buttons put them in. Kept as you type; Escape puts back what was there.")
+		Tip(edit, LINE_TIP[kind] .. "\n\n{enchant} is where the link goes (without it, in front). {enchant1}, {enchant2} ... are the first, second ... ticked enchant (the number on its icon), so you can put words between them: the 1, 2 and 3 buttons put them in. {bracer1}, {boots2} ... (the button beside each enchant) is that enchant, ticked or not. Kept as you type; Escape puts back what was there.")
 
 		-- (0.18.0) 1, 2, 3: put {enchant1}, {enchant2}, {enchant3} in the line where the cursor is
 		local prev = edit
@@ -293,7 +298,7 @@ do -- the title, the default message and its preview
 		all:SetScript("OnClick", function() Win.putAll(edit, #ESH.Enchants.tickedIDs()); Keep(edit) end)
 		Tip(all, ("Puts a place for every ticked enchant in the %s line, where the cursor is: {enchant1} / {enchant2} / ... as many as are ticked (one or none ticked: {enchant}). Type your words between them."):format(word))
 		len:SetPoint("LEFT", all, "RIGHT", 6, 0)
-		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept }
+		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep }
 		if kind == "ALL" then ui.edit = edit end
 	end
 
@@ -437,7 +442,7 @@ local function MakeRow(i)
 	-- the tick box: in the ticked list or not
 	local tick = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
 	tick:SetSize(22, 22)
-	tick:SetPoint("LEFT", 0, 0)
+	tick:SetPoint("LEFT", 48, 0) -- (0.24.0) right of Cast
 	tick:SetScript("OnClick", function(self) ESH.Enchants.tick(self:GetParent().id, self:GetChecked() and true or false) end)
 	Tip(tick, "Tick to add this enchant to the ticked list: Say, Yell, Trade and Whisper above the list send every ticked enchant in one line, in the order you ticked them. The number on its icon is its place: {enchant1}, {enchant2} ... in a line.")
 	row.tick = tick
@@ -508,9 +513,9 @@ local function MakeRow(i)
 		row.send[kind] = b
 		prev = b
 	end
-	-- (0.21.0) Cast: the enchant, from here
+	-- (0.21.0) Cast: the enchant, from here; (0.24.0) at the very left, before the tick box
 	local cast = Button(row, "Cast", 44)
-	cast:SetPoint("RIGHT", prev, "LEFT", -8, 0)
+	cast:SetPoint("LEFT", 0, 0)
 	cast:SetScript("OnClick", function(self) ESH.Enchants.cast(self:GetParent().id) end)
 	Tip(cast, function(self)
 		local id = self:GetParent().id
@@ -527,7 +532,21 @@ local function MakeRow(i)
 		return table.concat(lines, "\n\n")
 	end)
 	row.cast = cast
-	prev = cast
+	-- (0.24.0) its variable: a click puts it where you are typing, or in the line last clicked into
+	local var = Button(row, "", 64)
+	var:SetNormalFontObject("GameFontNormalSmall")
+	var:SetHighlightFontObject("GameFontHighlightSmall")
+	var:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+	var:SetScript("OnClick", function(self) Win.putVar(self:GetParent().id) end)
+	Tip(var, function(self)
+		local id = self:GetParent().id
+		local v, e = id and ESH.Enchants.var(id), id and ESH.Enchants.get(id)
+		if not (v and e) then return end
+		return ("{%s} is %s: put in any line, an enchant's own message or a class whisper, its link goes there, ticked or not.\n\nClick to put it where you are typing, else in the %s line (the line you last clicked into)."):format(
+			v, e.name, Win.lineWord(Win.lastLine()))
+	end)
+	row.var = var
+	prev = var
 
 	-- the name: hover for the game's tooltip, shift-click to put the link in chat
 	local name = CreateFrame("Button", nil, row)
@@ -587,6 +606,7 @@ local function ShowEnchant(row, on)
 	if not on then row.skill:Hide(); row.order:Hide() end
 	row.msg:SetShown(on)
 	row.cast:SetShown(on)
+	row.var:SetShown(on)
 	row.whisper:SetShown(on)
 	for _, b in pairs(row.send) do b:SetShown(on) end
 	row.header:SetShown(not on)
@@ -636,11 +656,10 @@ ui.empty = empty
 -- Drawing
 -------------------------------------------------------------------------------
 
--- (0.18.0) Puts {enchant<n>} in a line where its cursor is, with a space before or after it where a word or
--- another {enchant} touches it. The game's macro window inserts the same way (ChatFrameUtilOverrides.lua, forever
--- branch: GetCursorPosition, the letter before it, Insert).
-function Win.putSlot(edit, n)
-	local slot = ("{enchant%d}"):format(n)
+-- (0.18.0) Puts text ({enchant1}, {bracer1} ...) in a line where its cursor is, with a space before or after it
+-- where a word or another {...} touches it. The game's macro window inserts the same way
+-- (ChatFrameUtilOverrides.lua, forever branch: GetCursorPosition, the letter before it, Insert).
+function Win.putText(edit, slot)
 	if not edit:HasFocus() then edit:SetFocus() end
 	local text = edit:GetText() or ""
 	local pos = edit:GetCursorPosition() or #text
@@ -649,19 +668,20 @@ function Win.putSlot(edit, n)
 	edit:Insert(slot)
 end
 
+function Win.putSlot(edit, n) Win.putText(edit, ("{enchant%d}"):format(n)) end
+
 -- (0.19.0) Puts a place for each of n enchants where the cursor is, {enchant1} / {enchant2} / ... (ESH.LINK_SEP
 -- between, as the ticked list went out before the numbers); n under 2: {enchant}.
 function Win.putAll(edit, n)
 	local parts = {}
 	for i = 1, n do parts[i] = ("{enchant%d}"):format(i) end
-	local slot = n > 1 and table.concat(parts, ESH.LINK_SEP) or "{enchant}"
-	if not edit:HasFocus() then edit:SetFocus() end
-	local text = edit:GetText() or ""
-	local pos = edit:GetCursorPosition() or #text
-	if text:sub(pos, pos):match("[%w}]") then slot = " " .. slot end
-	if text:sub(pos + 1, pos + 1):match("[%w{]") then slot = slot .. " " end
-	edit:Insert(slot)
+	Win.putText(edit, n > 1 and table.concat(parts, ESH.LINK_SEP) or "{enchant}")
 end
+
+-- (0.24.0) the line an enchant's variable goes into from the main window: All while it is used for every button,
+-- else the line last clicked into (All to start with)
+function Win.lastLine() return (ESH.db and ESH.db.useAll) and "ALL" or ui.previewKind or "ALL" end
+function Win.lineWord(kind) return kind == "ALL" and "All" or ESH.KINDS[kind] end
 
 -- (0.17.0) The lines as typed, each as it would go out now, with the ticked list when two or more are ticked, else
 -- the first enchant listed (or the one ticked): its length right of it, and the line last clicked into in full under
@@ -747,7 +767,8 @@ function Win.refresh()
 	-- the ticked list (its place in it: {enchant1}, {enchant2} ...), the lines' lengths, the preview
 	local ticked, isTicked = ESH.Enchants.tickedIDs(), {}
 	for i, id in ipairs(ticked) do isTicked[id] = i end
-	for _, b in pairs(ui.listSend) do b:SetEnabled(#ticked > 0) end
+	-- (0.24.0) a line that names its enchants ({bracer1}) needs nothing ticked
+	for kind, b in pairs(ui.listSend) do b:SetEnabled(#ticked > 0 or ESH.onlyNamed((ESH.lineFor(kind)))) end
 	-- (0.20.0) the whisper list is of use with nothing ticked when a class has a whisper of its own
 	if ESH.Classes and ESH.Classes.any() then ui.listSend.WHISPER:SetEnabled(true) end
 	Win.paintLines()
@@ -798,6 +819,7 @@ function Win.refresh()
 			if textW then
 				row.name.text:SetWidth(math.max(1, math.min(room - (showCount and ((row.count:GetStringWidth() or 24) + 4) or 0), textW)))
 			end
+			row.var:SetText("{" .. tostring(ESH.Enchants.var(r.id) or "?") .. "}")
 			local _, own = ESH.template(r.id)
 			row.msg:SetText(own and "Msg|cffffd100*|r" or "Msg")
 			row.tick:SetChecked(isTicked[r.id] and true or false)
@@ -910,6 +932,20 @@ do
 	cancel:SetPoint("RIGHT", default, "LEFT", -6, 0)
 	cancel:SetScript("OnClick", function() box:Hide() end)
 	box:SetScript("OnHide", function() edit:ClearFocus() end)
+end
+
+-- (0.24.0) Puts an enchant's variable ({bracer1}) where you are typing: the Classes window's message or an enchant's
+-- own message when the cursor is in one (a click on a button leaves it there), else the line last clicked into.
+function Win.putVar(recipeID)
+	local v = recipeID and ESH.Enchants.var(recipeID)
+	if not v then return end
+	local text = "{" .. v .. "}"
+	local C = ESH.Classes
+	if C and C.frame:IsShown() and C.ui.edit:HasFocus() then C.put(text) return end
+	if box:IsShown() and box.edit:HasFocus() then Win.putText(box.edit, text); box.update() return end
+	local line = ui.lines[Win.lastLine()]
+	Win.putText(line.edit, text)
+	line.keep(line.edit)
 end
 
 function Win.editMessage(recipeID)

@@ -114,6 +114,15 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.24.0
+
+The owner asked for every enchant to have a variable ("Bracer 1 / 2 / 3") to pick for class whispers, listed in the
+Classes window, and a button beside each in the main window for the standard lines; and for Cast left of the tick
+boxes. Variables are `{slot}{n}` from the slot heading (lower case, letters and digits: `{2hweapon1}`), numbered A to
+Z the first time and then kept per enchant, so a later-learned enchant takes the next number and written lines do not
+shift. Asked in the same message what Msg does: answered in chat (an enchant's own message, used by every button
+instead of the lines).
+
 ## Shipped: 0.23.0
 
 The owner asked for anyone they trade with to be checked off the whisper list ("it's implied we already exchanged
@@ -259,6 +268,9 @@ Ask the owner to check, in this order:
    cancel), and does the trade still carry the enchant once it has closed? A window opened by hand stays open.
    Trades (0.23.0): opening a trade with someone checks them off the whisper list ("traded ..."), with the chat line
    once; a click on them asks first.
+   Variables (0.24.0): the `{bracer1}` buttons fit on the rows (Cast now first), clicking one while typing in a line
+   puts it at the cursor; the Classes window's list on the right fits and scrolls with the mouse wheel; a line naming
+   enchants sends their links with nothing ticked.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

@@ -3,9 +3,33 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.23.0
+## 0.24.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Every enchant has a variable of its own**: its slot and a number, like `{bracer1}`, `{bracer2}`, `{boots1}`,
+  `{2hweapon1}` (rods and oils: `{other1}` ...). Put one in any line, an enchant's own message (Msg) or a class
+  whisper, and that enchant's link goes there, **ticked or not**.
+  - The numbers go A to Z within each slot the first time, and then stay put: an enchant you learn later gets the
+    next free number of its slot, so lines you have written keep pointing at the same enchants.
+  - A line that names its enchants this way needs nothing ticked: the bar's Say / Yell / Trade / Whisper send it.
+  - A `{word}` that is none of your enchants (a typo, `{bracer9}`) is not sent; the preview says why in red.
+  - If a ticked enchant is also named by its variable, `{enchant}` does not put it in a second time.
+- **Main window:** a button with the variable (`{boots2}`) on each enchant's row, left of Say. A click puts it where
+  you are typing; when you are not typing anywhere, into the line you last clicked into (the All line while its
+  tick box is ticked). Typing in the Classes window's message or an enchant's own message (Msg): it goes there.
+- **Classes window:** a list of your enchants on the right with their variables. Click one to put it in the picked
+  class's message where the cursor is. A class whose message names enchants this way works without any enchants of
+  its own (Use ticked is still there for `{enchant1}` ...).
+- **Cast is now at the very left of each row**, before the tick box.
+
+What to watch for: the main window is 66 pixels wider and the Classes window 250 wider; check nothing overlaps (long
+names, the variable buttons' text). **Not tested in game yet.** Saved settings: each enchant keeps its variable
+(`var`); older builds ignore it.
+
+## 0.23.0
+
+Build: `35d0df702fc1c521c09ab7953ea8d63238f24691` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/35d0df702fc1c521c09ab7953ea8d63238f24691.zip))
 
 - **A trade checks them off the whisper list.** When a trade window opens with someone (you or they started it),
   they get a check on the whisper list as if you had whispered them, since you have already done business. Clicking

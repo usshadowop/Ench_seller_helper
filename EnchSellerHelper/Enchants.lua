@@ -30,6 +30,9 @@
 	* An enchant is a recipe the game flags isEnchantingRecipe, or one named "Enchant <slot> - <effect>"; its slot
 	  heads its group in the window. Rods, wands and oils are recipes but not enchants: they show only with
 	  "All recipes" ticked.
+	* (0.24.0) Each recipe has a variable of its own, its slot and a number: {bracer1}, {boots2}, {2hweapon1}
+	  (no slot in the name: {other1}). Given once, A to Z within the slot, and kept (enchants[id].var); one learned
+	  later gets the next number of its slot. Any line or class whisper can name an enchant by it (ESH.fill).
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -202,10 +205,12 @@ function E.read()
 				enchant = (info.isEnchantingRecipe or slot ~= nil) and true or false,
 				skillUp = SkillUp(info),
 				reagents = Reagents(T, id) or (old and old.reagents),
+				var = old and old.var, -- (0.24.0) kept: lines name the enchant by it
 			}
 		end
 	end
 	ESH.char.skill, ESH.char.maxSkill, ESH.char.readAt = prof.skillLevel, prof.maxSkillLevel, time()
+	E.assignVars()
 	local n = 0
 	for _ in pairs(kept) do n = n + 1 end
 	ESH.refresh()
@@ -468,6 +473,68 @@ function E.rows(all, find)
 		for _, r in ipairs(groups[g]) do rows[#rows + 1] = r; count = count + 1 end
 	end
 	return rows, count
+end
+
+-------------------------------------------------------------------------------
+-- (0.24.0) A variable for each enchant: {bracer1}, {boots2} ...
+-------------------------------------------------------------------------------
+
+-- the slot part of a variable: "Bracer" -> "bracer", "2H Weapon" -> "2hweapon"; no slot (rods, oils): "other"
+function E.varPrefix(e)
+	local p = tostring(e.slot or "Other"):lower():gsub("[^%w]", "")
+	if p == "" or p:find("^enchant") then p = "other" end -- never {enchant...}: those are the ticked list's places
+	return p
+end
+
+-- gives every recipe without a variable the next free number of its slot, A to Z by name
+function E.assignVars()
+	local all = ESH.char and ESH.char.enchants
+	if type(all) ~= "table" then return end
+	local top, todo = {}, {}
+	for id, e in pairs(all) do
+		if type(e) == "table" then
+			local p, n = nil, nil
+			if type(e.var) == "string" then p, n = e.var:match("^(.-)(%d+)$") end
+			n = tonumber(n)
+			if p and n then
+				if n > (top[p] or 0) then top[p] = n end
+			else
+				todo[#todo + 1] = { id = id, e = e }
+			end
+		end
+	end
+	if #todo == 0 then return end
+	table.sort(todo, function(a, b)
+		local pa, pb = E.varPrefix(a.e), E.varPrefix(b.e)
+		if pa ~= pb then return pa < pb end
+		local na, nb = tostring(a.e.name), tostring(b.e.name)
+		if na ~= nb then return na < nb end
+		return a.id < b.id
+	end)
+	for _, r in ipairs(todo) do
+		local p = E.varPrefix(r.e)
+		top[p] = (top[p] or 0) + 1
+		r.e.var = p .. top[p]
+	end
+end
+
+-- an enchant's variable without the braces ("bracer1"), or nil when it is not on your list
+function E.var(recipeID)
+	local e = E.get(recipeID)
+	if type(e) ~= "table" then return nil end
+	if type(e.var) ~= "string" then E.assignVars() end
+	return e.var
+end
+
+-- the recipe a variable stands for ("bracer1" or "{Bracer1}", any case), or nil
+function E.byVar(name)
+	name = tostring(name or ""):lower():gsub("[{}%s]", "")
+	if name == "" then return nil end
+	E.assignVars()
+	for id, e in pairs(ESH.char and ESH.char.enchants or {}) do
+		if type(e) == "table" and e.var == name then return id end
+	end
+	return nil
 end
 
 -- Opens the Enchanting window, where the client has a call for it.

@@ -1366,6 +1366,117 @@ do
 	wh.close()
 end
 
+print("== a variable for each enchant: {bracer1}, {boots2} ... (0.24.0)")
+do
+	local E, Cl = ESH.Enchants, ESH.Classes
+	local L = function(id) return W.spellLink(id, RECIPES[id].name) end
+	if not win.isShown() then W.slash("") end
+	ESH.Enchants.untickAll()
+	ESH.db.useAll, ESH.db.kindMessages = false, {}
+	W.type(win.ui.edit, "WTS {enchant} - PST")
+	check(E.var(7745) == "2hweapon1" and E.var(7418) == "bracer1" and E.var(7454) == "cloak1", "every enchant has one: its slot and a number")
+	check(E.var(13935) == "boots1" and E.var(7867) == "boots2", "numbered A to Z within the slot (Agility before Minor Agility)")
+	check(E.var(25124) == "other1" and E.var(7421) == "other2", "recipes with no slot (oils, rods): other1, other2")
+	check(E.byVar("{Boots2}") == 7867 and E.byVar("bracer9") == nil, "and back: the enchant a variable stands for, any case")
+
+	-- learned later: the next number, the others unchanged
+	RECIPES[13622] = { name = "Enchant Bracer - Lesser Intellect", isEnchantingRecipe = true }
+	W.spellNames[13622] = RECIPES[13622].name
+	W.trade = { prof = ENCHANTING, recipes = RECIPES }
+	W.fire("TRADE_SKILL_SHOW")
+	W.run(3)
+	check(E.var(13622) == "bracer2" and E.var(7418) == "bracer1" and E.var(7867) == "boots2", "an enchant learned later gets the next number of its slot; the rest keep theirs (lines keep working)")
+	check(ESH.char.enchants[7418].var == "bracer1", "kept with the enchant (saved)")
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+
+	-- in a line
+	local out, why, left = ESH.fill("Selling {bracer1} and {Boots2}!", {})
+	check(out == ("Selling %s and %s!"):format(L(7418), L(7867)), "a line with {bracer1} and {Boots2}: those links, there")
+	out, why = ESH.fill("Selling {bracer9}", {})
+	check(out == nil and why:find("{bracer9}, which is none of your enchants", 1, true), "a {word} that is no enchant of yours: not sent, and it says why")
+	out, why, left = ESH.fill("{boots2} first, then {enchant}", { L(7867), L(7418) })
+	check(out == ("%s first, then %s"):format(L(7867), L(7418)) and left == 0, "a ticked enchant named by its variable is not put in again for {enchant}")
+	out = ESH.fill("{enchant1} and {cloak1}", { L(7867) })
+	check(out == ("%s and %s"):format(L(7867), L(7454)), "with {enchant1}: both")
+
+	-- the main window: Cast at the left, the variable left of Say
+	local row = rowFor(7867)
+	local tp, tx = row.tick:GetPoint()
+	local cp, cx = row.cast:GetPoint()
+	check(tp == "LEFT" and tx == 48 and cp == "LEFT" and cx == 0, "Cast is at the very left of the row, the tick box after it")
+	check(row.var:IsShown() and row.var:GetText() == "{boots2}", "the row's variable button: {boots2}")
+	check(not win.ui.rows[1].var:IsShown(), "slot headings have none")
+	W.tooltipLines = {}
+	row.var._scripts.OnEnter(row.var)
+	check(table.concat(W.tooltipLines, "|"):find("{boots2} is Enchant Boots - Minor Agility", 1, true) ~= nil, "its tooltip says what it is")
+
+	local say = win.ui.lines.SAY.edit
+	say:SetFocus()
+	say:SetText("")
+	W.keys(say, "Selling ")
+	W.click(row.var)
+	check(say:GetText() == "Selling {boots2}" and ESH.db.kindMessages.SAY == "Selling {boots2}", "clicked while typing in the Say line: put there, at the cursor, and kept")
+	W.keys(say, " and ")
+	W.click(rowFor(7418).var)
+	check(ESH.db.kindMessages.SAY == "Selling {boots2} and {bracer1}", "another: after it")
+	say:ClearFocus()
+	W.click(rowFor(7454).var)
+	check(ESH.db.kindMessages.SAY == "Selling {boots2} and {bracer1} {cloak1}", "not typing anywhere: into the line last clicked into (Say), with a space")
+	ESH.db.useAll = true
+	ESH.refresh()
+	W.click(rowFor(7454).var)
+	check(win.ui.edit:GetText():find("{cloak1}", 1, true) and ESH.db.message:find("{cloak1}", 1, true), "All used for every button: into the All line")
+	win.ui.edit:ClearFocus()
+	ESH.db.useAll = false
+	ESH.refresh()
+
+	-- nothing ticked: a line that names its enchants still goes out from the bar
+	ESH.Enchants.untickAll()
+	ESH.setLine("SAY", "Selling {boots2} and {bracer1}, pst")
+	ESH.refresh()
+	check(win.ui.listSend.SAY:IsEnabled() and not win.ui.listSend.YELL:IsEnabled(), "nothing ticked: the bar's Say is on (its line names its enchants), Yell is not")
+	W.sent = {}
+	W.click(win.ui.listSend.SAY)
+	check(#W.sent == 1 and lastSent().msg == ("Selling %s and %s, pst"):format(L(7867), L(7418)) and lastSent().chatType == "SAY", "and sends that line, with both links")
+	W.run(3)
+
+	-- an enchant's own message
+	win.editMessage(7867)
+	check(win.box:IsShown() and win.box.edit:HasFocus(), "(Msg on Boots: its own message, the cursor in it)")
+	W.keys(win.box.edit, "Also ")
+	W.click(rowFor(13935).var)
+	check(win.box.edit:GetText() == "Also {boots1}" and ESH.db.kindMessages.SAY == "Selling {boots2} and {bracer1}, pst", "while typing an own message: the variable goes there, not in a line")
+	EnchSellerHelperOwnMessageCancel:Click()
+
+	-- the Classes window: the list on the right
+	Cl.open()
+	W.click(EnchSellerHelperClassPALADIN)
+	check(EnchSellerHelperClassVar1:IsShown() and EnchSellerHelperClassVar1.var:GetText() == "{2hweapon1}" and EnchSellerHelperClassVar1.name:GetText() == "2H Weapon - Minor Impact", "Classes lists your enchants on the right: variable and name")
+	local bracer
+	for i = 1, 16 do local b = _G["EnchSellerHelperClassVar" .. i]; if b:IsShown() and b.id == 7418 then bracer = b end end
+	check(bracer and bracer.var:GetText() == "{bracer1}", "Bracer - Minor Health is {bracer1} there")
+	EnchSellerHelperClassMessage:SetFocus()
+	EnchSellerHelperClassMessage:SetText("")
+	W.keys(EnchSellerHelperClassMessage, "For you: ")
+	W.click(bracer)
+	local set = ESH.db.classWhispers.PALADIN
+	check(set and set.message == "For you: {bracer1}", "a click puts it in the class's message, kept")
+	W.click(rowFor(7867).var)
+	check(set.message == "For you: {bracer1} {boots2}", "the main window's button, while typing in the class message: there too")
+	EnchSellerHelperClassMessage:ClearFocus()
+	check(#set.enchants == 0 and Cl.whisperFor("PALADIN") == "class:PALADIN", "no enchants of its own, but its message names some: Paladins get it")
+	check(ESH.buildMessage("class:PALADIN") == ("For you: %s %s"):format(L(7418), L(7867)), "with those links")
+	check(Cl.ui.preview:GetText():find("Paladin are whispered", 1, true) ~= nil, "and the preview shows it")
+	W.click(EnchSellerHelperClassClear)
+	set.message = ""
+	check(Cl.whisperFor("PALADIN") == nil, "no enchants and an empty message: off again")
+	ESH.db.classWhispers = {}
+	Cl.close()
+	ESH.db.kindMessages = {}
+	ESH.refresh()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")
