@@ -19,6 +19,14 @@
 	  is sent or shown.
 	* The ticked list (0.6.0): EnchSellerHelperCharDB.ticked = { recipeID, ... } in the order they were ticked; the
 	  window's list bar sends them together in one line (ESH.LIST, see the core).
+	* (0.16.0) The skill-up arrow and how many you can make, as the game's own recipe list shows them (the forever
+	  branch's Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua, which Forever's Enchanting window
+	  uses): an arrow when the recipe info's canSkillUp, by its relativeDifficulty (E.SKILL_UP), with numSkillUps beside
+	  an orange arrow when it is over 1; and "[n]" after the name, C_TradeSkillUI.GetCraftableCount, when n is over 0.
+	  Both need the Enchanting window, so a read keeps each recipe's skillUp ({ d = difficulty, n = skill points };
+	  false: none) and its reagents (C_TradeSkillUI.GetRecipeSchematic: the required Basic slots, { items, need }).
+	  E.count gives the game's own number while Enchanting is open, and otherwise counts from the kept reagents and
+	  what is in your bags (C_Item.GetItemCount), so it follows your bags with the window closed.
 	* An enchant is a recipe the game flags isEnchantingRecipe, or one named "Enchant <slot> - <effect>"; its slot
 	  heads its group in the window. Rods, wands and oils are recipes but not enchants: they show only with
 	  "All recipes" ticked.
@@ -120,6 +128,52 @@ end
 -- Reading the open Enchanting window
 -------------------------------------------------------------------------------
 
+-- The arrows, by Enum.TradeskillRelativeDifficulty (0 Optimal, 1 Medium, 2 Easy; 3 Trivial has none), with the
+-- game's atlases and colours (Blizzard_ProfessionsRecipeList.lua: DIFFICULT_, FAIR_ and EASY_DIFFICULTY_COLOR).
+E.SKILL_UP = {
+	[0] = { atlas = "Professions-Icon-Skill-High", color = "DIFFICULT_DIFFICULTY_COLOR", rgb = { 1, 0.5, 0.25 }, what = "Orange: a skill-up every time you make it" },
+	[1] = { atlas = "Professions-Icon-Skill-Medium", color = "FAIR_DIFFICULTY_COLOR", rgb = { 1, 1, 0 }, what = "Yellow: a skill-up most times you make it" },
+	[2] = { atlas = "Professions-Icon-Skill-Low", color = "EASY_DIFFICULTY_COLOR", rgb = { 0.25, 0.75, 0.25 }, what = "Green: a skill-up now and then" },
+}
+-- the game's tooltip line for each, when the client has it (the same globals its recipe list formats with numSkillUps)
+E.SKILL_UP[0].game, E.SKILL_UP[1].game, E.SKILL_UP[2].game = "PROFESSIONS_SKILL_UP_OPTIMAL", "PROFESSIONS_SKILL_UP_MEDIUM", "PROFESSIONS_SKILL_UP_EASY"
+
+-- r, g, b of a difficulty, the game's own colour where it has one
+function E.skillColor(d)
+	local look = E.SKILL_UP[d]
+	if not look then return 0.5, 0.5, 0.5 end
+	local c = _G[look.color]
+	if type(c) == "table" and c.GetRGB then return c:GetRGB() end
+	return look.rgb[1], look.rgb[2], look.rgb[3]
+end
+
+-- the required Basic reagents of a recipe: { { items = { itemID, ... }, need = n }, ... }, nil when the game gives none
+local function Reagents(T, id)
+	if not T.GetRecipeSchematic then return nil end
+	local ok, s = pcall(T.GetRecipeSchematic, id, false)
+	if not ok or type(s) ~= "table" or type(s.reagentSlotSchematics) ~= "table" then return nil end
+	local basic = Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic or 1
+	local list = {}
+	for _, slot in ipairs(s.reagentSlotSchematics) do
+		local need = tonumber(slot.quantityRequired) or 0
+		if slot.required ~= false and (slot.reagentType == nil or slot.reagentType == basic) and need > 0 then
+			local items = {}
+			for _, r in ipairs(slot.reagents or {}) do
+				if type(r) == "table" and r.itemID then items[#items + 1] = r.itemID end
+			end
+			if #items > 0 then list[#list + 1] = { items = items, need = need } end
+		end
+	end
+	return #list > 0 and list or nil
+end
+
+-- the skill-up a read found: { d, n }, false for none
+local function SkillUp(info)
+	local d = tonumber(info.relativeDifficulty)
+	if info.canSkillUp and d and E.SKILL_UP[d] then return { d = d, n = tonumber(info.numSkillUps) or 0 } end
+	return false
+end
+
 -- Returns how many recipes are kept and how many of them are new; nil and the reason when nothing could be read.
 function E.read()
 	local T = C_TradeSkillUI
@@ -146,6 +200,8 @@ function E.read()
 				icon = info.icon or (old and old.icon),
 				slot = slot,
 				enchant = (info.isEnchantingRecipe or slot ~= nil) and true or false,
+				skillUp = SkillUp(info),
+				reagents = Reagents(T, id) or (old and old.reagents),
 			}
 		end
 	end
@@ -161,7 +217,13 @@ do -- read a moment after the window opens or changes (its list arrives in piece
 	local f = CreateFrame("Frame")
 	for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_CLOSE" }) do f:RegisterEvent(e) end
 	f:SetScript("OnEvent", function(_, event)
-		if event == "TRADE_SKILL_CLOSE" then due = nil else due = GetTime() + 0.5 end
+		if event == "TRADE_SKILL_CLOSE" then
+			due, E.shown = nil, false
+			ESH.refresh() -- the counts go back to your bags
+		else
+			due = GetTime() + 0.5
+			if event == "TRADE_SKILL_SHOW" then E.shown = true end
+		end
 	end)
 	f:SetScript("OnUpdate", function()
 		if not due or GetTime() < due or GetTime() - last < 2 or not ESH.loaded then return end
@@ -172,6 +234,67 @@ do -- read a moment after the window opens or changes (its list arrives in piece
 		end
 	end)
 	E.events = f
+end
+
+-------------------------------------------------------------------------------
+-- (0.16.0) Skill-ups and how many you can make
+-------------------------------------------------------------------------------
+
+-- your own Enchanting window is open now (the game's numbers can be asked for)
+function E.windowOpen()
+	local T = C_TradeSkillUI
+	if not (E.shown and T and T.GetBaseProfessionInfo) then return false end
+	if (T.IsTradeSkillLinked and T.IsTradeSkillLinked()) or (T.IsTradeSkillGuild and T.IsTradeSkillGuild()) or (T.IsNPCCrafting and T.IsNPCCrafting()) then
+		return false
+	end
+	return IsEnchanting(T.GetBaseProfessionInfo())
+end
+
+-- The skill-up arrow of a recipe: difficulty (0, 1 or 2) and skill points, or nil (none, or not read yet).
+function E.skillUp(recipeID)
+	local e = E.get(recipeID)
+	local s = e and e.skillUp
+	if type(s) == "table" and E.SKILL_UP[s.d] then return s.d, s.n or 0 end
+	return nil
+end
+
+local function Have(itemID)
+	local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(itemID)) or (GetItemCount and GetItemCount(itemID)) or 0
+	return tonumber(n) or 0
+end
+
+-- How many you can make: the Enchanting window's own number while it is open ("window"), else from the kept
+-- reagents and your bags ("bags"). nil when not known (no reagents kept yet: open Enchanting once).
+function E.count(recipeID)
+	local T = C_TradeSkillUI
+	if T and T.GetCraftableCount and E.windowOpen() then
+		local ok, n = pcall(T.GetCraftableCount, recipeID)
+		if ok and tonumber(n) then return tonumber(n), "window" end
+	end
+	local e = E.get(recipeID)
+	if not (e and type(e.reagents) == "table" and #e.reagents > 0) then return nil end
+	local can
+	for _, slot in ipairs(e.reagents) do
+		local have = 0
+		for _, item in ipairs(slot.items or {}) do have = have + Have(item) end
+		local k = math.floor(have / math.max(1, tonumber(slot.need) or 1))
+		can = can and math.min(can, k) or k
+	end
+	return can or 0, "bags"
+end
+
+-- The kept reagents with names: { { name, need, have }, ... } (for the tooltip)
+function E.materials(recipeID)
+	local e = E.get(recipeID)
+	local out = {}
+	for _, slot in ipairs(e and type(e.reagents) == "table" and e.reagents or {}) do
+		local id = slot.items and slot.items[1]
+		local name = id and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id)))
+		local have = 0
+		for _, item in ipairs(slot.items or {}) do have = have + Have(item) end
+		out[#out + 1] = { name = name or ("item " .. tostring(id)), need = slot.need, have = have }
+	end
+	return out
 end
 
 -------------------------------------------------------------------------------

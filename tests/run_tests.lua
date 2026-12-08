@@ -797,6 +797,69 @@ W.click(EnchSellerHelperMinimapButton, "RightButton")
 check(not S.frame:IsShown(), "and closes them")
 check(#W.violations == 0, "no restricted call along the way")
 
+print("== skill-up arrows and how many you can make (0.16.0)")
+do
+	local E = ESH.Enchants
+	if not win.isShown() then W.slash("") end
+	ESH.db.showAll, win.ui.find = false, ""
+	win.refresh()
+	check(E.skillUp(7867) == nil and E.count(7867) == nil and not rowFor(7867).skill:IsShown() and not rowFor(7867).count:IsShown(),
+		"read by a build that kept neither: no arrow, no count yet")
+	W.itemNames[10940], W.itemNames[10938] = "Strange Dust", "Lesser Magic Essence"
+	W.bags = { [10940] = 13, [10938] = 3 }
+	local R = {
+		[7418] = { name = "Enchant Bracer - Minor Health", isEnchantingRecipe = true, difficulty = 2, reagents = { { item = 10940, need = 1 } } },
+		[7745] = { name = "Enchant 2H Weapon - Minor Impact", isEnchantingRecipe = true, difficulty = 3, reagents = { { item = 10940, need = 4 } } },
+		[7867] = { name = "Enchant Boots - Minor Agility", isEnchantingRecipe = true, difficulty = 0, ups = 2, reagents = { { item = 10940, need = 6 }, { item = 10938, need = 2 } } },
+		[13935] = { name = "Enchant Boots - Agility", isEnchantingRecipe = true, difficulty = 1, reagents = { { item = 10938, need = 4 } } },
+		[7454] = { name = "Enchant Cloak - Minor Resistance" },
+	}
+	W.trade = { prof = { professionID = 333, professionName = "Enchanting", skillLevel = 160, maxSkillLevel = 225 }, recipes = R }
+	W.fire("TRADE_SKILL_SHOW")
+	W.run(3)
+	local boots, agility, bracer, impact, cloak = rowFor(7867), rowFor(13935), rowFor(7418), rowFor(7745), rowFor(7454)
+	check(boots.skill:IsShown() and boots.skill.icon:GetAtlas() == "Professions-Icon-Skill-High", "orange: the game's orange arrow")
+	check(boots.skill.text:IsShown() and boots.skill.text:GetText() == "2", "with its 2 skill points beside it, as the game shows over 1 on orange")
+	check(agility.skill.icon:GetAtlas() == "Professions-Icon-Skill-Medium" and not agility.skill.text:IsShown(), "yellow: the yellow arrow, no number")
+	check(bracer.skill.icon:GetAtlas() == "Professions-Icon-Skill-Low", "green: the green arrow")
+	check(not impact.skill:IsShown() and not cloak.skill:IsShown(), "grey, or no skill-up given: no arrow")
+	check(boots.count:IsShown() and boots.count:GetText() == "[1]" and boots.name.text:GetText() == "Enchant Boots - Minor Agility", "how many you can make after the name: [1] (3 essences, 2 each)")
+	check(bracer.count:GetText() == "[13]" and impact.count:GetText() == "[3]", "[13] bracers from 13 dust, [3] of the 4-dust one")
+	check(not agility.count:IsShown() and not cloak.count:IsShown(), "none: no number, as in the game's list")
+	check(select(2, E.count(7867)) == "window", "while Enchanting is open it is the window's own number")
+	R[7418].craftable = 20
+	W.fire("BAG_UPDATE_DELAYED")
+	check(bracer.count:GetText() == "[20]", "even when the window counts more than your bags")
+	W.tooltipLines = {}
+	boots.skill._scripts.OnEnter(boots.skill)
+	local tip = table.concat(W.tooltipLines, "|")
+	check(tip:find("Orange", 1, true) and tip:find("2 skill points each time", 1, true), "the arrow's tooltip says what it means")
+
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+	check(bracer.count:GetText() == "[13]" and select(2, E.count(7418)) == "bags", "Enchanting closed: counted from your bags and the kept materials")
+	check(boots.skill:IsShown() and boots.skill.icon:GetAtlas() == "Professions-Icon-Skill-High", "the arrows stay, as of the last time it was open")
+	W.bags[10938] = 8
+	W.fire("BAG_UPDATE_DELAYED")
+	check(boots.count:GetText() == "[2]" and agility.count:IsShown() and agility.count:GetText() == "[2]", "more essences in your bags: the counts follow")
+	W.tooltipLines = {}
+	boots.name._scripts.OnEnter(boots.name)
+	tip = table.concat(W.tooltipLines, "|")
+	check(tip:find("You can make 2 with what is in your bags", 1, true) and tip:find("6 x Strange Dust  (you have 13)", 1, true)
+		and tip:find("2 x Lesser Magic Essence  (you have 8)", 1, true), "the name's tooltip: how many, and from which materials")
+	W.bags = {}
+	W.fire("BAG_UPDATE_DELAYED")
+	check(not boots.count:IsShown() and not bracer.count:IsShown(), "empty bags: no numbers")
+
+	R[7867].difficulty = 3
+	W.trade = { prof = { professionID = 333, professionName = "Enchanting", skillLevel = 200, maxSkillLevel = 225 }, recipes = R }
+	W.fire("TRADE_SKILL_SHOW")
+	W.run(3)
+	check(not rowFor(7867).skill:IsShown(), "gone grey at a higher skill: its arrow goes at the next read")
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+end
+
 print("== the answers box: find whoever answers (0.15.0)")
 local Fd = ESH.Find
 local function whisperIn(text, sender) W.fire("CHAT_MSG_WHISPER", text, sender, "", "", sender, "", 0, 0, "", 0, 1, nil) end

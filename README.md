@@ -33,6 +33,9 @@ have whispered so you never whisper anyone twice by accident.
 - **When someone answers** (whispers you back after your whisper, or whispers you soon after a Say, Yell or Trade
   post), a box pops up with them: **Find** targets them, pings them and puts a star over them so you can see where
   they are (they must be near enough to be in sight); **Reply** opens a whisper to them. `/esh find` opens it again.
+- **Before each name, the skill-up arrow** (orange, yellow, green), as in the game's Enchanting list; **after it,
+  `[n]`**: how many you can make with what is in your bags. Hover the name for the materials. Open your Enchanting
+  window once so they can be read.
 - **Shift-click** an enchant's name to put its link in your chat box.
 - **Settings** (the cog in the main window's title bar, the button beside Macros, a right-click on the minimap
   button, or `/esh settings`): open the whisper list whenever the window opens, the minimap button, how long whisper

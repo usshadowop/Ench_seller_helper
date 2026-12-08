@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.15.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.16.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -8,7 +8,7 @@ part off it. Files load in `.toc` order.
 | File | What it holds |
 |---|---|
 | `EnchSellerHelper.lua` | The core: saved settings and defaults, `ESH.on(event, fn)` (every file's events go through one frame), `ESH.refresh()` (redraws whatever is open), messages (`ESH.template`, `ESH.fill`, `ESH.messageFor`, `ESH.buildMessage`, `ESH.label`; `ESH.LIST` stands for the ticked list wherever a recipeID goes), sending (`ESH.send`, `ESH.tradeChannel`), the `/esh` command, `ESH.version()` (the `.toc`'s `## Version:`, shown in the main and settings windows' titles and the minimap tooltip, 0.11.0). |
-| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). |
+| `Enchants.lua` | `ESH.Enchants`: reads the open Enchanting window (`read`), keeps the recipes per character, the link (`link`), the ticked list (`tick`, `isTicked`, `tickedIDs`, `untickAll`), the rows the window shows (`rows`), Open Enchanting (`open`). 0.16.0: the skill-up arrow (`skillUp`, `SKILL_UP`, `skillColor`) and how many you can make (`count`, with `windowOpen`; `materials` for the tooltip). |
 | `Nearby.lua` | `ESH.Nearby`: the people around you (`people`, `list`) from nameplates, target/mouseover, say/emote, and the zone scan (`scanZone`, a /who). Not from Trade or other channels (0.2.0), nor yells (0.3.0). Not saved. |
 | `Window.lua` | `ESH.Window`: the main window (`/esh`): the message box, Find, All recipes, the list bar (Say, Yell, Trade, Whisper for the ticked list; Untick all), a row per enchant with a tick box, Say, Yell, Trade, Whisper and Msg; the box for an enchant's own message. Also the shared UI helpers (`ESH.tip`, `ESH.button`, `ESH.backdrop`, `ESH.insertLink`) and folding a window to its title bar (`ESH.collapsible`, `ESH.setCollapsed`, `ESH.syncCollapsed`; 0.7.0). Everything but the title bar lives in `Window.body`; the title bar holds the settings cog (`ESH.COG_ATLAS`, 0.12.0) left of the - / +. |
 | `Whisper.lua` | `ESH.Whisper`: the whisper panel beside the window (a child of the main window's body; its own body is `Whisper.body`), the checks (`checked`, `prune`, `clear`), whispering (`whisper`, `whisperTarget`) and the "Whisper again?" box (`ask`); each name with its level (`levelText`, 0.9.0). |
@@ -25,7 +25,8 @@ part off it. Files load in `.toc` order.
   title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `findPopup`, `findMark`,
   `findPos` (0.15.0: the answers box pops up, its Find puts the star, where it was dragged), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
-- `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant }`,
+- `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents }`
+  (0.16.0: `skillUp = { d, n }` or false, the game's relative difficulty 0 to 2 and skill points; `reagents = { { items = { itemID, ... }, need }, ... }`, the required basic materials),
   `ticked = { recipeID, ... }` (0.6.0: the ticked list, in the order ticked),
   `whispered[key] = { t, name, enchant, n }` (key: the lower-case name, `name-realm` for another realm), `skill`,
   `maxSkill`, `readAt`.
@@ -35,6 +36,12 @@ part off it. Files load in `.toc` order.
 - **Reading enchants.** `TRADE_SKILL_SHOW` / `_LIST_UPDATE` / `_DATA_SOURCE_CHANGED` schedule a read half a second
   later (`Enchants.lua`, its own frame's `OnUpdate`). `Enchants.read` takes only your own Enchanting (skill line
   333), every learned recipe, with the game's link. A read adds and updates, never drops.
+- **Arrows and counts** (0.16.0). The read keeps each recipe's `relativeDifficulty` and `numSkillUps`
+  (`GetRecipeInfo`) and its required basic materials (`GetRecipeSchematic`). The window shows the game's own
+  atlases (`Professions-Icon-Skill-High` / `-Medium` / `-Low`) and `[n]` after the name when n > 0. `Enchants.count`:
+  `C_TradeSkillUI.GetCraftableCount` while your own Enchanting is open (`TRADE_SKILL_SHOW` / `_CLOSE` set
+  `Enchants.shown`); else the fewest `floor(have / need)` over the kept materials, `C_Item.GetItemCount` summing
+  each slot's items. `BAG_UPDATE_DELAYED` refreshes the window.
 - **The link** (0.5.0). `Enchants.link(recipeID)` is what every send, the preview, shift-click and the name's tooltip
   use: the blue spell link `C_Spell.GetSpellLink(recipeID)`, asked for fresh each time (it needs no profession
   window) and kept, so a yellow link kept by an older build is replaced; else the kept link; else

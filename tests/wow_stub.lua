@@ -222,7 +222,11 @@ W.iconIDs = {}
 -- Atlases the game has, by name: only those the addon uses, each seen in the forever branch's own UI code.
 -- questlog-icon-setting: SharedUIPanelTemplates.xml (Blizzard_SharedXML/Mainline), UIPanelIconDropdownButtonTemplate,
 -- 15 x 16 (useAtlasSize). A test can drop one (W.atlases[name] = nil) to see what happens without it.
-W.atlases = { ["questlog-icon-setting"] = { width = 15, height = 16 } }
+W.atlases = { ["questlog-icon-setting"] = { width = 15, height = 16 },
+	-- the skill-up arrows: Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua (sizes not in the code)
+	["Professions-Icon-Skill-High"] = { width = 15, height = 15 },
+	["Professions-Icon-Skill-Medium"] = { width = 15, height = 15 },
+	["Professions-Icon-Skill-Low"] = { width = 15, height = 15 } }
 
 -- Macro text as a secure button runs it, for the slash commands the addon's buttons use [source: the forever
 -- branch's SlashCommands.lua and Mainline/SlashCommandsOverrides.lua]: /cleartarget; /targetexact Name (TargetUnit
@@ -378,7 +382,10 @@ W.zone = "Stormwind City"
 function GetRealZoneText() return W.zone end
 function GetZoneText() return W.zone end
 WHO_TAG_ZONE = "z-"
-Enum = { SocialWhoOrigin = { Unknown = 0, Social = 1, Chat = 2, Item = 3 } }
+Enum = { SocialWhoOrigin = { Unknown = 0, Social = 1, Chat = 2, Item = 3 },
+	-- [doc] TradeSkillUITypesDocumentation and ProfessionConstantsDocumentation, forever branch
+	TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2, Trivial = 3 },
+	CraftingReagentType = { Modifying = 0, Basic = 1, Finishing = 2, Automatic = 3 } }
 -- [doc] FriendListDocumentation: SendWho(filter, origin, filters) is HasRestrictions; the answer is WHO_LIST_UPDATE
 W.who = { toUi = false, sent = {}, results = {} }
 C_FriendList = {
@@ -401,7 +408,13 @@ end
 -------------------------------------------------------------------------------
 
 -- W.trade = nil (no window open) or { prof = { professionID, professionName, skillLevel, maxSkillLevel },
--- recipes = { [id] = { name, learned, icon, isEnchantingRecipe, hyperlink } }, linked, guild, npc, ready }.
+-- recipes = { [id] = { name, learned, icon, isEnchantingRecipe, hyperlink, difficulty, ups, reagents, craftable } },
+-- linked, guild, npc, ready }.
+-- (0.16.0) [doc: TradeSkillUIDocumentation / TradeSkillUITypesDocumentation, forever branch] the recipe info's
+-- relativeDifficulty (Enum.TradeskillRelativeDifficulty 0 Optimal .. 3 Trivial; here difficulty, nil: none given),
+-- numSkillUps (ups, 1 when not given) and canSkillUp (a difficulty under 3); GetRecipeSchematic(id, isRecraft)'s
+-- reagentSlotSchematics, one required Basic slot per { item, need } in reagents; GetCraftableCount(id), the
+-- window's own number: craftable when given (it may count more than your bags), else from your bags (W.bags).
 -- W.noRecipeLink: this client has no C_TradeSkillUI.GetRecipeLink (the addon falls back).
 local function T() return W.trade end
 C_TradeSkillUI = {
@@ -420,9 +433,28 @@ C_TradeSkillUI = {
 		local r = T() and T().recipes[id]
 		if not r then return nil end
 		return { recipeID = id, name = r.name, learned = r.learned ~= false, icon = r.icon or 136244, isEnchantingRecipe = r.isEnchantingRecipe or false,
-			isDummyRecipe = false, hyperlink = r.hyperlink }
+			isDummyRecipe = false, hyperlink = r.hyperlink, relativeDifficulty = r.difficulty,
+			numSkillUps = r.ups or 1, canSkillUp = r.difficulty ~= nil and r.difficulty < 3 }
 	end,
-	GetRecipeSchematic = function(id) return { recipeID = id, outputItemID = nil, reagentSlotSchematics = {} } end,
+	GetRecipeSchematic = function(id)
+		local r = T() and T().recipes[id]
+		local slots = {}
+		for i, g in ipairs(r and r.reagents or {}) do
+			slots[i] = { reagents = { { itemID = g.item } }, reagentType = 1, quantityRequired = g.need, required = true, dataSlotIndex = i, slotIndex = i }
+		end
+		return { recipeID = id, outputItemID = nil, reagentSlotSchematics = slots }
+	end,
+	GetCraftableCount = function(id)
+		local r = T() and T().recipes[id]
+		if not r then return 0 end
+		if r.craftable then return r.craftable end
+		local can
+		for _, g in ipairs(r.reagents or {}) do
+			local k = math.floor((W.bags[g.item] or 0) / g.need)
+			can = can and math.min(can, k) or k
+		end
+		return can or 0
+	end,
 	OpenTradeSkill = function(skillLine) W.openedTrade = skillLine end,
 }
 setmetatable(C_TradeSkillUI, { __index = function(_, k)
@@ -435,6 +467,14 @@ setmetatable(C_TradeSkillUI, { __index = function(_, k)
 	end
 end })
 function W.recipeLink(id, name) return "|cffffd000|Henchant:" .. id .. "|h[" .. name .. "]|h|r" end
+
+-- Items in your bags: W.bags[itemID] = count; W.itemNames[itemID] = name [doc: ItemDocumentation, forever branch:
+-- C_Item.GetItemCount(item, includeBank, ...) counts your bags unless asked for more; C_Item.GetItemNameByID]
+W.bags, W.itemNames = {}, {}
+C_Item = {
+	GetItemCount = function(id) return W.bags[id] or 0 end,
+	GetItemNameByID = function(id) return W.itemNames[id] end,
+}
 
 -- The spell link, blue, named after the spell: C_Spell.GetSpellLink(7420) gives "[Enchant Chest - Inferior Stamina]"
 -- in blue with no profession window open [game: the owner's whisper macro, 0.4.0]. W.spellNames[id] = the spell's

@@ -11,6 +11,9 @@
 	  tooltip for it.
 	* Say, Yell, Trade: send the enchant's message there at once (ESH.send). Whisper: opens the whisper panel for
 	  that enchant (Whisper.lua). Msg: a message for this enchant alone; a gold * on the button means it has one.
+	* (0.16.0) Before each name, the skill-up arrow (orange, yellow or green; the skill points beside an orange one
+	  when over 1); after it, "[n]": how many you can make. Both as the game's Enchanting list shows them
+	  (Enchants.lua: skillUp, count). The count follows your bags (BAG_UPDATE_DELAYED).
 	* Find: only enchants whose name has that text. All recipes: rods, wands and oils too.
 	* Escape closes the window; it can be dragged, and remembers where it was (db.pos).
 	* (0.10.0) With "Open the whisper list whenever the window opens" ticked (db.openWhisper, Settings.lua), the
@@ -25,6 +28,9 @@ local Win = {}
 ESH.Window = Win
 
 local WIDTH, ROW_H, ROWS, ROWS_Y = 640, 22, 15, -128
+-- (0.16.0) the room a name has when the game has not laid the row out yet: the row (WIDTH - 40) less the tick box,
+-- icon and skill-up arrow (70) and the five buttons (270) and a gap
+local NAME_W = WIDTH - 40 - 70 - 270 - 6
 local HEIGHT = -ROWS_Y + ROWS * ROW_H + 34
 
 local function Tip(widget, text)
@@ -368,6 +374,36 @@ local function MakeRow(i)
 	icon:SetPoint("LEFT", tick, "RIGHT", 2, 0)
 	row.icon = icon
 
+	-- (0.16.0) the skill-up arrow, laid out as the game's recipe list does it (Blizzard_ProfessionsRecipeList.xml:
+	-- a 26 x 15 button, the arrow at its right, the skill points left of the arrow)
+	local skill = CreateFrame("Button", nil, row)
+	skill:SetSize(26, 15)
+	skill:SetPoint("LEFT", icon, "RIGHT", 0, 0)
+	local arrow = skill:CreateTexture(nil, "OVERLAY")
+	arrow:SetPoint("RIGHT", 0, -1)
+	local ups = skill:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	ups:SetPoint("RIGHT", arrow, "LEFT", 0, 1)
+	skill.icon, skill.text = arrow, ups
+	skill:SetScript("OnEnter", function(self)
+		local id = self:GetParent().id
+		if not id then return end
+		local d, n = ESH.Enchants.skillUp(id)
+		if not d then return end
+		local look = ESH.Enchants.SKILL_UP[d]
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		local game = type(_G[look.game]) == "string" and _G[look.game] or nil
+		local ok, line = pcall(string.format, game or "%s", game and n or look.what)
+		GameTooltip:SetText(ok and line or look.what, ESH.Enchants.skillColor(d))
+		if game then GameTooltip:AddLine(look.what .. ".", 1, 1, 1, true) end
+		if n > 1 then GameTooltip:AddLine(("%d skill points each time."):format(n), 1, 1, 1, true) end
+		if ESH.char and ESH.char.readAt then
+			GameTooltip:AddLine("As of your Enchanting window " .. (ESH.Enchants.windowOpen() and "now." or (ESH.ago(time() - ESH.char.readAt) .. ".")), 0.6, 0.6, 0.6, true)
+		end
+		GameTooltip:Show()
+	end)
+	skill:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	row.skill = skill
+
 	-- the buttons, right to left
 	local msg = Button(row, "Msg", 44)
 	msg:SetPoint("RIGHT", 0, 0)
@@ -396,14 +432,19 @@ local function MakeRow(i)
 
 	-- the name: hover for the game's tooltip, shift-click to put the link in chat
 	local name = CreateFrame("Button", nil, row)
-	name:SetPoint("LEFT", icon, "RIGHT", 4, 0)
+	name:SetPoint("LEFT", skill, "RIGHT", 2, 0)
 	name:SetPoint("RIGHT", prev, "LEFT", -6, 0)
 	name:SetHeight(ROW_H)
 	local text = name:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	text:SetAllPoints()
+	text:SetPoint("LEFT")
+	text:SetHeight(ROW_H)
 	text:SetJustifyH("LEFT")
 	text:SetWordWrap(false)
 	name.text = text
+	-- (0.16.0) "[n]", right after the name as in the game's list; the name gives way to it when space runs out
+	local count = name:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	count:SetPoint("LEFT", text, "RIGHT", 4, 0)
+	row.count = count
 	name:SetScript("OnClick", function(self)
 		local id = self:GetParent().id
 		if not id then return end
@@ -418,6 +459,17 @@ local function MakeRow(i)
 		local link = ESH.Enchants.link(id)
 		local ok = link:find("|H", 1, true) ~= nil and pcall(GameTooltip.SetHyperlink, GameTooltip, link)
 		if not ok then GameTooltip:SetText(e.name, 1, 1, 1, 1, true) end
+		-- (0.16.0) how many you can make, and from what
+		local n, from = ESH.Enchants.count(id)
+		if n then
+			GameTooltip:AddLine(("You can make %d%s."):format(n, from == "window" and " (as your Enchanting window counts it)" or " with what is in your bags"), 1, 1, 1, true)
+			for _, m in ipairs(ESH.Enchants.materials(id)) do
+				local short = m.have < (tonumber(m.need) or 0)
+				GameTooltip:AddLine(("  %d x %s  (you have %d)"):format(m.need, m.name, m.have), short and 1 or 0.8, short and 0.4 or 0.8, short and 0.4 or 0.8, true)
+			end
+		else
+			GameTooltip:AddLine("Open your Enchanting window once to count how many you can make.", 0.6, 0.6, 0.6, true)
+		end
 		GameTooltip:AddLine("Shift-click: put the link in your chat box.", 0.6, 0.8, 1, true)
 		GameTooltip:Show()
 	end)
@@ -433,6 +485,7 @@ local function ShowEnchant(row, on)
 	row.tick:SetShown(on)
 	row.icon:SetShown(on)
 	row.name:SetShown(on)
+	if not on then row.skill:Hide() end
 	row.msg:SetShown(on)
 	row.whisper:SetShown(on)
 	for _, b in pairs(row.send) do b:SetShown(on) end
@@ -538,6 +591,37 @@ function Win.refresh()
 			ShowEnchant(row, true)
 			row.icon:SetTexture(r.e.icon or "Interface\\Icons\\Trade_Engraving")
 			row.name.text:SetText(r.e.enchant and r.e.name or ("|cffaaaaaa" .. tostring(r.e.name) .. "|r"))
+			-- (0.16.0) the skill-up arrow, as the game's list: the number only beside an orange arrow, when over 1
+			local d, ups = ESH.Enchants.skillUp(r.id)
+			if d then
+				local look = ESH.Enchants.SKILL_UP[d]
+				local hasAtlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(look.atlas)
+				if hasAtlas then
+					row.skill.icon:SetAtlas(look.atlas, true)
+					row.skill.icon:Show()
+				else
+					row.skill.icon:Hide()
+				end
+				local showUps = (d == 0 and ups > 1) or not hasAtlas
+				row.skill.text:SetText(hasAtlas and tostring(ups) or ("+" .. (ups > 1 and ups or "")))
+				row.skill.text:SetTextColor(ESH.Enchants.skillColor(d))
+				row.skill.text:SetShown(showUps)
+				row.skill:Show()
+			else
+				row.skill:Hide()
+			end
+			-- how many you can make: "[n]" when over 0, as the game's list
+			local n = ESH.Enchants.count(r.id)
+			local showCount = n ~= nil and n > 0
+			row.count:SetText(showCount and ("[%d]"):format(n) or "")
+			row.count:SetShown(showCount)
+			local room = row.name:GetWidth()
+			if not room or room <= 0 then room = NAME_W end
+			row.name.text:SetWidth(room)
+			local textW = row.name.text:GetStringWidth()
+			if textW then
+				row.name.text:SetWidth(math.max(1, math.min(room - (showCount and ((row.count:GetStringWidth() or 24) + 4) or 0), textW)))
+			end
 			local _, own = ESH.template(r.id)
 			row.msg:SetText(own and "Msg|cffffd100*|r" or "Msg")
 			row.tick:SetChecked(isTicked[r.id] or false)
@@ -582,6 +666,8 @@ function Win.show()
 	Win.refresh()
 end
 function Win.hide() win:Hide() end
+-- (0.16.0) how many you can make follows your bags
+ESH.on("BAG_UPDATE_DELAYED", function() Win.refresh() end)
 function Win.toggle() if win:IsShown() then win:Hide() else Win.show() end end
 function Win.isShown() return win:IsShown() and true or false end
 

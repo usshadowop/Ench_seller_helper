@@ -114,6 +114,15 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.16.0
+
+The owner asked for the level-up arrows and the number they can make beside each enchant. Done as the game's own
+Enchanting list does it (forever branch, `Blizzard_Professions`): the same three atlases chosen by
+`relativeDifficulty`, the skill-up count beside an orange arrow when over 1, `[n]` only when n > 0 from
+`GetCraftableCount`. Recipe data is there only while the Enchanting window is open, so the read keeps the difficulty
+and the required materials, and with the window closed the count comes from the bags. Offer to the owner: show
+`[0]` as well, if they want to see what they are out of.
+
 ## Shipped: 0.15.0
 
 The owner asked for a popup to locate someone who whispers back after an offer, using the "/tar Name, then press
@@ -171,6 +180,9 @@ Ask the owner to check, in this order:
    The answers box (0.15.0): whisper an offer to a friend and have them answer: the box pops up; Find targets,
    pings and stars them when they are near. **Whether a ping and a star show when you are not in a group**; whether
    the box behaves in combat (nothing should error).
+   Arrows and counts (0.16.0): after opening Enchanting once, arrows before the names match the game's list, the
+   `[n]` after each name matches the game's while it is open, and changes as you loot or use materials with it
+   closed; nothing overlaps on long names.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

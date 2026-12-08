@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.15.0
+## 0.16.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Skill-up arrows** before each enchant's name, the same arrows the game's Enchanting list shows: **orange** (a
+  skill point every time you make it), **yellow** (most times), **green** (now and then). Grey enchants have none. On
+  orange, a number beside the arrow when making it gives more than one point. Hover the arrow for what it means.
+- **How many you can make**, as `[n]` after the name, like the game's list. It shows only when you can make at least
+  one (the game also hides 0). While your Enchanting window is open it is the game's own number; when it is closed
+  the addon counts from your bags, using the materials it saw the last time Enchanting was open, and the number
+  follows your bags as they change. Hover the name to see the materials and how many of each you have.
+
+What to watch for: **open your Enchanting window once after updating**, so the addon can read the arrows and the
+materials (an older build did not keep them; until then there are no arrows and no numbers). The arrows are as of
+the last time Enchanting was open: they change only when you open it again after a skill-up. The count from bags
+does not know about materials in your bank, or about anything the game counts that the addon does not (vellums,
+say), so it can differ from the game's number while the window is closed. **Not tested in game yet.** Saved settings:
+each enchant kept per character gains `skillUp` and `reagents`; nothing else changed.
+
+## 0.15.0
+
+Build: `e03d0b969c68c3c156f47337b8618ef0adf7753a` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e03d0b969c68c3c156f47337b8618ef0adf7753a.zip))
 
 - **A box pops up when someone answers your offer**, so you can find them. It counts as an answer when someone you
   whispered an offer to whispers you back, or when anyone whispers you within 10 minutes of a Say, Yell or Trade post
