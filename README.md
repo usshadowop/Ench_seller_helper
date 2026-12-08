@@ -48,7 +48,9 @@ have whispered so you never whisper anyone twice by accident.
   `[n]`**: how many you can make with what is in your bags. Hover the name for the materials. Open your Enchanting
   window once so they can be read.
 - **Cast** (left of Say) casts the enchant: then click the customer's item in the trade window's "Will not be
-  traded" slot, or an item in your bags. If nothing happens, open Enchanting once and leave it open behind.
+  traded" slot, or an item in your bags. The game casts it only with Enchanting open, so Cast opens it for you and
+  closes it again once the enchant is on (or you cancel); a window you opened yourself stays open. If the addon says
+  "click Cast again", the game wanted a click of its own: one more click casts it.
 - **Shift-click** an enchant's name to put its link in your chat box.
 - **Settings** (the cog in the main window's title bar, the button beside Macros, a right-click on the minimap
   button, or `/esh settings`): open the whisper list whenever the window opens, the minimap button, how long whisper

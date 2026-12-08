@@ -481,18 +481,23 @@ C_TradeSkillUI = {
 		return can or 0
 	end,
 	OpenTradeSkill = function(skillLine) W.openedTrade = skillLine end,
+	-- (0.22.0) closing the profession: the game fires TRADE_SKILL_CLOSE, and its frame hides on it
+	-- [Blizzard_ProfessionsFrame.lua, forever branch: OnTradeSkillClosed]
+	CloseTradeSkill = function() W.closedTrade = (W.closedTrade or 0) + 1; W.trade = nil; W.fire("TRADE_SKILL_CLOSE") end,
+	-- true while the recipe list is being rebuilt (the profession frame waits for it on TRADE_SKILL_LIST_UPDATE)
+	IsDataSourceChanging = function() return W.sourceChanging or false end,
 	-- (0.21.0) the game's Create button's call [doc: TradeSkillUIDocumentation, forever branch]. For an enchant the
-	-- cursor then waits for an item (W.targeting). Whether the game does it with the Enchanting window closed is not
-	-- known: W.craftClosed says (nil: it does nothing then).
+	-- cursor then waits for an item (W.targeting). The owner found it does nothing with the Enchanting window closed
+	-- (0.21.0). Whether it works outside a click is not known: W.craftNeedsClick says.
 	CraftRecipe = function(id, n)
 		W.crafted[#W.crafted + 1] = { id = id, n = n, hw = W.hw }
-		if T() or W.craftClosed then W.targeting = id end
+		if T() and (W.hw or not W.craftNeedsClick) then W.targeting = id end
 	end,
 }
 W.crafted = {}
 function SpellIsTargeting() return W.targeting ~= nil end
 function SpellStopTargeting() W.targeting = nil end
-function UnitCastingInfo() return nil end
+function UnitCastingInfo(unit) if unit == "player" and W.castingSpell then return W.castingSpell end end
 setmetatable(C_TradeSkillUI, { __index = function(_, k)
 	if k == "GetRecipeLink" and not W.noRecipeLink then
 		return function(id)

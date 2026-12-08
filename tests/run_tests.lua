@@ -1194,27 +1194,110 @@ do
 	W.run(1)
 	check(lastChat("did not start") == nil, "and nothing more is said")
 	SpellStopTargeting()
+	W.run(1)
+	check(W.closedTrade == nil, "the cursor let go: a window you opened yourself stays open")
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+end
+
+print("== Cast opens Enchanting for you, and closes it again (0.22.0)")
+do
+	local ENCH = { prof = { professionID = 333, professionName = "Enchanting", skillLevel = 150, maxSkillLevel = 225 }, recipes = {} }
+	local function opens() -- the game opens the window (the list built a moment later)
+		W.trade = ENCH
+		W.fire("TRADE_SKILL_SHOW")
+		W.fire("TRADE_SKILL_LIST_UPDATE")
+	end
+	W.crafted, W.targeting, W.chat, W.openedTrade, W.closedTrade = {}, nil, {}, nil, nil
+	W.click(rowFor(7867).cast)
+	check(W.openedTrade == 333 and #W.crafted == 0, "closed: Cast opens Enchanting first, and does not cast yet")
+	opens()
+	check(#W.crafted == 1 and W.crafted[1].id == 7867 and SpellIsTargeting(), "open and its list built: it casts, and the cursor waits for the item")
+	W.run(1)
+	check(lastChat("did not start") == nil and lastChat("Cast again") == nil and W.closedTrade == nil, "nothing said, and the window stays while the cursor waits")
+	W.targeting = nil
+	W.fire("UNIT_SPELLCAST_SENT", "player", "", "Cast-GUID", 7867)
+	W.castingSpell = "Enchant Boots - Minor Agility"
+	W.run(2)
+	check(W.closedTrade == nil, "the item clicked, the cast bar going: still open")
+	W.castingSpell = nil
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-GUID", 7867)
+	W.run(0.2)
+	check(W.closedTrade == 1 and W.trade == nil and not ESH.Enchants.windowOpen(), "the enchant on: the window Cast opened is closed again")
+
+	-- the cursor let go (right-click, Escape) without an item
+	W.chat = {}
+	W.click(rowFor(7867).cast)
+	opens()
+	check(#W.crafted == 2 and SpellIsTargeting(), "again: opened, and cast")
+	SpellStopTargeting()
+	W.run(1)
+	check(W.closedTrade == 2, "the cursor let go: closed again")
+	check(lastChat("did not start") == nil, "and nothing said")
+
+	-- the list still being rebuilt: it waits for it
+	W.sourceChanging = true
+	W.click(rowFor(7867).cast)
+	opens()
+	check(#W.crafted == 2, "the list still being built: it waits")
+	W.sourceChanging = false
+	W.run(0.2)
+	check(#W.crafted == 3 and SpellIsTargeting(), "then casts")
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-GUID", 7867)
+	SpellStopTargeting()
+	W.run(0.2)
+	check(W.closedTrade == 3, "and closes it after")
+
+	-- the game wanted a click of its own for the cast that waited
+	W.craftNeedsClick, W.chat = true, {}
+	W.click(rowFor(7867).cast)
+	opens()
+	check(#W.crafted == 4 and not SpellIsTargeting(), "the game ignores the cast that waited (it was not a click)")
+	W.run(1)
+	check(lastChat("Enchanting is open now: click Cast again for Enchant Boots - Minor Agility") ~= nil, "it asks for one more click")
+	check(ESH.Enchants.windowOpen() and W.closedTrade == 3, "and leaves the window open for it")
+	W.chat = {}
+	W.click(rowFor(7867).cast)
+	check(#W.crafted == 5 and W.crafted[5].hw and SpellIsTargeting(), "that click casts it")
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-GUID", 7867)
+	SpellStopTargeting()
+	W.run(0.2)
+	check(W.closedTrade == 4, "and the window Cast opened is still closed after")
+	W.craftNeedsClick = nil
+
+	-- the window never opens
+	W.chat = {}
+	W.click(rowFor(7867).cast)
+	W.run(6)
+	check(#W.crafted == 5 and lastChat("Enchanting did not open, so Enchant Boots - Minor Agility was not cast") ~= nil, "Enchanting never opened: nothing cast, and it says so")
+	opens()
+	check(#W.crafted == 5, "opening it later does not cast out of the blue")
+	W.run(1)
+	check(W.closedTrade == 4 and ESH.Enchants.windowOpen(), "and it is yours: left open")
+
+	-- open, nothing happens: the game said no (materials, say)
+	W.craftNeedsClick, W.chat = true, {}
+	W.hw = false
+	ESH.Enchants.cast(7867)
+	W.run(1)
+	check(lastChat("Enchant Boots - Minor Agility did not start (the game says why in red") ~= nil, "open, and nothing started: it says the game will have said why")
+	W.craftNeedsClick = nil
 	W.trade = nil
 	W.fire("TRADE_SKILL_CLOSE")
 
-	-- Enchanting closed
+	-- you close the window while Cast waits for it
 	W.chat = {}
+	local n = #W.crafted
 	W.click(rowFor(7867).cast)
-	check(#W.crafted == 2, "closed: it still asks the game")
-	W.run(0.3)
-	check(lastChat("did not start") == nil, "and waits half a second before judging")
-	W.run(0.5)
-	check(lastChat("Enchant Boots - Minor Agility did not start. The game may want your Enchanting window open") ~= nil, "nothing happened: it says the game may want Enchanting open, and what to do")
-	W.craftClosed, W.chat = true, {}
-	W.click(rowFor(7867).cast)
-	W.run(1)
-	check(SpellIsTargeting() and lastChat("did not start") == nil, "if the game casts with it closed after all: nothing said")
-	SpellStopTargeting()
-	W.craftClosed, W.chat = nil, {}
-	W.click(rowFor(7867).cast)
-	W.fire("UNIT_SPELLCAST_SENT", "player", "", "Cast-GUID", 7867)
-	W.run(1)
-	check(lastChat("did not start") == nil, "the item clicked at once (the cast went out): nothing said")
+	W.sourceChanging = true
+	W.trade = ENCH
+	W.fire("TRADE_SKILL_SHOW")
+	W.run(0.2)
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+	W.sourceChanging = false
+	W.run(6)
+	check(#W.crafted == n and lastChat("did not open") == nil, "closed before it was ready: the cast is dropped, quietly")
 
 	W.combat, W.chat = true, {}
 	local n = #W.crafted

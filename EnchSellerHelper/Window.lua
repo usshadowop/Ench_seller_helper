@@ -519,6 +519,10 @@ local function MakeRow(i)
 		local n = ESH.Enchants.count(id)
 		local lines = { e.enchant and ("Casts " .. e.name .. ". The cursor then waits for the item: click it in your bags, or the customer's item in the trade window's \"Will not be traded\" slot. Right-click or Escape cancels.")
 			or ("Makes " .. e.name .. ".") }
+		if not ESH.Enchants.windowOpen() then
+			-- (0.22.0) the game casts it only with Enchanting open
+			lines[#lines + 1] = "Enchanting is closed: Cast opens it, casts, and closes it again once the enchant is on (or you cancel)."
+		end
 		if n then lines[#lines + 1] = (n > 0 and ("You can make %d."):format(n)) or "|cffff6060You are out of materials for it.|r" end
 		return table.concat(lines, "\n\n")
 	end)

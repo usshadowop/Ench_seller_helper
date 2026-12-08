@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.21.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.22.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -87,8 +87,16 @@ part off it. Files load in `.toc` order.
 - **Casting** (0.21.0). A row's Cast calls `Enchants.cast(id)` from the click: `C_TradeSkillUI.CraftRecipe(id, 1)`
   (the game's Create button's call with no item picked), so the cursor waits for the item (bags, or the trade
   window's slot 7). `CAST_CHECK` (0.5 s) later `castCheck` looks for `SpellIsTargeting`, `UnitCastingInfo` or a
-  `UNIT_SPELLCAST_SENT` / `_START` / `_SUCCEEDED` for that spell; with none it says the game may want Enchanting
-  open. Refused in combat.
+  `UNIT_SPELLCAST_SENT` / `_START` / `_SUCCEEDED` for that spell; with none it says the game said why. Refused in
+  combat. (0.22.0) The game casts only with Enchanting open: with it closed `cast` calls
+  `C_TradeSkillUI.OpenTradeSkill(333)`, keeps `Enchants.pending` and sets `openedByCast`; `tryPending` (from the
+  Enchants event frame on `TRADE_SKILL_SHOW` / `_LIST_UPDATE` / `_DATA_SOURCE_CHANGED`, and from `castCheck` each
+  frame) casts once `windowOpen()`, not `IsDataSourceChanging()` and `IsTradeSkillReady()`. A cast made that way
+  (`casting.auto`) that does not start asks for one more click on Cast. `castCheck` then watches the cast: done on
+  `UNIT_SPELLCAST_SUCCEEDED` / `_FAILED` / `_FAILED_QUIET` / `_INTERRUPTED`, or when the cursor is let go (no
+  targeting, no cast bar, no `_SENT` in the last `CAST_GAP` seconds); then, if `openedByCast`,
+  `C_TradeSkillUI.CloseTradeSkill()`. `TRADE_SKILL_CLOSE` drops a pending cast and `openedByCast`. Gives up after
+  `CAST_WAIT` (5 s, the window never opened) or `CAST_WATCH` (90 s, left open).
 - **Class whispers** (0.20.0). `Whisper.whisper` asks `Whisper.idFor(key, recipeID)`: when the ticked list (or
   nothing) is picked and `Nearby.people[key].class` has a whisper on (`Classes.whisperFor`), the id becomes
   `"class:PALADIN"`, which the core takes wherever a recipeID goes (`ESH.classOf`; `messageFor` hands it to

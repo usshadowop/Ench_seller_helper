@@ -114,6 +114,15 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.22.0
+
+The owner confirmed the game casts only with the Enchanting window open, and asked for Cast to open it. Cast with it
+closed now opens it (`OpenTradeSkill`, as Open Enchanting does), casts once its list is built, and closes it
+(`C_TradeSkillUI.CloseTradeSkill`) once the cast is over or the cursor is let go, only if Cast opened it. Unknown:
+whether the game takes a `CraftRecipe` that comes from the window's events rather than the click. If not, the addon
+asks for one more click (the window is open by then). Also unknown: whether closing the profession window drops an
+enchant waiting in the trade window (the addon closes it only after the cast itself is over).
+
 ## Shipped: 0.21.0
 
 The owner asked to cast an enchant from the helper window instead of opening the crafting menu. Forever's own
@@ -198,6 +207,8 @@ list's links (a space before). Each / costs 3 characters of the 255.
 ## Confirmed in game
 
 - The answers box's **Find** (0.15.0): the owner reports it "works perfectly" (said while 0.20.0 was out).
+- **Cast** (0.21.0) needs the Enchanting window open: with it closed the game does nothing (owner, while 0.21.0 was
+  out). Hence 0.22.0's open-then-cast.
 
 From the owner's screenshots, 0.4.0:
 
@@ -235,8 +246,10 @@ Ask the owner to check, in this order:
    cursor is; typing then clicking Trade at once sends what the line shows.
    Class whispers (0.20.0): the Classes window fits (13 classes, the right side not overlapping); whisper a Paladin
    from the whisper list and the Whisper target macro: the Paladin line; whether Forever lists classes it lacks.
-   Cast (0.21.0): with Enchanting closed, does the cursor wait for the item, or does the addon say it did not start?
-   With it open: the trade window's "Will not be traded" slot takes the enchant.
+   Cast (0.21.0): with it open, the trade window's "Will not be traded" slot takes the enchant. With it closed the
+   game does nothing (owner, while 0.21.0 was out). Cast opening it (0.22.0): does the cursor wait for the item after
+   one click, or does the addon ask for a second? Does the window close after the enchant (and stay closed when you
+   cancel), and does the trade still carry the enchant once it has closed? A window opened by hand stays open.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

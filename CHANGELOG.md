@@ -3,9 +3,29 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.21.0
+## 0.22.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **Cast opens Enchanting for you.** You found the game casts only with the Enchanting window open. Now, with it
+  closed, **Cast** opens it, waits until its list is loaded (usually a moment), casts, and the cursor waits for the
+  item as before.
+- **It closes the window again** once the enchant is on, or once you cancel the cursor (right-click or Escape), so
+  you are not left with it in the way. A window **you** opened yourself (Open Enchanting, your spellbook) is left
+  open.
+- If the game does not take a cast that the addon makes once the window has opened (it may want a click of its own
+  for it), nothing happens and the addon says "Enchanting is open now: click Cast again for ...". One more click on
+  Cast casts it; the window is still closed after the enchant. If Enchanting does not open within 5 seconds, the
+  addon says so and casts nothing.
+
+What to watch for: the Enchanting window flashing open while the cursor waits for the item (that is the game's
+need, not a bug); whether it closes after the enchant goes on in the trade window, and whether the trade still
+carries the enchant after it closes; whether you are asked to click Cast again. **Not tested in game yet.** Saved
+settings: none changed.
+
+## 0.21.0
+
+Build: `60371c3cc6c560f142423125666514e805a4f587` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/60371c3cc6c560f142423125666514e805a4f587.zip))
 
 - **Cast** on each enchant's row (left of Say) casts the enchant from the helper window. The cursor then waits for
   the item, as when you cast from the Enchanting window: click the customer's item in the trade window's **"Will not

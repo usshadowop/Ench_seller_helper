@@ -219,10 +219,12 @@ do -- read a moment after the window opens or changes (its list arrives in piece
 	f:SetScript("OnEvent", function(_, event)
 		if event == "TRADE_SKILL_CLOSE" then
 			due, E.shown = nil, false
+			E.pending, E.openedByCast = nil, false -- (0.22.0) a Cast waiting for it: dropped
 			ESH.refresh() -- the counts go back to your bags
 		else
 			due = GetTime() + 0.5
 			if event == "TRADE_SKILL_SHOW" then E.shown = true end
+			if E.pending and E.tryPending then E.tryPending() end -- (0.22.0) a Cast that opened it
 		end
 	end)
 	f:SetScript("OnUpdate", function()
@@ -244,38 +246,113 @@ end
 -- (Blizzard_ProfessionsCrafting.lua, forever branch, CreateInternal). For an enchant the cursor then waits for the
 -- item: a click on it in your bags, or on the customer's item in the trade window's "Will not be traded" slot (a
 -- click there while a spell waits is ClickTargetTradeButton, TradeFrame.xml), puts the enchant on it. It is not a
--- restricted call (TradeSkillUIDocumentation: no HasRestrictions), and it goes from the click all the same. Whether
--- it works with the Enchanting window closed the code does not say, so E.CAST_CHECK seconds later, if the game
--- neither waits for a target nor started the cast, the addon says so.
-E.CAST_CHECK = 0.5
+-- restricted call (TradeSkillUIDocumentation: no HasRestrictions).
+--
+-- (0.22.0) The owner found the game casts it only with the Enchanting window open. So Cast with it closed opens it
+-- (C_TradeSkillUI.OpenTradeSkill, as Open Enchanting does), keeps the recipe (E.pending) and casts it as soon as
+-- the window is open and its list is built (TRADE_SKILL_SHOW / _LIST_UPDATE, not IsDataSourceChanging: the
+-- profession frame waits for the same, Blizzard_ProfessionsFrame.lua). That cast comes from an event, not the click;
+-- if the game wants the click for it, nothing starts, and the addon asks for one more click on Cast. A window that
+-- Cast opened is closed again (C_TradeSkillUI.CloseTradeSkill: the profession frame hides on TRADE_SKILL_CLOSE) once
+-- the enchant is cast, or the cursor was cancelled. A window you opened yourself is left open.
+E.CAST_CHECK = 0.5 -- seconds after the cast is asked for: is the game waiting for the item, or casting?
+E.CAST_WAIT = 5    -- seconds Cast waits for the Enchanting window it opened
+E.CAST_WATCH = 90  -- the longest it waits for the enchant to go on before it stops watching (and leaves the window)
+E.CAST_GAP = 1.5   -- after a click on the item, the seconds the cast may take to show before "cancelled" is judged
+
+local function Targeting() return SpellIsTargeting and SpellIsTargeting() and true or false end
+local function Casting() return UnitCastingInfo and UnitCastingInfo("player") and true or false end
+
+-- asks the game to cast it now (the window is open); auto: it was opened by Cast and this is not the click
+local function Craft(id, name, auto)
+	local ok, err = pcall(C_TradeSkillUI.CraftRecipe, id, 1)
+	if not ok then
+		ESH.print("%s was not cast: %s", name, tostring(err))
+		return false
+	end
+	E.casting = { id = id, name = name, at = GetTime(), auto = auto, started = Targeting() or Casting() }
+	E.castCheck:Show()
+	return true
+end
+
+-- closes the Enchanting window when Cast opened it
+local function CloseIfOurs()
+	if not E.openedByCast then return end
+	E.openedByCast = false
+	if E.windowOpen() and C_TradeSkillUI.CloseTradeSkill then C_TradeSkillUI.CloseTradeSkill() end
+end
+
 do
 	local check = CreateFrame("Frame")
 	check:Hide()
 	check:SetScript("OnUpdate", function(self)
-		local c = E.casting
-		if not c then self:Hide() return end
-		if GetTime() - c.at < E.CAST_CHECK then return end
-		self:Hide()
-		E.casting = nil
-		if c.started or (SpellIsTargeting and SpellIsTargeting()) or (UnitCastingInfo and UnitCastingInfo("player")) then return end
-		if c.open then
-			ESH.print("%s did not start (the game says why in red, if it did: materials, say).", c.name)
-		else
-			ESH.print("%s did not start. The game may want your Enchanting window open for it: click Open Enchanting, then Cast again from here (that window can sit behind this one). Please tell me if you see this.", c.name)
+		local now = GetTime()
+		if E.pending then E.tryPending() end -- (the events may have come and gone while the list was rebuilt)
+		local p = E.pending
+		if p and now - p.at > E.CAST_WAIT then
+			E.pending, E.openedByCast = nil, false
+			ESH.print("Enchanting did not open, so %s was not cast. Open it from your spellbook, then Cast again.", p.name)
 		end
-	end)
-	-- the cast went: the game sent it (a click on the item came quickly), or it is casting
-	local function Started(unit, spellID)
 		local c = E.casting
-		if c and unit == "player" and spellID == c.id then c.started = true end
+		if c and not c.started and (Targeting() or Casting()) then c.started = true end
+		if c and not c.checked and now - c.at >= E.CAST_CHECK then
+			c.checked = true
+			if not (c.started or Targeting() or Casting()) then
+				E.casting = nil
+				if c.auto then
+					ESH.print("Enchanting is open now: click Cast again for %s (the game wanted a click of its own for it).", c.name)
+				else
+					ESH.print("%s did not start (the game says why in red, if it did: materials, say).", c.name)
+				end
+				c = nil
+			end
+		end
+		if c and (c.checked or c.started) then
+			-- done: the cast ended, or the cursor was let go without a click on an item
+			local quiet = not Targeting() and not Casting() and (not c.sentAt or now - c.sentAt > E.CAST_GAP)
+			if c.done or quiet then
+				E.casting = nil
+				CloseIfOurs()
+			elseif now - c.at > E.CAST_WATCH then
+				E.casting = nil
+			end
+		end
+		if not (E.pending or E.casting) then self:Hide() end
+	end)
+	local function Mine(unit, spellID)
+		local c = E.casting
+		return c and unit == "player" and spellID == c.id and c or nil
 	end
-	ESH.on("UNIT_SPELLCAST_SENT", function(unit, _, _, spellID) Started(unit, spellID) end)
-	ESH.on("UNIT_SPELLCAST_START", function(unit, _, spellID) Started(unit, spellID) end)
-	ESH.on("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID) Started(unit, spellID) end)
+	-- sent: the item was clicked; start: the cast bar; the rest: the cast is over, one way or another
+	ESH.on("UNIT_SPELLCAST_SENT", function(unit, _, _, spellID)
+		local c = Mine(unit, spellID)
+		if c then c.started, c.sentAt = true, GetTime() end
+	end)
+	ESH.on("UNIT_SPELLCAST_START", function(unit, _, spellID)
+		local c = Mine(unit, spellID)
+		if c then c.started = true end
+	end)
+	for _, ev in ipairs({ "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET", "UNIT_SPELLCAST_INTERRUPTED" }) do
+		ESH.on(ev, function(unit, _, spellID)
+			local c = Mine(unit, spellID)
+			if c then c.started, c.done = true, true end
+		end)
+	end
 	E.castCheck = check
 end
 
--- Casts a recipe (from a click). Returns true when the game was asked.
+-- (0.22.0) the Cast waiting for the window it opened: cast it once the window is open and its list built
+function E.tryPending()
+	local p = E.pending
+	if not p or not E.windowOpen() then return end
+	local T = C_TradeSkillUI
+	if T.IsDataSourceChanging and T.IsDataSourceChanging() then return end
+	if T.IsTradeSkillReady and not T.IsTradeSkillReady() then return end
+	E.pending = nil
+	Craft(p.id, p.name, true)
+end
+
+-- Casts a recipe (from a click), opening Enchanting first when it is closed. Returns true when it is on its way.
 function E.cast(id)
 	local e = E.get(id)
 	local name = (e and e.name) or ("recipe " .. tostring(id))
@@ -288,13 +365,17 @@ function E.cast(id)
 		ESH.print("Not in combat: cast %s when the fight is over.", name)
 		return false
 	end
-	local ok, err = pcall(T.CraftRecipe, id, 1)
-	if not ok then
-		ESH.print("%s was not cast: %s", name, tostring(err))
+	if E.windowOpen() then return Craft(id, name, false) end
+	local ok, opened = false, nil
+	if T.OpenTradeSkill then ok, opened = pcall(T.OpenTradeSkill, E.ENCHANTING) end
+	if not ok or opened == false then
+		ESH.print("Enchanting could not be opened from here: open it from your spellbook, then Cast %s again.", name)
 		return false
 	end
-	E.casting = { id = id, name = name, at = GetTime(), open = E.windowOpen() }
+	E.pending = { id = id, name = name, at = GetTime() }
+	E.openedByCast = true
 	E.castCheck:Show()
+	E.tryPending() -- (when the game opens it at once)
 	return true
 end
 
