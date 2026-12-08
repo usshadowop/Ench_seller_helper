@@ -11,7 +11,7 @@
 	  last seen (db.nearbyMinutes, /esh nearby), the channel the Trade buttons post in (db.tradeChannel,
 	  /esh channel).
 * (0.27.0) The universal cut (db.priceDefault, /esh pricepct): the percent over or under the raw mat cost for every
-  enchant without one of its own, and what {cut} / [cut] put in a line (Pricing.lua).
+  enchant without one of its own, and (0.29.0) the price {cut} / [cut] put in a line (Pricing.lua).
 	* A box keeps what is typed on Enter or when it loses focus; Escape puts back the saved value. A value that makes
 	  no sense (letters, under the least allowed) is not kept: the box shows the saved one again.
 	* The window folds to its title bar like the others (ESH.collapsible) and Escape closes it.
@@ -157,7 +157,7 @@ local function Build(parent, prefix, top)
 
 	-- (0.27.0) the universal cut (Pricing.lua): db.priceDefault, the same as /esh pricepct
 	Box("Cut", top - 226, "Universal cut", 56, "% over (+) or under (-) the mat cost",
-		"Your over- or undercut, in percent of the raw auction house mat cost: -25 for 25% under, +10 for 10% over. It prices every enchant that has no percent of its own in its Price box (same as /esh pricepct). Put {cut} or [cut] in any message or line and it becomes the size of this number, \"25%\", without the sign, so write under or over yourself: \"my mats {cut} under AH\". Empty: 0.",
+		"Your over- or undercut, in percent of the raw auction house mat cost: -25 for 25% under, +10 for 10% over. It prices every enchant that has no percent of its own in its Price box (same as /esh pricepct). Put {cut} or [cut] in any message or line (the Cut button beside each line puts it in) and it becomes the enchant's price at this cut, with the cut in brackets: \"20s (25% under AH mat cost)\". Empty: 0.",
 		function() return ESH.Pricing and ESH.Pricing.pctText(ESH.db.priceDefault) or tostring(ESH.db.priceDefault) end,
 		function(text)
 			if text == "" then ESH.db.priceDefault = 0 return end
@@ -183,7 +183,7 @@ local function Fill(set)
 	end
 	local id, name = ESH.tradeChannel()
 	if ESH.Pricing then
-		set.cutHint:SetText(("{cut} or [cut] in any line puts in %s (write under or over yourself)"):format(ESH.Pricing.cutText()))
+		set.cutHint:SetText(("{cut} or [cut] in a line puts in the enchant's price, then (%s)"):format(ESH.Pricing.cutNote()))
 	end
 	set.channelStatus:SetText(id and ("Now: channel " .. id .. ", " .. tostring(name)) or "Not joined here (Trade chat is only in cities); the buttons find it again once you are in it.")
 end

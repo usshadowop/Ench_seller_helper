@@ -3,9 +3,29 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.28.0
+## 0.29.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a button that puts the cut variable in for you, and `{cut}` giving the actual silver price from your
+stored AH mat prices: "Get {enchant} now for {cut}" sends "Get [Enchant Shield - Minor Stamina] now for 20s (25%
+under AH mat cost)".**
+
+- **`{cut}` (and `[cut]`) now reads as the price**: the enchant's raw AH mat cost with your universal cut from
+  Settings, rounded to the silver, then the cut in brackets: "20s (25% under AH mat cost)", "13s (10% over AH mat
+  cost)", "12s (at AH mat cost)". In 0.27.0 it was only "25%".
+- **A Cut button** after 1, 2, 3 and All on every line of the main window (and in the class whisper message) puts
+  `{cut}` where the cursor is.
+- Watch for: `{cut}` now needs an enchant and a price, as `{price}` does. With several ticked enchants use `{cut1}`,
+  `{cut2}` ..., and a material with no price refuses the line with why, rather than sending a wrong price. `{cut}`
+  always uses the universal cut, even for an enchant with its own percent in its Price box (`{price}` uses that).
+- The line boxes are 36 pixels narrower to make room for the button. Not tested in game.
+- Saved settings: none new. A line that used `{cut}` the 0.27.0 way ("my mats {cut} under AH") now reads
+  "my mats 20s (25% under AH mat cost) under AH": change the words around it.
+
+## 0.28.0
+
+Build: `a3acb4d6` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/a3acb4d67b9c5595904d8aa957a7cd95969bc460.zip))
 
 **Your ask: in the class whisper window, highlight the stats that matter most to each class (Intellect for mages
 and warlocks ...), from what is online for WoW Forever.**

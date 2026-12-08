@@ -1679,33 +1679,60 @@ do
 	win.refresh()
 end
 
-print("== the universal cut in Settings and {cut} / [cut] (0.27.0)")
+print("== the universal cut in Settings, {cut} / [cut] and the Cut button (0.27.0, 0.29.0)")
 do
 	local Pr = ESH.Pricing
 	local S = ESH.Settings
 	local L = function(id) return ESH.Enchants.link(id) end
+	-- Minor Agility: 6 x 1s + 2 x 3s = 12s raw mat cost
+	ESH.char.enchants[7867].reagents = { { items = { 10940 }, need = 6 }, { items = { 10938 }, need = 2 } }
+	ESH.db.matPrices = { [10940] = 100, [10938] = 300 }
+	ESH.db.priceAdjust = {}
 	S.open()
 	check(EnchSellerHelperSettingsCut ~= nil and EnchSellerHelperSettingsCut:GetText() == "0%", "Settings has a Universal cut box, 0% to start with")
 	W.type(EnchSellerHelperSettingsCut, "-25")
 	check(ESH.db.priceDefault == -25 and EnchSellerHelperSettingsCut:GetText() == "-25%", "-25 is kept as a 25% undercut")
-	check(S.ui.cutHint:GetText():find("puts in 25%", 1, true) ~= nil, "the line under it says what {cut} puts in now")
+	check(S.ui.cutHint:GetText():find("(25% under AH mat cost)", 1, true) ~= nil, "the line under it says what {cut} puts in now")
 	check(Pr.pct(7418) == -25, "an enchant without its own percent is priced with the universal cut")
-	local out, why = ESH.fill("{enchant} my mats {cut} under AH, [CUT] off, [Cut]", L(7867))
-	check(out == L(7867) .. " my mats 25% under AH, 25% off, 25%", "{cut} and [cut], any case, become 25%: " .. tostring(out or why))
-	out = ESH.fill("only {cut} today", L(7867))
-	check(out == L(7867) .. " only 25% today", "{cut} alone needs no price and keeps the enchant in front")
-	check(ESH.fill("{cut]", L(7867)) == L(7867) .. " {cut]", "a mismatched bracket is left as typed")
-	check(not ESH.hasNamed("{cut} off"), "{cut} is not taken for an enchant's own variable")
+	local out, why = ESH.fill("Get {enchant} now for {cut}", L(7867), { 7867 })
+	check(out == "Get " .. L(7867) .. " now for 9s (25% under AH mat cost)", "{cut}: the price at the cut, then the cut: " .. tostring(out or why))
+	out, why = ESH.fill("Get {enchant} now for [CUT], [Cut]", L(7867), { 7867 })
+	check(out == "Get " .. L(7867) .. " now for 9s (25% under AH mat cost), 9s (25% under AH mat cost)", "[cut], any case, is {cut}: " .. tostring(out or why))
+	ESH.db.priceAdjust[7867] = 50
+	check(ESH.fill("{cut}", L(7867), { 7867 }) == L(7867) .. " 9s (25% under AH mat cost)", "{cut} is always the universal cut, whatever the enchant's own percent")
+	ESH.db.priceAdjust = {}
+	out, why = ESH.fill("{enchant1} {cut1}, {enchant2} {cut2}", { L(7867), L(7867) }, { 7867, 7867 })
+	check(out ~= nil and select(2, out:gsub("9s %(25%% under", "")) == 2, "{cut1}, {cut2} for several enchants")
+	out, why = ESH.fill("{cut}", { L(7867), L(7418) }, { 7867, 7418 })
+	check(out == nil and why:find("{cut1}", 1, true) ~= nil, "a bare {cut} with several enchants says to number it")
+	ESH.char.enchants[7418].reagents = { { items = { 99999 }, need = 1 } }
+	out, why = ESH.fill("{cut}", L(7418), { 7418 })
+	check(out == nil and why:find("no price", 1, true) ~= nil, "no price for a material: the line is refused, with why")
+	check(ESH.fill("{cut]", L(7867), { 7867 }) == L(7867) .. " {cut]", "a mismatched bracket is left as typed")
+	check(not ESH.hasNamed("{cut} off") and not ESH.hasNamed("{cut2}"), "{cut} is not taken for an enchant's own variable")
 	W.type(EnchSellerHelperSettingsCut, "x")
 	check(ESH.db.priceDefault == -25 and EnchSellerHelperSettingsCut:GetText() == "-25%", "something not a percent is not kept")
 	W.type(EnchSellerHelperSettingsCut, "+10%")
-	check(ESH.db.priceDefault == 10 and ESH.fill("{cut} over", L(7867)) == L(7867) .. " 10% over", "+10% is a 10% overcut; {cut} shows 10%")
+	check(ESH.db.priceDefault == 10 and ESH.fill("{cut}", L(7867), { 7867 }) == L(7867) .. " 13s (10% over AH mat cost)", "+10%: over")
 	W.slash("pricepct -5")
 	check(EnchSellerHelperSettingsCut:GetText() == "-5%", "/esh pricepct sets the same number")
 	W.type(EnchSellerHelperSettingsCut, "")
-	check(ESH.db.priceDefault == 0 and EnchSellerHelperSettingsCut:GetText() == "0%", "empty: 0")
+	check(ESH.db.priceDefault == 0 and EnchSellerHelperSettingsCut:GetText() == "0%" and ESH.fill("{cut}", L(7867), { 7867 }) == L(7867) .. " 12s (at AH mat cost)", "empty: 0, at AH mat cost")
 	check(EnchSellerHelperOptionsCut ~= nil, "the same box is in the game's Options panel")
 	S.close()
+
+	-- the Cut button beside each line puts {cut} in where the cursor is, and keeps it
+	if not win.isShown() then W.slash("") end
+	local say = EnchSellerHelperMessageEditSay
+	local keptSay = ESH.db.kindMessages.SAY
+	say:SetText("Get {enchant} now for ")
+	say:SetCursorPosition(#say:GetText())
+	W.click(EnchSellerHelperSlotSayCut)
+	check(ESH.db.kindMessages.SAY == "Get {enchant} now for {cut}", "Cut puts {cut} in the Say line and keeps it: " .. tostring(ESH.db.kindMessages.SAY))
+	ESH.db.kindMessages.SAY = keptSay
+	check(EnchSellerHelperSlotAllCut ~= nil and EnchSellerHelperClassSlotCut ~= nil, "every line has one, and so has the class whisper message")
+	ESH.db.matPrices, ESH.char.enchants[7418].reagents = {}, nil
+	win.refresh()
 end
 
 print("== the stats each class wants, in the class whispers (0.28.0)")

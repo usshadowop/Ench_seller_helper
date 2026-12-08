@@ -114,6 +114,13 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.29.0
+
+The owner asked for a button that inserts the cut variable and for `{cut}` to be the actual price: "Get {enchant}
+now for {cut}" sends "Get [link] now for 20s (25% under AH mat cost)". `{cut}` is now a price word like `{price}`
+(needs an enchant and a price; `{cut1}` ... for several), priced at the universal cut, not the enchant's own percent.
+A Cut button after All on each main-window line and in the class whisper message. Not tested in game.
+
 ## Shipped: 0.28.0
 
 The owner asked for the class whisper window to highlight the stats that matter most to each class. `Classes.lua`:

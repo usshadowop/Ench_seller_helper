@@ -309,7 +309,7 @@ do
 	label:SetPoint("TOPLEFT", RIGHT_X, -92)
 	label:SetText("Message:")
 	local edit = CreateFrame("EditBox", "EnchSellerHelperClassMessage", body, "InputBoxTemplate")
-	edit:SetSize(MAIN_W - RIGHT_X - 60 - 108, 20)
+	edit:SetSize(MAIN_W - RIGHT_X - 60 - 144, 20) -- (0.29.0: 36 less, for Cut)
 	edit:SetPoint("TOPLEFT", RIGHT_X + 58, -87)
 	edit:SetAutoFocus(false)
 	edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -355,6 +355,11 @@ do
 		Keep(edit)
 	end)
 	Tip(all, "Puts a place for each of this class's enchants in the message, where the cursor is: {enchant1} / {enchant2} / ...")
+	-- (0.29.0) Cut: puts {cut} in (the enchant's price at the universal cut)
+	local cut = Button(body, "Cut", 34, "EnchSellerHelperClassSlotCut")
+	cut:SetPoint("LEFT", all, "RIGHT", 2, 0)
+	cut:SetScript("OnClick", function() if C.selected then ESH.Window.putText(edit, "{cut}"); Keep(edit) end end)
+	Tip(cut, "Puts {cut} in the message, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets. With several enchants, {cut1}, {cut2} ...")
 
 	-- the class's enchants, in order
 	local elabel = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

@@ -254,7 +254,7 @@ do -- the title, the default message and its preview
 		label:SetPoint("TOPLEFT", 34, y - 5)
 		label:SetText(word .. ":")
 		local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit" .. (kind == "ALL" and "" or word), body, "InputBoxTemplate")
-		edit:SetSize(WIDTH - 88 - 198, 20)
+		edit:SetSize(WIDTH - 88 - 234, 20) -- (0.29.0: 36 less, for Cut)
 		edit:SetPoint("TOPLEFT", 88, y)
 		edit:SetAutoFocus(false)
 		edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -300,7 +300,14 @@ do -- the title, the default message and its preview
 		all:SetPoint("LEFT", prev, "RIGHT", 2, 0)
 		all:SetScript("OnClick", function() Win.putAll(edit, #ESH.Enchants.tickedIDs()); Keep(edit) end)
 		Tip(all, ("Puts a place for every ticked enchant in the %s line, where the cursor is: {enchant1} / {enchant2} / ... as many as are ticked (one or none ticked: {enchant}). Type your words between them."):format(word))
-		len:SetPoint("LEFT", all, "RIGHT", 6, 0)
+		-- (0.29.0) Cut: puts {cut} in, the enchant's price at the universal cut (Settings)
+		local cut = Button(body, "Cut", 34, ("EnchSellerHelperSlot%sCut"):format(word))
+		cut:SetPoint("LEFT", all, "RIGHT", 2, 0)
+		cut:SetScript("OnClick", function() Win.putText(edit, "{cut}"); Keep(edit) end)
+		Tip(cut, function()
+			return ("Puts {cut} in the %s line, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets, \"20s (%s)\". With several ticked enchants, use {cut1}, {cut2} ..."):format(word, ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
+		end)
+		len:SetPoint("LEFT", cut, "RIGHT", 6, 0)
 		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep }
 		if kind == "ALL" then ui.edit = edit end
 	end

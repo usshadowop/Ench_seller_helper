@@ -39,7 +39,8 @@ have whispered so you never whisper anyone twice by accident.
     price turns green). `{price}`, `{matcost}`, `{diff}` and `{pct}` work in any line; with several ticked enchants,
     `{price1}`, `{price2}` ...
   - **Universal cut** (0.27.0, in Settings): one over- or undercut for every enchant without its own (`-25`, `+10`),
-    and `{cut}` or `[cut]` in any line puts its size in, "25%": `{enchant} {price}, my mats {cut} under AH`.
+    and `{cut}` or `[cut]` in a line (the **Cut** button beside each line puts it in) is the enchant's price at that
+    cut, then the cut: `Get {enchant} now for {cut}` sends "Get [Enchant] now for 20s (25% under AH mat cost)".
   - **`{bracer1}`** (left of the price): the enchant's own variable. A click puts it where you are typing, or in the line
     you last clicked into. Any line, Msg message or class whisper with `{bracer1}` in it sends that enchant's link
     there, ticked or not; a line that names its enchants this way needs nothing ticked. The numbers go A to Z within

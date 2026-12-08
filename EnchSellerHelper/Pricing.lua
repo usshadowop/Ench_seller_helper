@@ -39,7 +39,7 @@ local Pr = {}
 ESH.Pricing = Pr
 
 Pr.DEFAULT_LINE = "{enchant} {price} my mats {diff} raw AH mat cost."
-Pr.WORDS = { price = true, matcost = true, diff = true, pct = true }
+Pr.WORDS = { price = true, matcost = true, diff = true, pct = true, cut = true } -- (0.29.0: cut)
 Pr.MAT_ROWS = 6
 Pr.REPAINT = 5 -- seconds: windows showing prices are repainted this often (the scans move the prices)
 
@@ -247,32 +247,42 @@ function Pr.words(recipeID)
 		local e = ESH.Enchants.get(recipeID)
 		return nil, ("no price for %s: %s"):format(e and e.name or "that enchant", tostring(cost))
 	end
-	return { price = Pr.money(price), matcost = Pr.money(cost), diff = Pr.diffText(pct), pct = Pr.pctText(pct) }
+	return { price = Pr.money(price), matcost = Pr.money(cost), diff = Pr.diffText(pct), pct = Pr.pctText(pct), cut = Pr.cutWords(cost) }
 end
 
--- true when w is one of the price words ({price}, {price2}, {matcost} ...) or {cut}
+-- true when w is one of the price words ({price}, {price2}, {matcost}, {cut} ...)
 function Pr.isWord(w)
-	local lw = tostring(w or ""):lower()
-	if lw == "cut" then return true end
-	local base = lw:match("^(%a+)%d*$")
+	local base = tostring(w or ""):lower():match("^(%a+)%d*$")
 	return base ~= nil and Pr.WORDS[base] == true
 end
 
 -- (0.27.0) the universal cut: Settings' "Universal cut" box, the same number as /esh pricepct (db.priceDefault).
--- It prices every enchant without a percent of its own, and {cut} (or [cut]) puts its size in any line: "25%".
--- The sign is left out, so the line says itself whether it is under or over ("my mats {cut} under AH").
+-- It prices every enchant without a percent of its own.
+-- (0.29.0, the owner's call) {cut} (or [cut]) is the enchant's price at the universal cut, with the cut in brackets:
+-- "20s (25% under AH mat cost)"; {cut1}, {cut2} ... for several enchants, as {price1}. (0.27.0 put in only "25%".)
 function Pr.cut() return tonumber(ESH.db and ESH.db.priceDefault) or 0 end
 function Pr.cutText() return Num(math.abs(Pr.cut())) .. "%" end
+
+-- "25% under AH mat cost", "10% over AH mat cost", "at AH mat cost"
+function Pr.cutNote(n)
+	n = tonumber(n) or Pr.cut()
+	if n < 0 then return Num(-n) .. "% under AH mat cost" end
+	if n > 0 then return Num(n) .. "% over AH mat cost" end
+	return "at AH mat cost"
+end
+
+-- what {cut} puts in for a raw mat cost (copper): "20s (25% under AH mat cost)"
+function Pr.cutWords(cost)
+	local n = Pr.cut()
+	return ("%s (%s)"):format(Pr.money(Pr.round(cost * (1 + n / 100))), Pr.cutNote(n))
+end
 
 -- A template with the price words filled in for the enchants ids (in the order of {enchant1} ...), or nil and why.
 function Pr.fillWords(template, ids)
 	ids = ids or {}
 	local err
-	-- (0.27.0) {cut} and [cut], any case, need no enchant
-	template = template:gsub("[%[{][Cc][Uu][Tt][%]}]", function(m)
-		local a, z = m:sub(1, 1), m:sub(-1)
-		if (a == "[" and z == "]") or (a == "{" and z == "}") then return Pr.cutText() end
-	end)
+	-- [cut], [cut2] (any case) are {cut}, {cut2}
+	template = template:gsub("%[([Cc][Uu][Tt])(%d*)%]", "{%1%2}")
 	local out = template:gsub("{(%a+)(%d*)}", function(w, d)
 		if err then return nil end
 		local base = w:lower()
