@@ -1510,6 +1510,175 @@ do
 	wh.close()
 end
 
+print("== pricing from the auction house: the Price box and {price} (0.26.0)")
+do
+	local Pr = ESH.Pricing
+	local L = function(id) return ESH.Enchants.link(id) end
+	if not win.isShown() then W.slash("") end
+	ESH.db.showAll, win.ui.find = false, ""
+	ESH.Enchants.untickAll()
+	ESH.db.kindMessages, ESH.db.messages, ESH.db.useAll = {}, {}, false
+	ESH.char.enchants[7418].reagents = { { items = { 10940 }, need = 1 } }
+	ESH.char.enchants[7867].reagents = { { items = { 10940 }, need = 6 }, { items = { 10938 }, need = 2 } }
+	ESH.char.enchants[7454].reagents = nil
+	win.refresh()
+
+	-- money and percent as typed and as shown
+	check(Pr.money(0) == "0c" and Pr.money(45) == "45c" and Pr.money(2000) == "20s" and Pr.money(12345) == "1g 23s 45c" and Pr.money(10005) == "1g 5c", "money reads as chat writes it: 45c, 20s, 1g 23s 45c")
+	check(Pr.parseMoney("1g 20s") == 12000 and Pr.parseMoney("25s") == 2500 and Pr.parseMoney("250") == 250 and Pr.parseMoney("1g20s5c") == 12005 and Pr.parseMoney(" 2S ") == 200,
+		"a typed price: 1g 20s, 25s, 250 (copper), 1g20s5c")
+	check(Pr.parseMoney("abc") == nil and Pr.parseMoney("5x") == nil and Pr.parseMoney("") == nil, "not money: nil")
+	check(Pr.parsePct("+10") == 10 and Pr.parsePct("-25%") == -25 and Pr.parsePct(" 7.5 ") == 7.5 and Pr.parsePct("-100") == nil and Pr.parsePct("lots") == nil, "a percent: +10, -25%, 7.5; not -100 or words")
+	check(Pr.diffText(-25) == "25% less than" and Pr.diffText(10) == "10% more than" and Pr.diffText(0) == "the same as" and Pr.pctText(-25) == "-25%" and Pr.pctText(10) == "+10%",
+		"{diff}: 25% less than, 10% more than, the same as")
+
+	-- nothing to price with yet
+	check(_G.DisenchantFlips == nil and _G.TSM_API == nil, "(neither Disenchant Flips nor TSM is loaded yet)")
+	local p, why = Pr.price(7867)
+	check(p == nil and why:find("no price for Strange Dust, Lesser Magic Essence", 1, true) ~= nil, "with no prices anywhere: no price, and it names the materials")
+	check(rowFor(7867).price:IsShown() and rowFor(7867).price:GetText():find("Price", 1, true) ~= nil, "the row's price button says Price (grey) until there is one")
+	p, why = Pr.price(7454)
+	check(p == nil and why:find("open your Enchanting window once", 1, true) ~= nil, "an enchant whose materials are not known: open Enchanting once")
+
+	-- Disenchant Flips as its 0.8.0 shows itself: DisenchantFlips.Prices.price(itemID, house) -> price, kind, age, readings;
+	-- DisenchantFlips.House.current() / .name(house) (usshadowop/enchant_helper, DisenchantFlips/Prices.lua, House.lua)
+	local DFP = { faction = { [10940] = { 45, "live", 20, 5 } }, neutral = { [10938] = { 150, "last", 600, 1 } } }
+	_G.DisenchantFlips = {
+		House = { current = function() return "faction" end, name = function(h) return h == "neutral" and "neutral auction house" or "Horde auction house" end },
+		Prices = { price = function(id, house) local r = DFP[house][id]; if r then return r[1], r[2], r[3], r[4] end end },
+		Data = { MATS = { [10940] = "Strange Dust", [10938] = "Lesser Magic Essence" } },
+	}
+	local each, kind, info = Pr.matPrice(10940)
+	check(each == 45 and kind == "live" and info.n == 5, "a material's price: Disenchant Flips' live average (45c, 5 readings)")
+	each, kind, info = Pr.matPrice(10938)
+	check(each == 150 and kind == "last" and info.other and Pr.sourceText(kind, info) == "last read 10 min ago at the neutral auction house", "none at this house: the other house's, with its age")
+	DFP.neutral[10938] = { 150, "live", 5, 3 }
+	DFP.faction[10938] = { 160, "last", 3600, 1 }
+	each, kind = Pr.matPrice(10938)
+	check(each == 150 and kind == "live", "a live price at the other house beats an old one here")
+	DFP.faction[10938], DFP.neutral[10938] = nil, { 150, "last", 600, 1 }
+	local price, cost, pct, parts = Pr.price(7867)
+	check(cost == 6 * 45 + 2 * 150 and pct == 0 and price == 600 and #parts == 2, "Boots - Minor Agility: 6 dust x 45c + 2 essences x 1s 50c = 5s 70c, sold at 6s (rounded to the silver)")
+	win.refresh()
+	check(rowFor(7867).price:GetText() == "6s", "the row shows it")
+	W.tooltipLines = {}
+	rowFor(7867).price._scripts.OnEnter(rowFor(7867).price)
+	check(table.concat(W.tooltipLines, "|"):find("Raw mat cost 5s 70c", 1, true) ~= nil, "its tooltip: the mat cost and the percent")
+
+	-- the Price box
+	W.click(rowFor(7867).price)
+	local box = Pr.frame
+	check(box:IsShown() and Pr.id == 7867 and Pr.ui.title:GetText() == "Price: Enchant Boots - Minor Agility", "a click on it opens the Price box for that enchant")
+	check(Pr.ui.mats[1].name:GetText() == "6 x Strange Dust" and Pr.ui.mats[1].value:GetText():find("45c = 2s 70c", 1, true) and Pr.ui.mats[1].value:GetText():find("live, 5 readings", 1, true),
+		"each material: how many, each, for the enchant, and from where")
+	check(Pr.ui.mats[2].value:GetText():find("1s 50c = 3s", 1, true) and Pr.ui.mats[2].value:GetText():find("last read 10 min ago", 1, true), "(the essence: last read, its age)")
+	check(not Pr.ui.mats[3].name:IsShown() and not EnchSellerHelperPriceMat3:IsShown(), "no more rows than materials")
+	check(Pr.ui.cost:GetText():find("5s 70c", 1, true) ~= nil, "the raw AH mat cost")
+	W.keys(EnchSellerHelperPricePct, "-25")
+	check(ESH.db.priceAdjust[7867] == -25 and Pr.price(7867) == 400, "typing -25 in the percent box: kept, and the price is 4s (5s 70c less 25%, to the silver)")
+	check(Pr.ui.pctAfter:GetText():find("4s", 1, true) and Pr.ui.pctAfter:GetText():find("25% less than the mat cost", 1, true), "beside it: the price and what it is")
+	local LINE = L(7867) .. " 4s my mats 25% less than raw AH mat cost."
+	check(ESH.buildMessage("price:7867", "YELL") == LINE, "the price line, in the owner's words: [enchant] 4s my mats 25% less than raw AH mat cost.")
+	check(Pr.ui.preview:GetText():find(LINE, 1, true) ~= nil, "the box previews it, with its length")
+	W.sent = {}
+	W.click(EnchSellerHelperPriceYell)
+	check(#W.sent == 1 and lastSent().msg == LINE and lastSent().chatType == "YELL", "Yell sends it, once")
+	W.click(EnchSellerHelperPriceSay)
+	check(#W.sent == 2 and lastSent().chatType == "SAY", "Say too")
+
+	-- whispering it, with the usual check
+	W.click(EnchSellerHelperPriceWhisper)
+	check(wh.isOpen() and wh.recipeID == "price:7867" and wh.ui.enchant.text:GetText():find("(price line)", 1, true), "Whisper opens the whisper list with the price line")
+	W.units.nameplate7 = { name = "Pricey", player = true, faction = "Alliance", class = "MAGE", level = 30 }
+	W.fire("NAME_PLATE_UNIT_ADDED", "nameplate7")
+	wh.refresh()
+	local sentOK
+	W.press(function() sentOK = wh.whisper("Pricey") end)
+	check(sentOK and lastSent().msg == LINE and lastSent().chatType == "WHISPER", "a click on a name whispers them the price line")
+	check(wh.checked("pricey") and wh.checked("pricey").enchant == "Enchant Boots - Minor Agility (price line)", "and checks them off")
+	local again
+	W.press(function() again = select(2, wh.whisper("Pricey")) end)
+	check(again == "already whispered", "a second time asks first")
+	EnchSellerHelperAskFrame:Hide()
+	wh.close()
+
+	-- a price you type for a material
+	W.keys(EnchSellerHelperPriceMat2, "1s")
+	check(ESH.db.matPrices[10938] == 100 and select(2, Pr.matPrice(10938)) == "yours", "a price typed beside a material is kept and used first")
+	check(select(2, Pr.price(7867)) == 6 * 45 + 2 * 100, "the mat cost follows: 4s 70c")
+	EnchSellerHelperPriceMat2:SetText("")
+	EnchSellerHelperPriceMat2:ClearFocus()
+	check(ESH.db.matPrices[10938] == nil and select(2, Pr.matPrice(10938)) == "last", "emptied: the market's price again")
+	W.keys(EnchSellerHelperPriceMat1, "lots")
+	check(ESH.db.matPrices[10940] == nil, "words that are not money are not kept")
+	EnchSellerHelperPriceMat1:ClearFocus()
+	check(EnchSellerHelperPriceMat1:GetText() == "", "and the box goes back to what is kept")
+
+	-- the price line, edited
+	W.type(EnchSellerHelperPriceLine, "{enchant} for {price} (mats {matcost}, {pct})")
+	check(ESH.db.priceLine == "{enchant} for {price} (mats {matcost}, {pct})", "the price line is kept")
+	check(ESH.buildMessage("price:7867", "SAY") == L(7867) .. " for 4s (mats 5s 70c, -25%)", "{matcost} and {pct}")
+	W.click(EnchSellerHelperPriceLineDefault)
+	check(ESH.db.priceLine == nil and Pr.line() == Pr.DEFAULT_LINE, "Default: the starting line again")
+
+	-- this enchant's own buttons send it
+	W.click(EnchSellerHelperPriceOn)
+	check(Pr.isOn(7867) and select(3, ESH.template(7867, "SAY")) == "price", "ticked: this enchant's buttons send the price line")
+	win.refresh()
+	check(rowFor(7867).price:GetText():find("4s", 1, true) and rowFor(7867).price:GetText():find("ff40ff40", 1, true), "its price shows green")
+	W.run(3)
+	W.click(rowFor(7867).send.TRADE)
+	check(lastSent().msg == LINE and lastSent().chatType == "CHANNEL", "the row's Trade sends the price line")
+	ESH.setTemplate(7867, "Boots {enchant}")
+	check(ESH.buildMessage(7867, "SAY") == "Boots " .. L(7867), "a message of its own (Msg) still comes first")
+	ESH.setTemplate(7867, nil)
+	W.click(EnchSellerHelperPriceOn)
+	check(not Pr.isOn(7867) and ESH.buildMessage(7867, "SAY") == ESH.fill((ESH.lineFor("SAY")), L(7867)), "unticked: the usual line again")
+
+	-- {price} in any line
+	ESH.db.kindMessages.SAY = "{enchant} only {price}"
+	check(ESH.buildMessage(7418, "SAY") == L(7418) .. " only 45c", "{price} in the Say line: each enchant's own price (Bracer: 1 dust, the default 0%)")
+	W.slash("pricepct -10")
+	check(ESH.db.priceDefault == -10 and ESH.buildMessage(7418, "SAY") == L(7418) .. " only 41c", "/esh pricepct -10: enchants without their own percent are 10% under")
+	check(Pr.price(7867) == 400, "an enchant with its own keeps it")
+	ESH.Enchants.tick(7418, true)
+	ESH.Enchants.tick(7867, true)
+	local out, why2 = ESH.buildMessage(ESH.LIST, "SAY")
+	check(out == nil and why2:find("use {price1}, {price2}", 1, true) ~= nil, "two ticked and a bare {price}: not sent, it says to number them")
+	ESH.db.kindMessages.SAY = "{enchant1} {price1}, {enchant2} {price2}"
+	check(ESH.buildMessage(ESH.LIST, "SAY") == ("%s 41c, %s 4s"):format(L(7418), L(7867)), "{price1}, {price2}: each ticked enchant's price")
+	ESH.Enchants.untickAll()
+	ESH.db.kindMessages.SAY = "{bracer1} for {price}"
+	check(ESH.buildMessage(ESH.LIST, "SAY") == L(7418) .. " for 41c", "a line that names its one enchant: {price} is that one's")
+	DFP.faction[10940] = nil
+	out, why2 = ESH.buildMessage(7418, "SAY")
+	check(out == nil and why2:find("no price for Enchant Bracer - Minor Health", 1, true) ~= nil, "no price for a material: the line is not sent (never a wrong figure)")
+	W.sent = {}
+	W.click(rowFor(7418).send.SAY)
+	check(#W.sent == 0, "the row's Say sends nothing")
+
+	-- TSM when Disenchant Flips has nothing; Disenchant Flips failing is not an error
+	_G.TSM_API = { GetCustomPriceValue = function(src, item) if src == "DBMarket" and item == "i:10940" then return 50 end end }
+	each, kind = Pr.matPrice(10940)
+	check(each == 50 and kind == "tsm", "no Disenchant Flips price: TSM's DBMarket")
+	_G.DisenchantFlips.Prices.price = function() error("boom") end
+	each, kind = Pr.matPrice(10940)
+	check(each == 50 and kind == "tsm", "an error in Disenchant Flips does not break pricing")
+	_G.DisenchantFlips, _G.TSM_API = nil, nil
+	Pr.paint()
+	check(Pr.ui.source:GetText():find("Disenchant Flips is not loaded", 1, true) ~= nil, "without Disenchant Flips the box says so")
+
+	-- /esh price
+	box:Hide()
+	W.chat = {}
+	W.slash("price minor health")
+	check(box:IsShown() and Pr.id == 7418 and lastChat("Enchant Bracer - Minor Health: no price yet") ~= nil, "/esh price <name> opens the box for it and says the price")
+	box:Hide()
+	ESH.db.kindMessages, ESH.db.priceDefault, ESH.db.priceAdjust = {}, 0, {}
+	W.units.nameplate7 = nil
+	win.refresh()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

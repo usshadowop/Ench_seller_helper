@@ -112,9 +112,19 @@ function C.messageFor(file)
 	return C.fill(file, C.template(file), links)
 end
 
+-- (0.26.0) the recipeIDs of the class's enchants this character knows, in the order of C.links (for {price} ...)
+function C.ids(file)
+	local ids, set = {}, C.get(file)
+	if not set then return ids end
+	for _, id in ipairs(set.enchants) do
+		if ESH.Enchants.get(id) then ids[#ids + 1] = id end
+	end
+	return ids
+end
+
 -- ESH.fill, with the class's own words when a number has no enchant
 function C.fill(file, template, links)
-	local out, why, left = ESH.fill(template, links)
+	local out, why, left = ESH.fill(template, links, C.ids(file))
 	if out then return out, why, left end
 	for d in template:gmatch(ESH.SLOT) do
 		local k = tonumber(d)

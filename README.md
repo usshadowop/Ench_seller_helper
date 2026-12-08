@@ -30,7 +30,15 @@ have whispered so you never whisper anyone twice by accident.
     the lowest and highest level to list only people in that range (unknown levels stay on the list).
   - **Msg**: a message for that enchant alone, used by every button instead of the lines (a gold * shows it has
     one).
-  - **`{bracer1}`** (left of Say): the enchant's own variable. A click puts it where you are typing, or in the line
+  - **Price** (left of Say): the enchant's price, worked out from its materials' auction house prices (the scans of
+    your Disenchant Flips addon, else TSM, else a price you type) and your percent over or under that. A click opens
+    the **Price box**: each material's price and where it came from, the raw mat cost, a box for your percent (`-25`
+    or `+10`), the price line (to start with `{enchant} {price} my mats {diff} raw AH mat cost.`, which reads
+    "[Enchant] 4s my mats 25% less than raw AH mat cost."), and **Say**, **Yell**, **Trade**, **Whisper** to send it.
+    Tick "This enchant's own buttons ... send the price line" and the row's buttons and the macros send it too (the
+    price turns green). `{price}`, `{matcost}`, `{diff}` and `{pct}` work in any line; with several ticked enchants,
+    `{price1}`, `{price2}` ...
+  - **`{bracer1}`** (left of the price): the enchant's own variable. A click puts it where you are typing, or in the line
     you last clicked into. Any line, Msg message or class whisper with `{bracer1}` in it sends that enchant's link
     there, ticked or not; a line that names its enchants this way needs nothing ticked. The numbers go A to Z within
     each slot and stay put; an enchant learned later gets the next number.
@@ -93,6 +101,8 @@ People who only yell or post in Trade chat are not added: those reach far beyond
 | `/esh whisper [name]` | whisper your target (or that name) your ticked list, with the check |
 | `/esh classes` | class whispers: a whisper of its own for each class |
 | `/esh find` | the answers box: who answered your offers, with Find and Reply |
+| `/esh price <name>` | the Price box for the first enchant with that in its name |
+| `/esh pricepct <+n or -n>` | the percent for enchants without one of their own (0) |
 | `/esh minimap [on or off]` | show or hide the minimap button (drag it along the edge to move it) |
 | `/esh version` | the version you are running |
 

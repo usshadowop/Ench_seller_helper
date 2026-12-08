@@ -29,6 +29,9 @@
 	* Trade chat is a numbered channel: the first joined channel whose name starts with db.tradeChannel ("Trade",
 	  e.g. "Trade - City") or, when that setting is a number, that channel number.
 	* Chat lines are at most 255 characters, the link's hidden part included; a longer message is not sent.
+	* (0.26.0) {price}, {matcost}, {diff}, {pct} in any line: that enchant's price worked out from its materials'
+	  auction house prices (Pricing.lua; numbered {price1} ... for the ticked list). "price:ID" stands for an
+	  enchant's price line wherever a recipeID goes (the Price box's buttons).
 	* Never the whisper ("pst") sound: the owner's rule for every addon (the tests fail if a file names it).
 ]]
 
@@ -58,6 +61,11 @@ local DEFAULTS = {
 	levelFilter = false, -- (0.25.0) the whisper list shows only levelMin to levelMax (Whisper.lua)
 	levelMin = 1,
 	levelMax = 60,
+	priceLine = nil,     -- (0.26.0) the price line (Pricing.lua); nil: Pricing.DEFAULT_LINE
+	priceAdjust = {},    -- (0.26.0) [recipeID] = percent over (+) or under (-) the raw mat cost
+	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
+	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
+	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
 
@@ -155,9 +163,11 @@ end
 
 -- The message an enchant goes out with from a button (kind), as typed: its own when it has one, else the button's
 -- line. Second value: true when it is the enchant's own.
+-- (0.26.0) Next comes the price line, when that enchant is set to send it (Pricing.lua; third value "price").
 function ESH.template(recipeID, kind)
 	local own = ESH.db and ESH.db.messages[recipeID]
 	if type(own) == "string" and own:match("%S") then return own, true end
+	if ESH.Pricing and ESH.Pricing.isOn(recipeID) then return ESH.Pricing.line(), true, "price" end
 	return (ESH.lineFor(kind)), false
 end
 
@@ -178,7 +188,10 @@ end
 ESH.SLOT = "{[Ee][Nn][Cc][Hh][Aa][Nn][Tt](%d*)}"
 -- (0.24.0) any {word}: an enchant's own variable ({bracer1}, Enchants.var) when it is not one of the above
 ESH.NAMED = "{(%w+)}"
-local function IsSlotWord(w) return w:lower():match("^enchant%d*$") ~= nil end
+-- {enchant...}, and (0.26.0) the price words ({price}, {matcost}, {diff}, {pct}, Pricing.lua): not an enchant's name
+local function IsSlotWord(w)
+	return w:lower():match("^enchant%d*$") ~= nil or (ESH.Pricing ~= nil and ESH.Pricing.isWord(w))
+end
 
 -- (0.24.0) true when a line names an enchant by its variable ({bracer1}, or a word that is none: fill says so)
 function ESH.hasNamed(t)
@@ -199,10 +212,12 @@ end
 -- named that way is not put in again for {enchant}. With none of these, the links go in front. Returns the line and
 -- how many links it leaves out (0.19.0: numbers and no {enchant}; the owner sends several different lines), or nil
 -- and why: a number with no link for it, or a {word} that is no enchant of yours.
-function ESH.fill(template, links)
+-- (0.26.0) ids: the recipeIDs of links, in the same order, for the price words ({price}, {price1} ...; Pricing.lua);
+-- with none, the enchants the line names by variable, in the order named.
+function ESH.fill(template, links, ids)
 	if type(links) ~= "table" then links = { links } end
 	template = ESH.trim(template)
-	local used, slots, hasAll, named = {}, 0, false, {}
+	local used, slots, hasAll, named, namedIDs = {}, 0, false, {}, {}
 	for w in template:gmatch(ESH.NAMED) do
 		if not IsSlotWord(w) and not named[w:lower()] then
 			local id = ESH.Enchants.byVar(w)
@@ -211,8 +226,14 @@ function ESH.fill(template, links)
 			end
 			local link = ESH.Enchants.link(id)
 			named[w:lower()] = link
+			namedIDs[#namedIDs + 1] = id
 			for i, l in ipairs(links) do if l == link then used[i] = true end end
 		end
+	end
+	if ESH.Pricing then
+		local why
+		template, why = ESH.Pricing.fillWords(template, (type(ids) == "table" and #ids > 0) and ids or namedIDs)
+		if not template then return nil, why end
 	end
 	for d in template:gmatch(ESH.SLOT) do
 		slots = slots + 1
@@ -248,10 +269,19 @@ end
 function ESH.classOf(id)
 	return type(id) == "string" and id:match("^class:(.+)$") or nil
 end
+-- (0.26.0) "price:7418" stands for that enchant's price line (Pricing.lua, the Price box's buttons): its recipeID, or nil
+function ESH.priceOf(id)
+	return type(id) == "string" and tonumber(id:match("^price:(%d+)$")) or nil
+end
 
 function ESH.label(recipeID)
 	local class = ESH.classOf(recipeID)
 	if class then return ("your %s whisper"):format(ESH.Classes.name(class)) end
+	local priced = ESH.priceOf(recipeID)
+	if priced then
+		local n = ESH.label(priced)
+		return n and (n .. " (price line)") or nil
+	end
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 1 then return ESH.label(ids[1]) end
@@ -278,6 +308,11 @@ end
 function ESH.messageFor(recipeID, kind)
 	local class = ESH.classOf(recipeID)
 	if class then return ESH.Classes.messageFor(class) end
+	local priced = ESH.priceOf(recipeID)
+	if priced then
+		if not ESH.Enchants.get(priced) then return nil, "that enchant is not on your list" end
+		return ESH.fill(ESH.Pricing.line(), ESH.Enchants.link(priced), { priced })
+	end
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 0 then
@@ -287,11 +322,11 @@ function ESH.messageFor(recipeID, kind)
 			return nil, "nothing is ticked: tick the enchants you want in the line first, or put them in by name (the button beside each enchant)"
 		end
 		if #ids == 1 then return ESH.messageFor(ids[1], kind) end
-		return ESH.fill((ESH.lineFor(kind)), ESH.tickedLinks())
+		return ESH.fill((ESH.lineFor(kind)), ESH.tickedLinks(), ids)
 	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
 	if not e then return nil, "that enchant is not on your list" end
-	return ESH.fill((ESH.template(recipeID, kind)), ESH.Enchants.link(recipeID))
+	return ESH.fill((ESH.template(recipeID, kind)), ESH.Enchants.link(recipeID), { recipeID })
 end
 
 -- The line that goes out for an enchant (or the ticked list) from a button (kind), or nil and why not.
@@ -390,6 +425,8 @@ local function Help()
 	ESH.print("  /esh find                 - the answers box: who answered your offers, with Find and Reply")
 	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
+	ESH.print("  /esh price <enchant name>  - the Price box: what an enchant's materials cost, your price, the price line")
+	ESH.print("  /esh pricepct <+n|-n>      - the price, in percent over or under the mat cost, for enchants without their own (now %s)", ESH.Pricing.pctText(ESH.db.priceDefault))
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
 	ESH.print("  /esh version")
 end
@@ -438,6 +475,12 @@ function ESH.slash(msg)
 		if ESH.Classes then ESH.Classes.toggle() end
 	elseif cmd == "find" or cmd == "answers" then
 		if ESH.Find then ESH.Find.toggle() end
+	elseif cmd == "price" or cmd == "prices" then
+		ESH.Pricing.slash(rest)
+	elseif cmd == "pricepct" then
+		local n = ESH.Pricing.parsePct(rest)
+		if n then ESH.db.priceDefault = n; ESH.refresh() end
+		ESH.print("Enchants without a percent of their own are priced at %s the raw mat cost (%s).", ESH.Pricing.diffText(ESH.db.priceDefault), ESH.Pricing.pctText(ESH.db.priceDefault))
 	elseif cmd == "minimap" then
 		if ESH.Minimap and ESH.Minimap.slash then ESH.Minimap.slash(rest) else ESH.print("This client has no minimap.") end
 	elseif cmd == "version" then

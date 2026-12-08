@@ -390,7 +390,8 @@ local function RowTip(row)
 	else
 		local id = Wh.idFor(p.key, Wh.recipeID)
 		local msg, why = id and ESH.buildMessage(id, "WHISPER")
-		GameTooltip:AddLine(ESH.classOf(id) and ("Click to whisper them " .. ESH.label(id) .. ":") or (id == ESH.LIST and "Click to whisper them the ticked list:" or "Click to whisper them this enchant's message:"), 0.6, 1, 0.6, true)
+		GameTooltip:AddLine(ESH.classOf(id) and ("Click to whisper them " .. ESH.label(id) .. ":") or (id == ESH.LIST and "Click to whisper them the ticked list:")
+			or (ESH.priceOf(id) and "Click to whisper them the price line:") or "Click to whisper them this enchant's message:", 0.6, 1, 0.6, true)
 		if msg then
 			GameTooltip:AddLine(msg, 1, 1, 1, true)
 		else
@@ -478,6 +479,7 @@ function Wh.refresh()
 	if not (ESH.db and panel:IsShown()) then return end
 	local id = Wh.recipeID
 	local sends = (id == ESH.LIST and ESH.label(id)) or (id and ESH.Enchants.get(id) and ESH.Enchants.link(id))
+		or (ESH.priceOf(id) and ESH.Enchants.get(ESH.priceOf(id)) and (ESH.Enchants.link(ESH.priceOf(id)) .. " (price line)"))
 	-- (0.20.0) the classes with a whisper of their own, when the ticked list (or nothing) is picked
 	local classes = {}
 	if (id == nil or id == ESH.LIST) and ESH.Classes then

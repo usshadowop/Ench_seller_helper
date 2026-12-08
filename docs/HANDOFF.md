@@ -114,6 +114,21 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.26.0
+
+The owner asked to price each enchant from the auction house averages of his Disenchant Flips addon's scans (repo
+`usshadowop/enchant_helper`, folder `DisenchantFlips`, read at its 0.8.0), with a +/- percent per enchant, and to
+make a whisper or yell from it: "[enchant] 20s my mats 25% less than raw AH mat cost." Built as `Pricing.lua`: a
+price button on each row, the Price box, `{price}` / `{matcost}` / `{diff}` / `{pct}` in any line. Disenchant Flips
+is read through its own call, `DisenchantFlips.Prices.price(itemID, house)` (price, "live" / "last" / "tsm", age,
+readings) and `DisenchantFlips.House.current()` / `.name()`, guarded by `pcall`; it scans only the 24 dusts,
+essences and shards, so other materials come from TSM or a price the owner types in the box. If Disenchant Flips
+changes that call, `Pricing.matPrice` is the one place to follow it.
+
+Open for the owner: rounding is to the silver from 1s up (his example was "20s"); the default percent is 0
+(`/esh pricepct` only, not in Settings yet); whether a stale "last read" price should be refused rather than used
+with its age shown.
+
 ## Shipped: 0.25.0
 
 The owner asked for a min / max level filter in the whisper window, enabled by a tick box. Unknown and hidden (`??`)
@@ -277,6 +292,10 @@ Ask the owner to check, in this order:
    puts it at the cursor; the Classes window's list on the right fits and scrolls with the mouse wheel; a line naming
    enchants sends their links with nothing ticked.
    Level filter (0.25.0): the tick box and two boxes fit under Scan zone; ticked, the list keeps only that range.
+   Pricing (0.26.0): with Disenchant Flips enabled and a scan done, each row's price shows (rows still fit, "12g 34s"
+   not cut off); the Price box's materials match Disenchant Flips' own `/df prices`; -25 in the box gives the
+   expected price; Yell sends "[Enchant] 4s my mats 25% less than raw AH mat cost."; the box's Whisper whispers it
+   with a check; the tick makes the row's buttons and the macros send it.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

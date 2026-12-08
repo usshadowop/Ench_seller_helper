@@ -3,9 +3,46 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.25.0
+## 0.26.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: price each enchant from the live auction house prices of your Disenchant Flips scans, a +/- percent per
+enchant, and a whisper or yell made from it ("[enchant] 20s my mats 25% less than raw AH mat cost.").**
+
+- **A price beside every enchant** (left of its variable button), from its materials: need x price for each, at
+  Disenchant Flips' live price (the average of its last scan) at the auction house you are at, else at the other
+  house, else its last reading (with its age), else TSM's market value. Grey "Price" means a material has no price
+  yet. Hover it for the mat cost and your percent.
+- **The Price box** (click the price, or `/esh price <name>`): each material, its price each and for the enchant,
+  and where that came from (live, last read 10 min ago, TSM, your price); the raw AH mat cost; **Your price**, a
+  percent over or under it (`-25`, `+10`; empty: the default, 0%, set by `/esh pricepct -10`); the price line and
+  what it sends; and **Say**, **Yell**, **Trade**, **Whisper** (the whisper list, with its checks) to send it.
+  Prices are rounded to the silver from 1 silver up.
+- **Your own price for a material**: type it beside the material (45c, 1s 20c, 2g). It is used first, for every
+  enchant that uses it. This is the way to price what Disenchant Flips does not scan: it reads only the 24 dusts,
+  essences and shards, so vials, fangs, orbs and the like come from TSM or from you.
+- **The price line** starts as your words: `{enchant} {price} my mats {diff} raw AH mat cost.` Change it in the box
+  (Default puts it back). `{price}` is your price, `{matcost}` the raw mat cost, `{diff}` "25% less than" /
+  "10% more than" / "the same as", `{pct}` "-25%". They work in every line too (the lines at the top, Msg, class
+  whispers); with several ticked enchants use `{price1}`, `{price2}` ...
+- **Tick "This enchant's own buttons and the macros send the price line"** in the box and that enchant's row
+  buttons, the whisper list and the macros send it (its price shows green). A Msg message of its own still wins.
+- A line with a price that cannot be worked out is **not sent** and says which material has no price: never a wrong
+  figure in chat.
+
+What to watch for: Disenchant Flips must be enabled for its prices to be there (another addon's saved data loads only
+with it). Its prices are as fresh as its last scan: away from the auction house they show as "last read ... ago"
+(yellow in the box). The window is 62 pixels wider for the price button; check the rows still fit and the price
+text (up to "12g 34s") is not cut off. Open prices refresh every 5 seconds while the window or box is open.
+
+Not tested in game: all of it. Disenchant Flips was read from its own code (0.8.0, `DisenchantFlips.Prices.price`)
+and stood in for in the tests. Saved settings: five new ones (`priceLine`, `priceAdjust`, `priceDefault`, `priceOn`,
+`matPrices`); older builds ignore them.
+
+## 0.25.0
+
+Build: `8eebbfb5342a5ee7c6b234a21dcf273479da87b5` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/8eebbfb5342a5ee7c6b234a21dcf273479da87b5.zip))
 
 - **Level filter in the whisper list.** Under Scan zone: a tick box **Only levels**, then the lowest and highest
   level (1 and 60 to start with). Type the levels (Enter keeps them), tick the box, and the list shows only people in

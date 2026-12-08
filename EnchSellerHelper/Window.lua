@@ -21,6 +21,9 @@
 	* (0.24.0) Left of Say, the enchant's variable ({bracer1}, Enchants.var): a click puts it where you are typing
 	  (the Classes window's message or an enchant's own message, when you are in one), else in the line last clicked
 	  into (Win.putVar). Any line with it sends that enchant's link there. The window is 66 pixels wider for it.
+	* (0.26.0) Left of the variable, the enchant's price (Pricing.lua: its materials at the auction house's prices, your
+	  percent over or under); green when its buttons send the price line. A click opens the Price box. The window is
+	  62 pixels wider for it.
 	* (0.16.0) Before each name, the skill-up arrow (orange, yellow or green; the skill points beside an orange one
 	  when over 1); after it, "[n]": how many you can make. Both as the game's Enchanting list shows them
 	  (Enchants.lua: skillUp, count). The count follows your bags (BAG_UPDATE_DELAYED).
@@ -37,11 +40,11 @@ local ESH = _G.EnchSellerHelper
 local Win = {}
 ESH.Window = Win
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 756, 22, 15, -216
+local WIDTH, ROW_H, ROWS, ROWS_Y = 818, 22, 15, -216
 -- (0.16.0) the room a name has when the game has not laid the row out yet: the row (WIDTH - 40) less the tick box,
 -- icon and skill-up arrow (70; 0.24.0: Cast before them, 48 more) and the buttons (270; 0.24.0: the variable, 70
--- more) and a gap
-local NAME_W = WIDTH - 40 - 118 - 340 - 6
+-- more; 0.26.0: the price, 62 more) and a gap
+local NAME_W = WIDTH - 40 - 118 - 402 - 6
 local HEIGHT = -ROWS_Y + ROWS * ROW_H + 34
 
 local function Tip(widget, text)
@@ -493,7 +496,8 @@ local function MakeRow(i)
 	msg:SetScript("OnClick", function(self) Win.editMessage(self:GetParent().id) end)
 	Tip(msg, function(self)
 		local id = self:GetParent().id
-		local t, own = ESH.template(id)
+		local t, own, from = ESH.template(id)
+		if from == "price" then return "This enchant's buttons send the price line (the Price button beside it):\n|cffffffff" .. t .. "|r\n\nClick to give it a message of its own instead, for every button." end
 		if not own then return "This enchant goes out with each button's line (the lines at the top).\n\nClick to give it a message of its own, for every button." end
 		return "This enchant's own message, for every button:\n|cffffffff" .. t .. "|r\n\nClick to change it."
 	end)
@@ -513,6 +517,15 @@ local function MakeRow(i)
 		row.send[kind] = b
 		prev = b
 	end
+	-- (0.26.0) the price: opens the Price box (Pricing.lua); shows the price when the materials' prices are known
+	local price = Button(row, "Price", 56)
+	price:SetNormalFontObject("GameFontNormalSmall")
+	price:SetHighlightFontObject("GameFontHighlightSmall")
+	price:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+	price:SetScript("OnClick", function(self) ESH.Pricing.open(self:GetParent().id) end)
+	Tip(price, function(self) return ESH.Pricing.tip(self:GetParent().id) end)
+	row.price = price
+	prev = price
 	-- (0.21.0) Cast: the enchant, from here; (0.24.0) at the very left, before the tick box
 	local cast = Button(row, "Cast", 44)
 	cast:SetPoint("LEFT", 0, 0)
@@ -607,6 +620,7 @@ local function ShowEnchant(row, on)
 	row.msg:SetShown(on)
 	row.cast:SetShown(on)
 	row.var:SetShown(on)
+	row.price:SetShown(on)
 	row.whisper:SetShown(on)
 	for _, b in pairs(row.send) do b:SetShown(on) end
 	row.header:SetShown(not on)
@@ -699,17 +713,17 @@ end
 function Win.paintLines()
 	if not (ESH.db and win:IsShown() and ui.lines) then return end
 	local ticked = ESH.Enchants.tickedIDs()
-	local links, many
+	local links, many, ids
 	if #ticked > 1 then
-		links, many = ESH.tickedLinks(), true
+		links, many, ids = ESH.tickedLinks(), true, ticked
 	else
 		local id = ticked[1]
 		if not id then for _, r in ipairs(ui.list) do if r.id then id = r.id break end end end
-		links = id and ESH.Enchants.link(id)
+		links, ids = id and ESH.Enchants.link(id), { id }
 	end
 	local function Out(kind)
 		if not links then return nil end
-		return ESH.fill(Effective(kind), links)
+		return ESH.fill(Effective(kind), links, ids)
 	end
 	local function Len(out)
 		local len = ("%d/%d"):format(#out, ESH.MAX_CHAT)
@@ -820,13 +834,16 @@ function Win.refresh()
 				row.name.text:SetWidth(math.max(1, math.min(room - (showCount and ((row.count:GetStringWidth() or 24) + 4) or 0), textW)))
 			end
 			row.var:SetText("{" .. tostring(ESH.Enchants.var(r.id) or "?") .. "}")
-			local _, own = ESH.template(r.id)
-			row.msg:SetText(own and "Msg|cffffd100*|r" or "Msg")
+			local _, own, from = ESH.template(r.id)
+			row.msg:SetText((own and from ~= "price") and "Msg|cffffd100*|r" or "Msg")
+			-- (0.26.0) the price: what Pricing works out from the materials' prices, else "Price"
+			local price = ESH.Pricing.price(r.id)
+			row.price:SetText(price and ((from == "price" and "|cff40ff40" or "") .. ESH.Pricing.money(price) .. (from == "price" and "|r" or "")) or "|cff999999Price|r")
 			row.tick:SetChecked(isTicked[r.id] and true or false)
 			row.order:SetText(isTicked[r.id] and tostring(isTicked[r.id]) or "")
 			row.order:SetShown(isTicked[r.id] ~= nil and #ticked > 1)
 			local whisperFor = ESH.Whisper.isOpen() and ESH.Whisper.recipeID
-			row.sel:SetShown(whisperFor == r.id or (whisperFor == ESH.LIST and isTicked[r.id]) or false)
+			row.sel:SetShown(whisperFor == r.id or (whisperFor == ESH.LIST and isTicked[r.id]) or (whisperFor and ESH.priceOf(whisperFor) == r.id) or false)
 		end
 	end
 
@@ -911,7 +928,7 @@ do
 			box.info:SetText("Empty: it goes out with each button's line. {enchant} is where the link goes.")
 			return
 		end
-		local out, why = ESH.fill(t, ESH.Enchants.link(id))
+		local out, why = ESH.fill(t, ESH.Enchants.link(id), { id })
 		if not out then box.info:SetText("|cffff6060Will not send: " .. tostring(why) .. "|r") return end
 		local color = #out > ESH.MAX_CHAT and "|cffff6060" or ""
 		box.info:SetText(("%s%d/%d|r with the link, for every button. Empty: each button's line. {enchant} is where the link goes."):format(color, #out, ESH.MAX_CHAT))
