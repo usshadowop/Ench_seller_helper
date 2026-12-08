@@ -114,6 +114,14 @@ No `OnDefault`: the Options window's Defaults button leaves these settings alone
 wipe the owner's whisper times or Trade channel. Not opened from the addon (`Settings.OpenToCategory`): the cog and
 `/esh settings` keep opening the addon's own window.
 
+## Shipped: 0.18.0
+
+The owner asked for buttons that put `{enchant1}`, `{enchant2}`, `{enchant3}` in the lines. Done as 1, 2, 3 beside
+each line, inserting at the cursor (`EditBox:Insert`, as the game's macro window does for shift-clicked links). Found
+on the way: clicking a button leaves an edit box focused in this game (the macro window's link insert depends on
+it), so a line kept only on Enter or focus loss would send stale text from a click straight after typing. Lines are
+now kept as typed; Escape restores the text from when the box was clicked into.
+
 ## Shipped: 0.17.0
 
 The owner asked, one after the other, for a new `{enchant}` per ticked enchant so words can go between them, then for
@@ -195,7 +203,8 @@ Ask the owner to check, in this order:
    closed; nothing overlaps on long names.
    The lines (0.17.0): five lines fit, labels not overlapping the boxes, the lengths right of them, the window not
    too tall for the screen; the number on a ticked enchant's icon readable; Say, Yell, Trade and Whisper each send
-   their own line, and the All tick box makes them all send All.
+   their own line, and the All tick box makes them all send All. The 1, 2, 3 (0.18.0): put the text where the
+   cursor is; typing then clicking Trade at once sends what the line shows.
 7. **Open Enchanting** opens the window (if it does not, opening it from the spellbook does the same job).
 8. **Yell**, and **Trade** in a city. Outside a city Trade should say you are not in the channel.
 9. **Whisper**: the panel lists people. With friendly nameplates on, people standing near you should be there;

@@ -147,9 +147,21 @@ function Frame:ClearAllPoints() self._points = nil end
 -- text: a button's label, an edit box's contents (setting an edit box's text fires OnTextChanged, as in the game)
 function Frame:SetText(s)
 	self._text = s
+	self._cursor = nil -- the cursor goes to the end
 	if self._kind == "EditBox" then Fire(self, "OnTextChanged", false) end
 end
 function Frame:GetText() return self._text end
+-- An edit box's cursor: the number of letters before it, as GetCursorPosition gives it (the forever branch's
+-- ChatFrameUtilOverrides.lua reads the letter before the cursor as strsub(text, pos, pos)). Insert puts text there and
+-- moves the cursor past it; the game fires OnTextChanged for it, not as typed (userInput false).
+function Frame:GetCursorPosition() return self._cursor or #(self._text or "") end
+function Frame:SetCursorPosition(n) self._cursor = n end
+function Frame:Insert(s)
+	local text, at = self._text or "", self:GetCursorPosition()
+	self._text = text:sub(1, at) .. s .. text:sub(at + 1)
+	self._cursor = at + #s
+	Fire(self, "OnTextChanged", false)
+end
 function Frame:SetFocus() if not self._focus then self._focus = true; Fire(self, "OnEditFocusGained") end end
 function Frame:ClearFocus() if self._focus then self._focus = false; Fire(self, "OnEditFocusLost") end end
 function Frame:HasFocus() return self._focus or false end
@@ -210,6 +222,12 @@ function W.click(button, mouseButton)
 		Fire(button, "PostClick", mouseButton or "LeftButton", false)
 	end)
 	return true
+end
+-- types into an edit box, key by key as the player would (OnTextChanged with userInput true), without Enter
+function W.keys(edit, text)
+	edit:SetFocus()
+	edit._text, edit._cursor = (edit._text or "") .. text, nil
+	Fire(edit, "OnTextChanged", true)
 end
 -- types into an edit box and presses Enter
 function W.type(edit, text)

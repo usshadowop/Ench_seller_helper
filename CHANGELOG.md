@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.17.0
+## 0.18.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- **1, 2 and 3 buttons beside each line** put `{enchant1}`, `{enchant2}` and `{enchant3}` in that line where your
+  cursor is, so you don't have to type them. A space is added before or after when it would touch a word, none
+  before a comma. Click in the line first to choose where it goes; without that it goes at the end.
+- **Lines are kept as you type.** Before, a line was kept only on Enter or when you clicked away, and clicking a
+  button in this game does not take you out of a text box, so typing and then clicking Trade straight away sent the
+  old line. Now what the line shows is what goes out. **Escape** still puts back what the line was when you clicked
+  into it.
+
+What to watch for: each line's box is 82 pixels narrower to make room for the buttons (the text scrolls as
+before). For `{enchant4}` and up, type them: three links already fill most of the 255 characters chat takes. **Not
+tested in game yet.** Saved settings: none changed.
+
+## 0.17.0
+
+Build: `220056d73ae2709bc6c57beeb5fb655545150db9` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/220056d73ae2709bc6c57beeb5fb655545150db9.zip))
 
 - **A line for each button.** The message box at the top is now five lines: **All**, then **Say**, **Yell**,
   **Trade** and **Whisper**. Each button sends its own line (Whisper: the whisper list and the Whisper target

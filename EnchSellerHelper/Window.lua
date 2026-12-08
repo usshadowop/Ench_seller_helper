@@ -7,6 +7,8 @@
 	  link goes; {enchant1}, {enchant2}, ... the first, second, ... ticked enchant (the number on its icon). Right of
 	  each line, its length as it would go out now (chat takes 255 characters, the links included); under them, the
 	  line last clicked into in full: with the ticked list when two or more are ticked, else the first enchant listed.
+	* (0.18.0) The 1, 2 and 3 beside each line put {enchant1}, {enchant2}, {enchant3} in it where the cursor is
+	  (Win.putSlot). A line is kept as you type, so a button clicked straight after sends what the line shows.
 	* The ticked list (0.6.0): the tick box on a row puts that enchant in it. The list bar's Say, Yell, Trade and
 	  Whisper send every ticked enchant in one line (ESH.LIST, see the core); Untick all empties it.
 	* One row per enchant, grouped by slot. Shift-click a name: its link goes into your chat box. Hover: the game's
@@ -242,7 +244,7 @@ do -- the title, the default message and its preview
 		label:SetPoint("TOPLEFT", 34, y - 5)
 		label:SetText(word .. ":")
 		local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit" .. (kind == "ALL" and "" or word), body, "InputBoxTemplate")
-		edit:SetSize(WIDTH - 88 - 84, 20)
+		edit:SetSize(WIDTH - 88 - 166, 20)
 		edit:SetPoint("TOPLEFT", 88, y)
 		edit:SetAutoFocus(false)
 		edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -251,21 +253,40 @@ do -- the title, the default message and its preview
 		hint:SetText("empty: sends the All line")
 		hint:Hide()
 		local len = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-		len:SetPoint("LEFT", edit, "RIGHT", 6, 0)
 		len:SetWidth(72)
 		len:SetJustifyH("LEFT")
 		len:SetWordWrap(false)
 		local function Kept() return kind == "ALL" and ESH.db.message or (ESH.db.kindMessages[kind] or "") end
-		local function Save(self)
+		-- (0.18.0) kept as typed: clicking a button does not take the focus off a box in this game, so a line kept
+		-- only on Enter would send the old text from a click straight after typing
+		local function Keep(self)
 			if kind == "ALL" then ESH.setDefaultTemplate(self:GetText()) else ESH.setLine(kind, self:GetText()) end
-			self:SetText(Kept())
 		end
+		local function Save(self) Keep(self); self:SetText(Kept()) end
+		local before -- the line when you clicked into it: Escape puts it back
 		edit:SetScript("OnEnterPressed", function(self) Save(self); self:ClearFocus() end)
 		edit:SetScript("OnEditFocusLost", function(self) if ESH.db and self:GetText() ~= Kept() then Save(self) end end)
-		edit:SetScript("OnEscapePressed", function(self) self:SetText(Kept()); self:ClearFocus() end)
-		edit:SetScript("OnEditFocusGained", function() ui.previewKind = kind; Win.paintLines() end)
-		edit:SetScript("OnTextChanged", function() Win.paintLines() end)
-		Tip(edit, LINE_TIP[kind] .. "\n\n{enchant} is where the link goes (without it, in front). {enchant1}, {enchant2} ... are the first, second ... ticked enchant (the number on its icon), so you can put words between them. Enter keeps it.")
+		edit:SetScript("OnEscapePressed", function(self)
+			self:SetText(before or Kept())
+			Keep(self)
+			self:ClearFocus()
+		end)
+		edit:SetScript("OnEditFocusGained", function() before = Kept(); ui.previewKind = kind; Win.paintLines() end)
+		edit:SetScript("OnTextChanged", function(self, userInput)
+			if userInput and ESH.db then Keep(self) else Win.paintLines() end
+		end)
+		Tip(edit, LINE_TIP[kind] .. "\n\n{enchant} is where the link goes (without it, in front). {enchant1}, {enchant2} ... are the first, second ... ticked enchant (the number on its icon), so you can put words between them: the 1, 2 and 3 buttons put them in. Kept as you type; Escape puts back what was there.")
+
+		-- (0.18.0) 1, 2, 3: put {enchant1}, {enchant2}, {enchant3} in the line where the cursor is
+		local prev = edit
+		for n = 1, 3 do
+			local b = Button(body, tostring(n), 22, ("EnchSellerHelperSlot%s%d"):format(word, n))
+			b:SetPoint("LEFT", prev, "RIGHT", n == 1 and 6 or 2, 0)
+			b:SetScript("OnClick", function() Win.putSlot(edit, n); Keep(edit) end)
+			Tip(b, ("Puts {enchant%d} in the %s line, where the cursor is: the %s ticked enchant (the number %d on its icon)."):format(n, word, ({ "first", "second", "third" })[n], n))
+			prev = b
+		end
+		len:SetPoint("LEFT", prev, "RIGHT", 6, 0)
 		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept }
 		if kind == "ALL" then ui.edit = edit end
 	end
@@ -581,6 +602,19 @@ ui.empty = empty
 -------------------------------------------------------------------------------
 -- Drawing
 -------------------------------------------------------------------------------
+
+-- (0.18.0) Puts {enchant<n>} in a line where its cursor is, with a space before or after it where a word or
+-- another {enchant} touches it. The game's macro window inserts the same way (ChatFrameUtilOverrides.lua, forever
+-- branch: GetCursorPosition, the letter before it, Insert).
+function Win.putSlot(edit, n)
+	local slot = ("{enchant%d}"):format(n)
+	if not edit:HasFocus() then edit:SetFocus() end
+	local text = edit:GetText() or ""
+	local pos = edit:GetCursorPosition() or #text
+	if text:sub(pos, pos):match("[%w}]") then slot = " " .. slot end
+	if text:sub(pos + 1, pos + 1):match("[%w{]") then slot = slot .. " " end
+	edit:Insert(slot)
+end
 
 -- (0.17.0) The lines as typed, each as it would go out now, with the ticked list when two or more are ticked, else
 -- the first enchant listed (or the one ticked): its length right of it, and the line last clicked into in full under

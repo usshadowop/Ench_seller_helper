@@ -1021,6 +1021,47 @@ do
 	check(next(ESH.db.kindMessages) == nil and L.SAY.hint:IsShown(), "an emptied line is forgotten: it sends the All line again")
 end
 
+print("== 1, 2, 3: put {enchant1} ... in a line (0.18.0)")
+do
+	if not win.isShown() then W.slash("") end
+	local L = win.ui.lines
+	check(EnchSellerHelperSlotSay1 and EnchSellerHelperSlotSay3 and EnchSellerHelperSlotAll2 and EnchSellerHelperSlotWhisper1, "every line has its 1, 2 and 3")
+	local trade = L.TRADE.edit
+	W.click(EnchSellerHelperSlotTrade1)
+	check(trade:GetText() == "{enchant1}" and trade:HasFocus() and ESH.db.kindMessages.TRADE == "{enchant1}", "1 on an empty line: {enchant1}, kept at once, the cursor left in it")
+	W.keys(trade, " 5g")
+	check(ESH.db.kindMessages.TRADE == "{enchant1} 5g", "typing is kept as you type")
+	W.click(EnchSellerHelperSlotTrade2)
+	check(trade:GetText() == "{enchant1} 5g {enchant2}", "2: {enchant2} where the cursor is, a space before it")
+	trade:ClearFocus()
+	trade:SetFocus()
+	trade:SetText("WTS, your mats")
+	trade:SetCursorPosition(3)
+	W.click(EnchSellerHelperSlotTrade3)
+	check(trade:GetText() == "WTS {enchant3}, your mats" and ESH.db.kindMessages.TRADE == "WTS {enchant3}, your mats", "in the middle: a space after the word, none before the comma")
+	trade:SetCursorPosition(0)
+	W.click(EnchSellerHelperSlotTrade1)
+	check(trade:GetText() == "{enchant1} WTS {enchant3}, your mats", "at the start: a space after it")
+
+	-- what the line shows is what goes out, Enter or not
+	trade:SetText("")
+	trade:ClearFocus()
+	check(ESH.db.kindMessages.TRADE == nil, "emptied and clicked away from: forgotten")
+	W.keys(trade, "Trade: ")
+	W.click(EnchSellerHelperSlotTrade1)
+	W.keys(trade, " and ")
+	W.click(EnchSellerHelperSlotTrade2)
+	W.click(rowFor(7867).tick)
+	W.click(rowFor(7418).tick)
+	W.sent = {}
+	W.channels = W.channels or {}
+	local BOOTS3, BRACER3 = W.spellLink(7867, "Enchant Boots - Minor Agility"), W.spellLink(7418, "Enchant Bracer - Minor Health")
+	check(trade:HasFocus() and ESH.buildMessage(ESH.LIST, "TRADE") == "Trade: " .. BOOTS3 .. " and " .. BRACER3, "no Enter: the bar's Trade would send the line as it shows")
+	W.press(function() trade._scripts.OnEscapePressed(trade) end)
+	check(trade:GetText() == "" and ESH.db.kindMessages.TRADE == nil and not trade:HasFocus(), "Escape puts back what was there when you clicked in (empty here)")
+	W.click(EnchSellerHelperUntickButton)
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")
