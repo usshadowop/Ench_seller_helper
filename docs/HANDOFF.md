@@ -336,3 +336,11 @@ Ask the owner to check, in this order:
 - Whisper checks are per character. If the owner sells from two enchanters, they may want them shared.
 - `Nearby.lua` leaves out the other faction only where the game says which faction someone is (units); a /say from
   the other faction (in their language) is still listed.
+- Offered to the owner during 0.16.0 to 0.25.0 and not taken up yet (do none of them without a yes): remove the
+  redundant "Settings" text button (the cog does the same); show `[0]` counts too; a "Where?" (/who) button on the
+  answers box; a row button whose line has two places sending something instead of refusing; several lines per
+  class whisper (would clash with the no-spam rule: one line per click); trimming the class list to Forever's
+  playable classes (the owner to say which); `ClickTargetTradeButton(7)` to put a cast enchant in the trade slot
+  without the item click (undocumented, may be protected).
+- Waiting on the owner from the game: whether Cast's automatic open needs a second click ("click Cast again"),
+  and whether the trade keeps the enchant after the addon closes Enchanting (0.22.0).
