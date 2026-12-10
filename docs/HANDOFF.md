@@ -290,6 +290,19 @@ panel would make the panel, `Window.body` and the main window implicitly protect
 hidden or laid out in combat. If the owner wants one click, the way is a separate small secure frame under
 `UIParent` (like the answers box), not buttons in the rows. Panel `WIDTH` 300 -> 340.
 
+## Shipped: 0.31.1
+
+**Forever has surnames.** The owner's screenshot: nameplate "Pub Axe", the addon's list "Pub-Axe", Find "Not in
+sight" with him beside them. `UnitName(unit)` returns name, surname (`Blizzard_FrameXMLUtil/Camelot/NameUtil.lua`:
+`FormatUnitNameForDisplay` joins them with `Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR`;
+`C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator` exists for links). `Nearby.key` takes the second value as a
+realm and keeps "Pub-Axe", which whispers fine (Big-Merco got a check) but `/targetexact Pub-Axe` finds nobody.
+`Find.macro` now tries "Pub Axe", then `[noexists]` "Pub-Axe", then `[noexists]` "Pub". **Open:** which form
+`TargetUnit` takes is unknown; ask the owner. The "realm" wording all through `Nearby.lua` is really the surname.
+The owner also asked whether the addon could set a target marker itself instead of pinging: Find already does `/tm`
+(the star), which needs the target too; untried idea: `SetRaidTarget("nameplateN", n)` from a plain click needs no
+target and no name (not in the generated API docs, so whether an addon may call it on Forever is unknown).
+
 ## Confirmed in game
 
 - Pinging and the star work **with no group** (owner, while 0.29.0 was out: "it does work alone").
@@ -307,6 +320,7 @@ From the owner's screenshots, 0.4.0:
 
 Ask the owner to check, in this order:
 
+0. Find on someone with a surname (0.31.1): the row says Found, star and ping on them.
 0. Ping on the whisper list (0.31.0): the button at the end of each row, not over the text; it whispers nobody.
 0. Ping status (0.30.0): click Re-ping fast several times until the game refuses one; the row should give the
    game's reason and "Again in Ns", not "pinged". "Re-ping" fits on the button.

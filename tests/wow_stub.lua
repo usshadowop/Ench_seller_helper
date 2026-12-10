@@ -262,9 +262,15 @@ function W.runMacroText(text)
 			W.units.target = nil
 			W.fire("PLAYER_TARGET_CHANGED")
 		elseif cmd == "targetexact" then
+			-- [noexists]: only when nothing is targeted (SecureCmdOptionParse)
+			local cond, arg = rest:match("^%[(%a+)%]%s*(.*)$")
+			if cond then rest = arg end
 			for token, u in pairs(W.units) do
-				local full = u.realm and (u.name .. "-" .. u.realm) or u.name
-				if token ~= "player" and token ~= "target" and u.player and (u.name:lower() == rest:lower() or full:lower() == rest:lower()) then
+				-- a surname (the unit's "realm" here: UnitName's second value) [source: the owner's screenshot with
+				-- 0.31.0: "Pub Axe" on the nameplate, /targetexact Pub-Axe finds nobody. That "Pub Axe" is the form
+				-- the game takes is a guess from NameUtil.FormatUnitNameForDisplay, not seen in game]
+				local full = u.realm and (u.name .. " " .. u.realm) or u.name
+				if (cond ~= "noexists" or not W.units.target) and token ~= "player" and token ~= "target" and u.player and full:lower() == rest:lower() then
 					W.units.target = u
 					break
 				end

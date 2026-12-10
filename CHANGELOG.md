@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.31.0
+## 0.31.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your report: Find says "Not in sight" for Pub-Axe, who is standing right next to you.**
+
+- **The cause, from your screenshot: people with a surname.** The game shows him as "Pub Axe"; the addon keeps him
+  as "Pub-Axe" (the form a whisper takes) and Find asked the game to target "Pub-Axe", which finds nobody. People
+  with one name worked, which is why it worked only sometimes.
+- **Find now tries "Pub Axe" first, then "Pub-Axe", then "Pub"**, each only while nothing is targeted yet. The star
+  and the ping follow as before.
+- Not tested in game, and I do not know which of the three the game takes: please try Find on someone with a
+  surname and tell me whether the row says Found. If the last try ("Pub") catches a different Pub, chat says who was
+  targeted instead.
+- Saved settings: unchanged.
+
+## 0.31.0
+
+Build: `04d05152` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/04d051520ddaecb258d200d408202b93aaf92c28.zip))
 
 **Your ask: a Ping button next to the names in the helper, to test the ping without whispering anyone.**
 

@@ -981,6 +981,17 @@ check(#W.pings == pingsT and EnchSellerHelperFind1:GetText() == "Find", "(0.31.0
 W.click(EnchSellerHelperFind1)
 check(#W.pings == pingsT + 1 and W.pings[#W.pings].name == "Tessa" and Fd.ui.rows[1].why:GetText():find("Found: targeted and pinged", 1, true) and #W.sent == sentT, "(0.31.0) Find there targets and pings them, still with no whisper")
 Fd.close()
+-- (0.31.1) someone with a surname
+W.units.nameplate8 = { name = "Pub", realm = "Axe", player = true, faction = "Alliance", class = "WARRIOR", level = 25 }
+W.fire("NAME_PLATE_UNIT_ADDED", "nameplate8")
+check(ESH.Nearby.people["pub-axe"] ~= nil and ESH.Nearby.people["pub-axe"].name == "Pub-Axe", "(0.31.1) (Pub Axe, name and surname, is kept as Pub-Axe)")
+Fd.test(ESH.Nearby.people["pub-axe"])
+check(EnchSellerHelperFind1:GetAttribute("macrotext") == "/cleartarget\n/targetexact Pub Axe\n/targetexact [noexists] Pub-Axe\n/targetexact [noexists] Pub\n/tm [@target,exists] !1\n/ping [@target,exists] 3",
+	"(0.31.1) Find tries a surnamed name as 'Pub Axe', then 'Pub-Axe', then 'Pub', each only while nothing is targeted")
+pingsT = #W.pings
+W.click(EnchSellerHelperFind1)
+check(W.units.target == W.units.nameplate8 and #W.pings == pingsT + 1 and Fd.ui.rows[1].why:GetText():find("Found: targeted and pinged", 1, true), "(0.31.1) and finds them: targeted, pinged once, the row says found")
+Fd.close()
 check(#W.violations == violationsBefore, "nothing done to a locked frame in combat")
 
 print("== a line per button, and a place per enchant (0.17.0)")

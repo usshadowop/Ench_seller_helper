@@ -76,8 +76,20 @@ function F.why(key)
 end
 
 -- The slash commands the Find button runs for this name.
+-- (0.31.1) Forever has surnames: UnitName gives name, surname (Blizzard_FrameXMLUtil/Camelot/NameUtil.lua), the
+-- nameplate shows "Pub Axe", and the addon keeps them as "Pub-Axe" (the form a whisper takes). /targetexact Pub-Axe
+-- finds nobody (the owner's screenshot, 0.31.0), so someone with a surname is tried as "Pub Axe" first, then
+-- "Pub-Axe", then "Pub"; each later try only when nothing is targeted yet. Which form the game takes is not known.
 function F.macro(name)
-	local lines = { "/cleartarget", "/targetexact " .. name }
+	local lines = { "/cleartarget" }
+	local first, sur = name:match("^([^%-]+)%-(.+)$")
+	if first then
+		lines[#lines + 1] = "/targetexact " .. first .. " " .. sur
+		lines[#lines + 1] = "/targetexact [noexists] " .. name
+		lines[#lines + 1] = "/targetexact [noexists] " .. first
+	else
+		lines[#lines + 1] = "/targetexact " .. name
+	end
 	if ESH.db and ESH.db.findMark then lines[#lines + 1] = "/tm [@target,exists] !" .. F.MARK end
 	lines[#lines + 1] = "/ping [@target,exists] " .. F.PING
 	return table.concat(lines, "\n")
@@ -220,7 +232,9 @@ for i = 1, F.ROWS do
 		if not a.found then a.pingError, a.pingRetry = nil, nil end
 		Label(row)
 		Paint(row)
-		if not a.found then
+		if not a.found and k then
+			ESH.print("Find targeted %s, not %s: the nearest match to the name. Reply and ask where they are.", UnitName("target") or "someone else", a.name)
+		elseif not a.found then
 			ESH.print("%s is not in sight. /targetexact only reaches someone near you; Reply and ask where they are.", a.name)
 		end
 	end)
