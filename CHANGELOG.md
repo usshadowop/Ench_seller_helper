@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.30.0
+## 0.31.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a Ping button next to the names in the helper, to test the ping without whispering anyone.**
+
+- **Every name on the whisper list has a small Ping button** at the right of its row. It sends no whisper and puts no
+  check beside them.
+- **It takes two clicks.** Ping puts the person on top of the answers box ("added to test the ping"); **Find** there
+  targets and pings them, and the row says whether the game took the ping. Then Re-ping as often as you like.
+  Why not one click: a button that targets someone is a locked kind of button, and one inside the main window would
+  stop the whole window opening, closing and updating while you are in combat.
+- The whisper list is 40 pixels wider to make room. Clicking the name itself still whispers, as before: aim for the
+  button.
+- Not tested in game. Watch for: the Ping button sitting neatly at the end of each row, not over the "nearby" /
+  "whispered 5 min ago" text.
+- Saved settings: unchanged.
+
+## 0.30.0
+
+Build: `0eff0fec` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/0eff0fecc4ddd30c1fa026f4ee4bc3b4c1e269b5.zip))
 
 **Your ask: see in the answers box whether each person's ping really went out, and a button to ping them again.**
 

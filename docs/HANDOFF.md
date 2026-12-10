@@ -281,6 +281,15 @@ and a `FailedSilent` refusal can never be seen. If the owner sees the game's red
 "pinged", the event is not the signal and the status has to go back to "targeted" only. Do not `git grep` the
 blobless clone of `wow-ui-source`: it fetches every file one by one; `git show HEAD:<path> | grep` instead.
 
+## Shipped: 0.31.0
+
+The owner asked for a Ping button next to the names on the whisper list, to test pinging without whispering. Built
+as a plain button per row that calls `Find.test(person)` (into the answers box, no whisper, no check); the box's
+Find does the targeting and pinging. Two clicks on purpose: a `SecureActionButtonTemplate` button inside the whisper
+panel would make the panel, `Window.body` and the main window implicitly protected, so none of them could be shown,
+hidden or laid out in combat. If the owner wants one click, the way is a separate small secure frame under
+`UIParent` (like the answers box), not buttons in the rows. Panel `WIDTH` 300 -> 340.
+
 ## Confirmed in game
 
 - Pinging and the star work **with no group** (owner, while 0.29.0 was out: "it does work alone").
@@ -298,6 +307,7 @@ From the owner's screenshots, 0.4.0:
 
 Ask the owner to check, in this order:
 
+0. Ping on the whisper list (0.31.0): the button at the end of each row, not over the text; it whispers nobody.
 0. Ping status (0.30.0): click Re-ping fast several times until the game refuses one; the row should give the
    game's reason and "Again in Ns", not "pinged". "Re-ping" fits on the button.
 1. The blue spell link (0.5.0): Say on an enchant shows `[Enchant ...]` in blue, and clicking it in chat opens the

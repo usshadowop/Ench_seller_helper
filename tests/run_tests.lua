@@ -966,6 +966,21 @@ W.slash("find")
 check(Fd.frame:IsShown() and #Fd.list == 4, "/esh find opens it again, with the answers kept")
 W.slash("find")
 check(not Fd.frame:IsShown(), "and closes it")
+-- (0.31.0) the whisper list's Ping button
+W.units.nameplate7 = { name = "Tessa", player = true, faction = "Alliance", class = "MAGE", level = 12 }
+W.fire("NAME_PLATE_UNIT_ADDED", "nameplate7")
+ESH.Whisper.open(ESH.LIST)
+local pingRow
+for _, row in ipairs(ESH.Whisper.ui.rows) do if row.person and row.person.name == "Tessa" then pingRow = row end end
+check(pingRow ~= nil and pingRow.ping:IsVisible() and pingRow.ping:GetText() == "Ping", "(0.31.0) each name on the whisper list has a Ping button")
+local sentT, pingsT = #W.sent, #W.pings
+W.click(pingRow.ping)
+check(#W.sent == sentT and ESH.Whisper.checked("tessa") == nil, "(0.31.0) Ping whispers nobody and puts no check beside them")
+check(Fd.frame:IsShown() and Fd.ui.rows[1].answer.name == "Tessa" and Fd.ui.rows[1].why:GetText():find("added to test the ping", 1, true) and Fd.ui.rows[1].said:GetText() == "", "(0.31.0) it puts them on top of the answers box, as a test")
+check(#W.pings == pingsT and EnchSellerHelperFind1:GetText() == "Find", "(0.31.0) nothing is pinged yet: that takes the Find click")
+W.click(EnchSellerHelperFind1)
+check(#W.pings == pingsT + 1 and W.pings[#W.pings].name == "Tessa" and Fd.ui.rows[1].why:GetText():find("Found: targeted and pinged", 1, true) and #W.sent == sentT, "(0.31.0) Find there targets and pings them, still with no whisper")
+Fd.close()
 check(#W.violations == violationsBefore, "nothing done to a locked frame in combat")
 
 print("== a line per button, and a place per enchant (0.17.0)")

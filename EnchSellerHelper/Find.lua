@@ -29,7 +29,8 @@
   Once someone is found their button reads Re-ping: every ping is one click (C_Ping.SendMacroPing is
   HasRestrictions, so no timer may ping again by itself). Not checked in game: that the event fires for a refused
   macro ping.
-	* Reply opens your chat box with a whisper to them (ChatFrameUtil.SendTell): nothing is sent until you press Enter.
+	* (0.31.0) F.test(person): the whisper list's Ping button puts someone in the box with no whisper, to try Find on.
+* Reply opens your chat box with a whisper to them (ChatFrameUtil.SendTell): nothing is sent until you press Enter.
 	* In combat the game locks secure buttons and the frames that hold them (no attribute, show, hide or size changes
 	  from an addon). Answers that come in then are said in chat at once and laid out when combat ends; the box's
 	  close buttons wait for the end of combat too.
@@ -285,6 +286,13 @@ function F.add(key, name, text, why, class)
 		return
 	end
 	F.open()
+end
+
+-- (0.31.0) The whisper list's Ping button: someone from the list goes into the box to try Find on, with no whisper
+-- sent and no whisper check made.
+function F.test(p)
+	if not (p and p.key and p.name) then return end
+	F.add(p.key, p.name, nil, "added to test the ping", p.class)
 end
 
 function F.dismiss(a)

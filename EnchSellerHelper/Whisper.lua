@@ -39,7 +39,7 @@ local Wh = {}
 ESH.Whisper = Wh
 local Tip, Button = ESH.tip, ESH.button
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 300, 20, 16, -124 -- (0.25.0: 24 lower, for the level filter)
+local WIDTH, ROW_H, ROWS, ROWS_Y = 340, 20, 16, -124 -- (0.25.0: 24 lower, for the level filter; 0.31.0: 40 wider, for Ping)
 local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
 -------------------------------------------------------------------------------
@@ -423,8 +423,16 @@ for i = 1, ROWS do
 	name:SetWordWrap(false)
 	row.nameText = name
 	local info = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	info:SetPoint("RIGHT", -2, 0)
+	info:SetPoint("RIGHT", -42, 0)
 	info:SetPoint("LEFT", name, "RIGHT", 4, 0)
+	-- (0.31.0) Ping: puts them in the answers box (Find.lua) without whispering them; its Find button there targets
+	-- and pings them. Not a secure button here: one inside this panel would lock the whole main window in combat.
+	local ping = Button(row, "Ping", 38, "EnchSellerHelperWhisperPing" .. i)
+	ping:SetHeight(ROW_H - 2)
+	ping:SetPoint("RIGHT", -2, 0)
+	ping:SetScript("OnClick", function() if row.person and ESH.Find then ESH.Find.test(row.person) end end)
+	Tip(ping, "Test the ping on them: puts them in the answers box, where Find targets and pings them and says whether the game took the ping.\n\nDoes not whisper them, and puts no check beside them.")
+	row.ping = ping
 	info:SetJustifyH("RIGHT")
 	info:SetWordWrap(false)
 	row.info = info
