@@ -21,6 +21,14 @@
 	  first, so when they are not near nobody else gets pinged or starred. A ping and a star show to you and your
 	  group only. Whether the server lets you ping or mark with no group is not in the client's code: check in game.
 	  The button acts on the mouse button's release (useOnKeyDown false), so its PostClick sees the result.
+* (0.30.0) Whether the ping went out. /ping hands nothing back, but the game's own PingManager (Blizzard_PingUI/
+  Blizzard_PingManager.lua, SendMacroPing -> SendPing) gets the result at once and, when it is not Success, shows
+  the reason through C_PingSecure.DisplayError; PING_SYSTEM_ERROR (PingManagerDocumentation.lua, for every addon)
+  carries that text. So: targeted and no PING_SYSTEM_ERROR during the click (or F.ERROR_SECONDS after it) = pinged;
+  otherwise the row shows the game's reason, and how long the ping cooldown (C_Ping.GetCooldownInfo) still runs.
+  Once someone is found their button reads Re-ping: every ping is one click (C_Ping.SendMacroPing is
+  HasRestrictions, so no timer may ping again by itself). Not checked in game: that the event fires for a refused
+  macro ping.
 	* Reply opens your chat box with a whisper to them (ChatFrameUtil.SendTell): nothing is sent until you press Enter.
 	* In combat the game locks secure buttons and the frames that hold them (no attribute, show, hide or size changes
 	  from an addon). Answers that come in then are said in chat at once and laid out when combat ends; the box's
@@ -36,7 +44,8 @@ F.ROWS = 4
 F.POST_MINUTES = 10 -- a whisper this soon after a Say, Yell or Trade post counts as an answer to it
 F.MARK = 1          -- the star
 F.PING = "3"        -- /ping's "On My Way" (SlashCommandsOverrides.lua: "3" = Enum.PingSubjectType.OnMyWay)
-F.list = {}         -- { key, name, short, text, why, class, at, found }
+F.ERROR_SECONDS = 2 -- a PING_SYSTEM_ERROR this soon after a Find click belongs to that click
+F.list = {}         -- { key, name, short, text, why, class, at, found, pings, pingError, pingRetry }
 
 local WIDTH, ROW_H, TOP = 380, 52, -30
 local KIND_NAME = { SAY = "/say", YELL = "yell", TRADE = "Trade" }
@@ -129,10 +138,21 @@ local function Paint(row)
 	local level = ESH.Whisper.levelText(p and p.level)
 	row.name:SetText(hex .. a.name .. "|r" .. (level ~= "" and ("  |cffccccccLevel " .. level .. "|r") or ""))
 	local status = ""
-	if a.found == true then status = "|cff40ff40Found: targeted and pinged.|r  "
+	if a.found == true and a.pingError then
+		local wait = a.pingRetry and math.ceil(a.pingRetry - GetTime()) or 0
+		status = ("|cffffd040Targeted, but the ping was refused%s%s|r  "):format(
+			a.pingError ~= "" and (": " .. a.pingError) or ".", wait > 0 and (" Again in " .. wait .. "s.") or " Click Re-ping.")
+	elseif a.found == true then
+		status = ("|cff40ff40Found: targeted and pinged%s.|r  "):format((a.pings or 0) > 1 and (" " .. a.pings .. " times") or "")
 	elseif a.found == false then status = "|cffff8040Not in sight: they need to be near you.|r  " end
 	row.why:SetText(status .. a.why .. ", " .. ESH.ago(time() - a.at))
 	row.said:SetText(a.text and ('"' .. a.text .. '"') or "")
+end
+
+-- the Find button's label: Re-ping once they were found. Not in combat (a secure button), layout does it after.
+local function Label(row)
+	if Locked() then F.layoutAfterCombat = true return end
+	row.find:SetText((row.answer and row.answer.found) and "Re-ping" or "Find")
 end
 
 for i = 1, F.ROWS do
@@ -183,11 +203,21 @@ for i = 1, F.ROWS do
 	find:RegisterForClicks("LeftButtonUp")
 	find:SetAttribute("type", "macro")
 	find:SetAttribute("useOnKeyDown", false)
+	find:SetScript("PreClick", function()
+		local a = row.answer
+		if not a then return end
+		a.pingError, a.pingRetry = nil, nil
+		F.clicked, F.clickedAt, F.inClick = a, GetTime(), true
+	end)
 	find:SetScript("PostClick", function()
 		local a = row.answer
+		F.inClick = nil
 		if not a then return end
 		local k = UnitExists("target") and ESH.Nearby.key(UnitName("target")) or nil
 		a.found = (k ~= nil and k == a.key)
+		if a.found and not a.pingError then a.pings = (a.pings or 0) + 1 end
+		if not a.found then a.pingError, a.pingRetry = nil, nil end
+		Label(row)
 		Paint(row)
 		if not a.found then
 			ESH.print("%s is not in sight. /targetexact only reaches someone near you; Reply and ask where they are.", a.name)
@@ -195,7 +225,7 @@ for i = 1, F.ROWS do
 	end)
 	Tip(find, function()
 		local a = row.answer
-		return a and ("Targets %s and pings them%s, so you can see where they stand. They must be near enough to be in sight. The ping%s shows to you and your group only."):format(
+		return a and ("Targets %s and pings them%s, so you can see where they stand. They must be near enough to be in sight. The ping%s shows to you and your group only.\n\nClick again to ping again: each ping needs its own click. The row says when the game refused the ping, and why."):format(
 			a.name, (ESH.db and ESH.db.findMark) and " and puts a star over them" or "", (ESH.db and ESH.db.findMark) and " and the star" or "")
 	end)
 	row.find, row.reply, row.dismiss = find, reply, dismiss
@@ -213,6 +243,7 @@ function F.layout()
 		if a then
 			n = n + 1
 			row.find:SetAttribute("macrotext", F.macro(a.name))
+			Label(row)
 			row:Show()
 			Paint(row)
 		else
@@ -270,6 +301,21 @@ ESH.on("CHAT_MSG_WHISPER", function(text, sender, _, _, _, _, _, _, _, _, _, gui
 	local why = F.why(key)
 	if not why then return end
 	F.add(key, full, Plain(text), why, ESH.Nearby.classFromGUID and ESH.Nearby.classFromGUID(guid) or nil)
+end)
+
+-- The game refused a ping (too many at once, pings turned off, ...): its text, for the row whose Find was just
+-- clicked. It comes during the click; ERROR_SECONDS allows for one that comes a moment after.
+ESH.on("PING_SYSTEM_ERROR", function(err)
+	local a = F.clicked
+	if not a or not F.clickedAt or GetTime() - F.clickedAt > F.ERROR_SECONDS then return end
+	-- one that comes after the click: PostClick has counted that ping already
+	if not F.inClick and a.found and not a.pingError and (a.pings or 0) > 0 then a.pings = a.pings - 1 end
+	err = Plain(err)
+	a.pingError = type(err) == "string" and err or ""
+	local cd = C_Ping and C_Ping.GetCooldownInfo and C_Ping.GetCooldownInfo()
+	local endMs = type(cd) == "table" and Plain(cd.endTimeMs) or nil
+	a.pingRetry = (type(endMs) == "number" and endMs / 1000 > GetTime()) and endMs / 1000 or nil
+	for _, row in ipairs(ui.rows) do if row.answer == a then Paint(row) end end
 end)
 
 ESH.on("PLAYER_REGEN_ENABLED", function()

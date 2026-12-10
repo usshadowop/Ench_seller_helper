@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.29.0
+## 0.30.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: see in the answers box whether each person's ping really went out, and a button to ping them again.**
+
+- **The row now says whether the game took the ping.** Before, "Found: targeted and pinged" only meant the target
+  worked. Now, when the game refuses the ping, the row reads "Targeted, but the ping was refused:" with the game's
+  own reason (pinging too fast, pings turned off, ...) and, while the ping cooldown runs, "Again in 3s."
+- **Find becomes Re-ping** once someone is found. Each click targets and pings them again; the row counts them
+  ("pinged 2 times").
+- **No automatic repeat.** The game only lets a ping go out from a click, the same rule as chat, so the addon cannot
+  keep pinging until one succeeds. One click, one ping.
+- Not tested in game, and the part to watch: I read the refusal from the game's `PING_SYSTEM_ERROR` event. The
+  game's code shows it reports a refused ping at once, but not for certain that this event carries it for a ping
+  from a button. If you ever see the red ping error on screen while the row still says "pinged", tell me.
+  Also watch that "Re-ping" fits on the button.
+- Saved settings: unchanged.
+
+## 0.29.0
+
+Build: `72d1c737` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/72d1c73768e1aff1b8fbb45d4f8ae0d19bc17a8a.zip))
 
 **Your ask: a button that puts the cut variable in for you, and `{cut}` giving the actual silver price from your
 stored AH mat prices: "Get {enchant} now for {cut}" sends "Get [Enchant Shield - Minor Stamina] now for 20s (25%

@@ -218,6 +218,7 @@ function W.click(button, mouseButton)
 	if not button or button._disabled or not button:IsVisible() then return false end
 	if button._kind == "CheckButton" then button._checked = not button._checked end
 	W.press(function()
+		Fire(button, "PreClick", mouseButton or "LeftButton", false)
 		Fire(button, "OnClick", mouseButton or "LeftButton", false)
 		Fire(button, "PostClick", mouseButton or "LeftButton", false)
 	end)
@@ -273,10 +274,17 @@ function W.runMacroText(text)
 			local n = tonumber(rest:match("!(%d+)$"))
 			if t and n then W.marks[t.name] = n end
 		elseif cmd == "ping" then
-			if t then W.pings[#W.pings + 1] = { name = t.name, type = rest:match("(%S+)$") } end
+			-- a refused ping [source: Blizzard_PingUI/Blizzard_PingManager.lua, forever branch: SendPing shows the
+			-- result's text through C_PingSecure.DisplayError at once; that PING_SYSTEM_ERROR (PingManagerDocumentation.lua)
+			-- then carries it is taken from the event's "error" payload, not seen in game]: W.pingError is that text
+			if t and W.pingError then W.fire("PING_SYSTEM_ERROR", W.pingError)
+			elseif t then W.pings[#W.pings + 1] = { name = t.name, type = rest:match("(%S+)$") } end
 		end
 	end
 end
+-- [source: PingManagerDocumentation.lua and PingManagerSharedDocumentation.lua, forever branch: PingCooldownInfo is
+-- { startTimeMs, endTimeMs }, compared with GetTime() * 1000 in Blizzard_PingUI.lua]. W.pingCooldownEnd: seconds.
+C_Ping = { GetCooldownInfo = function() return { startTimeMs = 0, endTimeMs = (W.pingCooldownEnd or 0) * 1000 } end }
 C_Texture = { GetAtlasInfo = function(name) return W.atlases[name] end }
 
 -- The game's Options window [source: Blizzard_Settings.lua and Blizzard_SettingsPanel.lua, forever branch]:

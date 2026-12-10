@@ -263,8 +263,27 @@ SetAttribute on a protected frame, or one holding one, in combat). Ideas if want
 The owner asked for a / between the enchants when several are ticked: `ESH.LINK_SEP = " / "` joins the ticked
 list's links (a space before). Each / costs 3 characters of the 255.
 
+## Shipped: 0.30.0
+
+The owner said Find's ping "sometimes works and sometimes seemingly doesn't", and asked for the ping's status per
+person, a re-ping button, or pinging until it succeeds. Found in the forever branch: `/ping` goes through
+`PingManager:SendMacroPing` -> `SendPing` (`Blizzard_PingUI/Blizzard_PingManager.lua`), which gets a
+`SendPingResult` at once and, when it is not `Success`, calls `C_PingSecure.DisplayError` with the reason
+(`Enum.PingResult`: spamming, disabled by leader or settings, out of ping area, squelched, unspecified; `FailedSilent`
+shows nothing). `PING_SYSTEM_ERROR` (error text) is in `PingManagerDocumentation.lua` for every addon, and
+`C_Ping.GetCooldownInfo` gives `{ startTimeMs, endTimeMs }`. `C_Ping.SendMacroPing` is `HasRestrictions`: no pinging
+from a timer, so no "repeat until it succeeds".
+
+Built: the row says "ping was refused: <the game's text>" with the cooldown left when `PING_SYSTEM_ERROR` comes
+during a Find click (or 2 seconds after), otherwise "pinged" with a count; a found row's button reads Re-ping.
+**Open:** that `DisplayError` is what fires `PING_SYSTEM_ERROR` is an inference (nothing in the Lua shows the link),
+and a `FailedSilent` refusal can never be seen. If the owner sees the game's red ping error while the row says
+"pinged", the event is not the signal and the status has to go back to "targeted" only. Do not `git grep` the
+blobless clone of `wow-ui-source`: it fetches every file one by one; `git show HEAD:<path> | grep` instead.
+
 ## Confirmed in game
 
+- Pinging and the star work **with no group** (owner, while 0.29.0 was out: "it does work alone").
 - The answers box's **Find** (0.15.0): the owner reports it "works perfectly" (said while 0.20.0 was out).
 - **Cast** (0.21.0) needs the Enchanting window open: with it closed the game does nothing (owner, while 0.21.0 was
   out). Hence 0.22.0's open-then-cast.
@@ -279,6 +298,8 @@ From the owner's screenshots, 0.4.0:
 
 Ask the owner to check, in this order:
 
+0. Ping status (0.30.0): click Re-ping fast several times until the game refuses one; the row should give the
+   game's reason and "Again in Ns", not "pinged". "Re-ping" fits on the button.
 1. The blue spell link (0.5.0): Say on an enchant shows `[Enchant ...]` in blue, and clicking it in chat opens the
    enchant's tooltip.
 2. The ticked list (0.6.0): tick two enchants, Say on the bar: one line with both links, each working. The window

@@ -885,6 +885,28 @@ W.click(EnchSellerHelperFind1)
 check(W.units.target ~= nil and W.units.target.name == "Corwin", "Find targets him")
 check(#W.pings == pingsBefore + 1 and W.pings[#W.pings].name == "Corwin" and W.marks.Corwin == 1, "pings him and puts the star over him")
 check(r1.why:GetText():find("Found", 1, true) and r1.name:GetText():find("Level 24", 1, true), "the row says he was found, with his level")
+check(EnchSellerHelperFind1:GetText() == "Re-ping", "(0.30.0) once found, his button reads Re-ping")
+W.click(EnchSellerHelperFind1)
+check(#W.pings == pingsBefore + 2 and r1.why:GetText():find("pinged 2 times", 1, true), "(0.30.0) a second click pings again, and the row counts it")
+W.pingError, W.pingCooldownEnd = "You are pinging too quickly.", GetTime() + 4
+W.click(EnchSellerHelperFind1)
+check(#W.pings == pingsBefore + 2 and r1.why:GetText():find("ping was refused: You are pinging too quickly. Again in 4s.", 1, true) and not r1.why:GetText():find("Found", 1, true),
+	"(0.30.0) the game refuses a ping (PING_SYSTEM_ERROR): the row gives its reason and the cooldown, not 'pinged'")
+check(W.units.target ~= nil and W.units.target.name == "Corwin", "(0.30.0) he is still targeted")
+W.pingError, W.pingCooldownEnd = nil, nil
+local runsBefore = W.macroRuns
+W.run(5)
+check(W.macroRuns == runsBefore and #W.pings == pingsBefore + 2, "(0.30.0) nothing pings again by itself: every ping is a click")
+W.click(EnchSellerHelperFind1)
+check(#W.pings == pingsBefore + 3 and r1.why:GetText():find("pinged 3 times", 1, true), "(0.30.0) Re-ping after the refusal goes through, and the row says pinged again")
+W.pingError = nil
+W.fire("PING_SYSTEM_ERROR", "The server said no.")
+check(r1.why:GetText():find("ping was refused: The server said no. Click Re-ping.", 1, true), "(0.30.0) a refusal that comes a moment after the click still shows on the row")
+W.click(EnchSellerHelperFind1)
+check(#W.pings == pingsBefore + 4 and r1.why:GetText():find("pinged 3 times", 1, true), "(0.30.0) and that ping is not counted: the next one is the third")
+W.run(3)
+W.fire("PING_SYSTEM_ERROR", "Some other ping failed.")
+check(r1.why:GetText():find("pinged 3 times", 1, true), "(0.30.0) a ping error long after the click (your own ping key) does not touch the row")
 W.click(EnchSellerHelperFindReply1)
 check(W.tellTo == "Corwin" and #W.sent == sentBefore, "Reply opens a whisper to him in the chat box; nothing is sent to chat")
 
@@ -895,6 +917,7 @@ pingsBefore = #W.pings
 W.click(EnchSellerHelperFind1)
 check(W.units.target == nil and #W.pings == pingsBefore and W.marks.Dalia == nil, "Dalia is not near: no target, nobody pinged or starred")
 check(Fd.ui.rows[1].why:GetText():find("Not in sight", 1, true) and lastChat("Dalia is not in sight") ~= nil, "the row and chat say she is not in sight")
+check(EnchSellerHelperFind1:GetText() == "Find" and EnchSellerHelperFind2:GetText() == "Re-ping", "(0.30.0) her button stays Find; Corwin's, a row down, is still Re-ping")
 whisperIn("ok coming", "Corwin-Forever")
 check(#Fd.list == 2 and Fd.ui.rows[1].answer.name == "Corwin" and Fd.ui.rows[1].said:GetText() == '"ok coming"', "Corwin again: back on top with his newest line, not twice")
 check(EnchSellerHelperFind1:GetAttribute("macrotext"):find("/targetexact Corwin", 1, true) and EnchSellerHelperFind2:GetAttribute("macrotext"):find("/targetexact Dalia", 1, true), "each row's Find follows its person")

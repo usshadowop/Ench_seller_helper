@@ -126,7 +126,7 @@ part off it. Files load in `.toc` order.
   Yell or Trade send in the last `Find.POST_MINUTES` (10; `ESH.lastSent`). `Find.add` puts them on top and opens the
   box. Each row's Find is a `SecureActionButtonTemplate` button (type `macro`, `useOnKeyDown` false, released
   click only) whose `macrotext` is `Find.macro(name)`: `/cleartarget`, `/targetexact Name`, `/tm [@target,exists] !1`
-  (with `findMark`), `/ping [@target,exists] 3`. Its `PostClick` reads the target to say found or not in sight.
+  (with `findMark`), `/ping [@target,exists] 3`. Its `PostClick` reads the target to say found or not in sight. (0.30.0) `PreClick` marks the row as the one clicked; a `PING_SYSTEM_ERROR` during the click or `Find.ERROR_SECONDS` after it is the game refusing that ping: the row shows its text and the cooldown left (`C_Ping.GetCooldownInfo`) instead of "pinged". A found row's button reads Re-ping and counts its pings; nothing pings without a click.
   An addon cannot target by itself; the secure button is the way. In combat nothing touches the box's frames
   (`layout` and `open` wait for `PLAYER_REGEN_ENABLED`); text (`Paint`) still updates.
 - **Who is around.** `Nearby.see(name, realm, source, extra)` is the one way in; a once-a-second ticker reads the
