@@ -866,8 +866,19 @@ local function whisperIn(text, sender) W.fire("CHAT_MSG_WHISPER", text, sender, 
 check(ESH.db.findPopup == true and ESH.db.findMark == true, "on to start with, with the star")
 W.now = W.now + 3 * 3600 -- earlier posts and whisper checks are long gone
 ESH.Whisper.prune()
+ESH.Window.hide()
 whisperIn("hi there", "Stranger-Forever")
-check(not Fd.frame:IsShown() and #Fd.list == 0, "a whisper from someone you made no offer to is not an answer")
+check(not Fd.frame:IsShown() and #Fd.list == 0, "a whisper from someone you made no offer to is not an answer (the main window closed)")
+ESH.Window.show()
+whisperIn("hi there", "Stranger-Forever")
+check(Fd.frame:IsShown() and #Fd.list == 1 and Fd.ui.rows[1].answer.name == "Stranger" and Fd.ui.rows[1].why:GetText():find("whispered you", 1, true), "(0.32.0) with the main window open, every whisper goes into the box")
+ESH.db.findPopup = false
+whisperIn("again", "Other-Forever")
+check(#Fd.list == 1, "(0.32.0) not with Pop up when someone answers unticked")
+ESH.db.findPopup = true
+ESH.Window.hide()
+Fd.dismiss(Fd.list[1])
+check(not Fd.frame:IsShown() and #Fd.list == 0, "(0.32.0) (the box emptied again)")
 W.units.nameplate5 = { name = "Corwin", player = true, faction = "Alliance", class = "PALADIN", level = 24 }
 ESH.Enchants.untickAll()
 ESH.Enchants.tick(7867, true)
@@ -1401,8 +1412,11 @@ do
 	-- the answers box: a trade alone is no offer
 	local Fd = ESH.Find
 	local function listed(key) for _, a in ipairs(Fd.list) do if a.key == key then return true end end end
+	local wasOpen = ESH.Window.frame:IsShown()
+	ESH.Window.hide() -- (0.32.0) with the main window open every whisper counts
 	W.fire("CHAT_MSG_WHISPER", "thanks!", "Thessa-Forever", "", "", "Thessa-Forever", "", 0, 0, "", 0, 1, nil)
 	check(not listed("thessa"), "Thessa whispers after the trade: not an answer to an offer (she was never whispered one)")
+	if wasOpen then ESH.Window.show() end
 	W.fire("CHAT_MSG_WHISPER", "ty", "Orrin-Forever", "", "", "Orrin-Forever", "", 0, 0, "", 0, 1, nil)
 	check(Fd.list[1] and Fd.list[1].key == "orrin", "Orrin, who was whispered an offer: still an answer")
 	Fd.frame:Hide()

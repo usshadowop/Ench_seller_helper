@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.31.1
+## 0.32.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: while the Ench Seller Helper window is open, every reply should show in the Answers to your offer box.**
+
+- **With the main window open, anyone who whispers you goes into the answers box**, marked "whispered you". Before,
+  only people you had whispered an offer to, or anyone within 10 minutes of a Say, Yell or Trade post, counted.
+- With the window closed it works as before, so ordinary whispers while you are not selling do not pop the box up.
+- Watch for: friends and guild mates who whisper you while the window is open show in the box too. The x on their row
+  takes them off. Whispers through Battle.net do not show (they are not character whispers). A window folded to its
+  title bar still counts as open.
+- "Pop up when someone answers your offer" in Settings still turns the whole box off.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.31.1
+
+Build: `320a7326` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/320a73266672388949877fce16537041448f0065.zip))
 
 **Your report: Find says "Not in sight" for Pub-Axe, who is standing right next to you.**
 

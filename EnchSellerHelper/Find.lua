@@ -4,7 +4,7 @@
 
 	* An answer is a whisper (CHAT_MSG_WHISPER) from someone with a whisper check (Whisper.checked: you whispered them
 	  an offer and the check has not run out), or from anyone within F.POST_MINUTES of a Say, Yell or Trade post the
-	  addon sent (ESH.lastSent). db.findPopup turns it off. Whispers are not "near you": nobody is added to the whisper
+	  addon sent (ESH.lastSent), or (0.32.0) from anyone at all while the main window is open. db.findPopup turns it off. Whispers are not "near you": nobody is added to the whisper
 	  list by one.
 	* Up to F.ROWS answers, newest on top; someone who whispers again moves to the top with their newest line.
 	* Find is a secure button (the forever branch's SecureActionButtonTemplate, type "macro", its "macrotext" run by
@@ -72,6 +72,9 @@ function F.why(key)
 		if t and (not at or t > at) then at, kind = t, k end
 	end
 	if at and time() - at <= F.POST_MINUTES * 60 then return ("answered your %s post"):format(KIND_NAME[kind]) end
+	-- (0.32.0) the owner's rule: while the main window is open (you are selling), every whisper counts
+	local win = ESH.Window and ESH.Window.frame
+	if win and win:IsShown() then return "whispered you" end
 	return nil
 end
 

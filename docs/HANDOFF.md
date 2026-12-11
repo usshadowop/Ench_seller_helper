@@ -303,6 +303,11 @@ The owner also asked whether the addon could set a target marker itself instead 
 (the star), which needs the target too; untried idea: `SetRaidTarget("nameplateN", n)` from a plain click needs no
 target and no name (not in the generated API docs, so whether an addon may call it on Forever is unknown).
 
+## Shipped: 0.32.0
+
+The owner's rule: while the main window is open, every whisper goes into the answers box (`Find.why` returns
+"whispered you" when `Window.frame` is shown and no offer or post matches). Closed: as before.
+
 ## Confirmed in game
 
 - Pinging and the star work **with no group** (owner, while 0.29.0 was out: "it does work alone").

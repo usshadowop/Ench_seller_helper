@@ -118,7 +118,7 @@ local function Build(parent, prefix, top)
 
 	-- (0.15.0) the answers box (Find.lua)
 	Check("FindPopup", top - 52, "Pop up when someone answers your offer",
-		"When someone you whispered an offer to whispers you back, or anyone whispers you within 10 minutes of a Say, Yell or Trade post, a box shows them with Find (targets and pings them) and Reply. /esh find opens it again.",
+		"When someone you whispered an offer to whispers you back, or anyone whispers you within 10 minutes of a Say, Yell or Trade post, or anyone at all whispers you while the Ench Seller Helper window is open, a box shows them with Find (targets and pings them) and Reply. /esh find opens it again.",
 		function() return ESH.db.findPopup end,
 		function(on) ESH.db.findPopup = on end)
 
