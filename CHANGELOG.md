@@ -3,9 +3,36 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.32.1
+## 0.33.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a UI and usability pass.** I went by how your saved settings show you use it (three ticked enchants,
+the whisper list open with the window, the level filter on), and kept to changes that add and do not take away.
+
+- **The whisper list holds still under your mouse.** Before, the moment you whispered someone they dropped to the
+  bottom and the next name slid under your cursor, so a quick second click could whisper someone you did not aim
+  at. Now, while the mouse is over the names, everyone keeps their place (the one you whispered just gets their
+  check), and newcomers join at the end. Move the mouse off the list and the usual order comes back.
+- **Whisper next**, a new button on the whisper list (beside Clear checks): whispers the first person on the list
+  you have not whispered yet, whose row has a faint green band. One line per click, with the check, exactly as a
+  click on their name. It skips everyone with a check, so it never sends a second whisper to anyone; a double click
+  whispers one person, not two. Hover it to see who and what it will send.
+- The whisper list says where you are when it holds more than fits ("Showing 1-16, scroll for more").
+- "Scan zone (/who)" is now just "Scan zone" (the tooltip still says what it does), to make room.
+- **Window size** in Settings (and the Options, AddOns panel): - and + in 5% steps from 70% to 150%; click the
+  number to go back to 100%. It sizes the main window and the whisper list together. Also `/esh scale 90`.
+- **Key bindings**: Options, Keybindings, AddOns, "Ench Seller Helper": open or close the window, the whisper list,
+  or the answers box. None of them is set until you pick a key, and none of them sends anything.
+- The settings cog's tooltip now lists everything the settings hold.
+- Watch for: the Whisper next button and Clear checks fitting on one line with Scan zone; the green band being
+  visible but not loud; the window staying on screen after a size change (it grows from where it is anchored).
+- Not tested in game. Saved settings: one new one (`scale`, 100% to start); nothing old changed, and an older
+  build simply ignores it.
+
+## 0.32.1
+
+Build: `f5af54ec` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/f5af54ecd2db59f690e6a2f2c460a6c315e650ee.zip))
 
 **Your report: you whispered people, they replied, and they did not show in the answers box.**
 

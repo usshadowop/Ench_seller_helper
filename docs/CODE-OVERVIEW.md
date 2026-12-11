@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.26.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.33.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -17,6 +17,7 @@ part off it. Files load in `.toc` order.
 | `Classes.lua` | `ESH.Classes` (0.20.0): class whispers. The game's class list (`list`, `name`, `color`), a class's whisper (`get`, `links`, `template`, `messageFor`, `fill`), who gets one (`whisperFor`, `any`; 0.24.0: `named`, a message that names enchants by variable, counts), and the window: classes on the left, the picked one's message, enchants (`useTicked`) and line in the middle (`select`, `open`, `toggle`), and (0.24.0) your enchants by variable on the right (`paintVars`, `putVar`, `put`). (0.28.0) The stats each class wants: `WANTS` (class -> specs -> stats), `statOf` (an enchant's stat from its name), `wants`, `wantedBy`, `wantsText` (the line beside the class name), `wantsTip`; the picked class's wanted enchants are gold with a band in both lists. |
 | `Pricing.lua` | `ESH.Pricing` (0.26.0): enchant prices. A material's price (`matPrice`: your own `db.matPrices`, else Disenchant Flips' `DisenchantFlips.Prices.price(itemID, house)` live then last reading, this house then the other (`flips`, `houseName`), else TSM's DBMarket), an enchant's raw mat cost from its kept reagents (`cost`), its percent (`pct`, `setPct`; `db.priceDefault`), its price rounded to the silver (`price`, `round`), the words `{price}` `{matcost}` `{diff}` `{pct}` and numbered ones, and `{cut}` / `[cut]` (0.29.0: the price at the universal cut, `cut`, `cutNote`, `cutWords`) (`words`, `isWord`, `fillWords`, called by `ESH.fill`), the price line (`line`, `setLine`, `DEFAULT_LINE`) and whether an enchant's buttons send it (`isOn`, `setOn`). The Price box (`open`, `paint`, `close`, `/esh price`): materials with a price box each, the mat cost, the percent box, the line, the preview, the send-from-its-buttons tick, Say / Yell / Trade / Whisper (`"price:ID"`). Text: `money`, `parseMoney`, `parsePct`, `pctText`, `diffText`. A ticker repaints the box and the main window every 5 s (`REPAINT`). |
 | `Find.lua` | `ESH.Find` (0.15.0): the answers box. Who counts as answering (`why`), the list (`list`, `add`, `dismiss`; 4 rows), the rows' secure Find buttons and their macro (`macro`), Reply, laying out (`layout`, held until combat ends), `open`, `toggle`, `close`. |
+| `Bindings.xml` | (0.33.0) The key bindings (Options, Keybindings, AddOns): toggle the window, the whisper list (`Whisper.toggle`), the answers box (`Find.toggle`). Loaded by the client itself, not listed in the `.toc`; the texts (`BINDING_HEADER_` / `BINDING_NAME_`) are in `EnchSellerHelper.lua`. None sends. |
 | `Settings.lua` | `ESH.Settings` (0.10.0, loaded last): the settings window (`open`, `toggle`, `refresh`; `/esh settings`, the Settings button, the cog in the main window's title bar, a right-click on the minimap button): open the whisper list with the window, the minimap button, `forgetAfter`, `nearbyMinutes`, `tradeChannel`, (0.27.0) the universal cut (`db.priceDefault`, with a line saying what `{cut}` puts in). (0.29.0) A Cut button after All on each line (`EnchSellerHelperSlot<Line>Cut`) and in the class whisper message puts `{cut}` in. The same controls (one builder, `Build`) also make the panel in the game's Options, AddOns tab (`panel`, `category`; 0.13.0: `Settings.RegisterCanvasLayoutCategory` and `RegisterAddOnCategory`, its `OnRefresh` called by the Options window); `refresh` redraws whichever is showing. |
 
 ## Saved data
@@ -28,7 +29,7 @@ part off it. Files load in `.toc` order.
   title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `findPopup`, `findMark`,
   `findPos` (0.15.0: the answers box pops up, its Find puts the star, where it was dragged),
   `classWhispers[CLASS] = { on, message, enchants = { recipeID, ... } }` (0.20.0: a class's own whisper; CLASS is the game's class file name, "PALADIN"), `levelFilter`, `levelMin`, `levelMax` (0.25.0: the whisper list's level filter), (0.26.0, Pricing.lua) `priceLine` (the price line; nil: `Pricing.DEFAULT_LINE`), `priceAdjust[recipeID]` (percent, + over / - under the mat cost), `priceDefault` (the percent for the rest, 0), `priceOn[recipeID] = true` (its buttons send the price line), `matPrices[itemID]` (copper: a material price you typed, used first),
-  `minimap = { show, angle }` (the minimap button: shown or
+  (0.33.0) `scale` (the main window's size, 0.7 to 1.5, `ESH.scale` / `ESH.setScale`, applied by `Window.applyScale`), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents, var }`
   (0.24.0: `var`, the enchant's variable without braces, "bracer1": given once by `Enchants.assignVars`, kept on re-reads)
@@ -94,7 +95,10 @@ part off it. Files load in `.toc` order.
 - **Whispering.** A click on a name in the panel calls `Whisper.whisper(name)`: with a check on that person it shows
   the "Whisper again?" box instead; otherwise it sends and records the check. The box's Whisper again button calls
   `whisper(name, recipeID, true)` (its own click). Checks run out after `forgetAfter` minutes; they are pruned at
-  login. (0.25.0) `Whisper.people()` keeps only `Whisper.levelOK(p)` (db `levelFilter`, `levelMin`, `levelMax`; an
+  login. (0.33.0) While the mouse is over the names (`ui.area:IsMouseOver()`), `Whisper.people()` keeps the order
+  shown last (`ui.order`; newcomers after), so a whispered person does not drop away under the cursor;
+  `people(true)` is the usual order. Whisper next (`whisperNext`) whispers `nextPerson()`, the first without a check
+  (the row's green band), through `whisper`; a second click within `NEXT_GAP` (1 s) is ignored. (0.25.0) `Whisper.people()` keeps only `Whisper.levelOK(p)` (db `levelFilter`, `levelMin`, `levelMax`; an
   unknown or hidden level passes) and returns how many it left out. (0.23.0) `TRADE_SHOW` calls `Whisper.traded()`: the unit "NPC" (the trade partner) is seen near you
   (`Nearby.seeUnit`) and gets a check with `traded`; `Whisper.what(rec, name)` words a check for the box, tooltip
   and chat. `Find.why` counts a check as an offer only when `n > 0`.

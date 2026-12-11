@@ -10,6 +10,8 @@
 	  a whisper check lasts (db.forgetAfter, /esh forget), how long someone stays on the whisper list after they were
 	  last seen (db.nearbyMinutes, /esh nearby), the channel the Trade buttons post in (db.tradeChannel,
 	  /esh channel).
+* (0.33.0) The window's size (db.scale, ESH.setScale, /esh scale): - and + in steps of 5%, from 70% to 150%; a
+  click on the number puts it back to 100%. It sizes the main window, and so the whisper list that is part of it.
 * (0.27.0) The universal cut (db.priceDefault, /esh pricepct): the percent over or under the raw mat cost for every
   enchant without one of its own, and (0.29.0) the price {cut} / [cut] put in a line (Pricing.lua).
 	* A box keeps what is typed on Enter or when it loses focus; Escape puts back the saved value. A value that makes
@@ -30,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 316
+local WIDTH, HEIGHT = 440, 344 -- (0.33.0: 28 taller, for the window size)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -171,6 +173,27 @@ local function Build(parent, prefix, top)
 	cutHint:SetWordWrap(false)
 	set.cutHint = cutHint
 
+	-- (0.33.0) the main window's size: - and + in steps of 5%, a click on the number puts it back to 100%
+	local sizeLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	sizeLabel:SetPoint("TOPLEFT", 16, top - 282)
+	sizeLabel:SetText("Window size")
+	local smaller = ESH.button(parent, "-", 24, prefix .. "ScaleDown")
+	smaller:SetPoint("LEFT", sizeLabel, "RIGHT", 10, 0)
+	smaller:SetScript("OnClick", function() ESH.setScale(ESH.scale() - ESH.SCALE_STEP) end)
+	Tip(smaller, "Makes the main window (and the whisper list beside it) smaller. Same as /esh scale <percent>.")
+	local size = ESH.button(parent, "100%", 52, prefix .. "ScaleReset")
+	size:SetPoint("LEFT", smaller, "RIGHT", 2, 0)
+	size:SetScript("OnClick", function() ESH.setScale(1) end)
+	Tip(size, "The main window's size now. Click to put it back to 100%.")
+	local bigger = ESH.button(parent, "+", 24, prefix .. "ScaleUp")
+	bigger:SetPoint("LEFT", size, "RIGHT", 2, 0)
+	bigger:SetScript("OnClick", function() ESH.setScale(ESH.scale() + ESH.SCALE_STEP) end)
+	Tip(bigger, "Makes the main window (and the whisper list beside it) bigger. Same as /esh scale <percent>.")
+	local sizeHint = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	sizeHint:SetPoint("LEFT", bigger, "RIGHT", 8, 0)
+	sizeHint:SetText(("main window and whisper list, %d-%d%%"):format(math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5)))
+	set.scale = { down = smaller, text = size, up = bigger }
+
 	return set
 end
 
@@ -185,6 +208,10 @@ local function Fill(set)
 	if ESH.Pricing then
 		set.cutHint:SetText(("{cut} or [cut] in a line puts in the enchant's price, then (%s)"):format(ESH.Pricing.cutNote()))
 	end
+	local pct = math.floor(ESH.scale() * 100 + 0.5)
+	set.scale.text:SetText(pct .. "%")
+	set.scale.down:SetEnabled(ESH.scale() > ESH.SCALE_MIN + 0.001)
+	set.scale.up:SetEnabled(ESH.scale() < ESH.SCALE_MAX - 0.001)
 	set.channelStatus:SetText(id and ("Now: channel " .. id .. ", " .. tostring(name)) or "Not joined here (Trade chat is only in cities); the buttons find it again once you are in it.")
 end
 
@@ -230,7 +257,7 @@ do
 	pui.version = version
 
 	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
-	open:SetPoint("TOPLEFT", 16, -72 - 282)
+	open:SetPoint("TOPLEFT", 16, -72 - 310) -- (0.33.0: under the window size)
 	open:SetScript("OnClick", function() ESH.Window.show() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
 end

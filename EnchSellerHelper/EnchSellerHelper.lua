@@ -66,6 +66,7 @@ local DEFAULTS = {
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
 	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
+	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
 
@@ -428,6 +429,7 @@ local function Help()
 	ESH.print("  /esh price <enchant name>  - the Price box: what an enchant's materials cost, your price, the price line")
 	ESH.print("  /esh pricepct <+n|-n>      - the price, in percent over or under the mat cost, for enchants without their own (now %s)", ESH.Pricing.pctText(ESH.db.priceDefault))
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
+	ESH.print("  /esh scale <percent>      - the main window's size, %d to %d (now %d%%)", math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5), math.floor(ESH.scale() * 100 + 0.5))
 	ESH.print("  /esh version")
 end
 
@@ -483,12 +485,48 @@ function ESH.slash(msg)
 		ESH.print("Enchants without a percent of their own are priced at %s the raw mat cost (%s).", ESH.Pricing.diffText(ESH.db.priceDefault), ESH.Pricing.pctText(ESH.db.priceDefault))
 	elseif cmd == "minimap" then
 		if ESH.Minimap and ESH.Minimap.slash then ESH.Minimap.slash(rest) else ESH.print("This client has no minimap.") end
+	elseif cmd == "scale" or cmd == "size" then
+		local n = tonumber((rest:gsub("%%", "")))
+		if n then ESH.setScale(n / 100) end
+		ESH.print("The window is at %d%% (%d to %d; the Settings window has - and +).", math.floor(ESH.scale() * 100 + 0.5), math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5))
 	elseif cmd == "version" then
 		ESH.print("version %s", ESH.version())
 	else
 		Help()
 	end
 end
+
+-------------------------------------------------------------------------------
+-- (0.33.0) The window's size: db.scale, from 70% to 150% in steps of 5%. Applied to the main window, which holds the
+-- whisper list, so both grow and shrink together (Window.applyScale).
+-------------------------------------------------------------------------------
+
+ESH.SCALE_MIN, ESH.SCALE_MAX, ESH.SCALE_STEP = 0.7, 1.5, 0.05
+
+function ESH.scale()
+	local s = ESH.db and tonumber(ESH.db.scale) or 1
+	if not s or s ~= s then return 1 end
+	return math.max(ESH.SCALE_MIN, math.min(ESH.SCALE_MAX, s))
+end
+
+-- Keeps a new size (a factor: 1 = 100%), rounded to the step and held between the limits, and applies it.
+function ESH.setScale(s)
+	s = tonumber(s)
+	if not (s and ESH.db) then return end
+	s = math.floor(s / ESH.SCALE_STEP + 0.5) * ESH.SCALE_STEP
+	ESH.db.scale = math.max(ESH.SCALE_MIN, math.min(ESH.SCALE_MAX, s))
+	if ESH.Window and ESH.Window.applyScale then ESH.Window.applyScale() end
+	ESH.refresh()
+end
+
+-------------------------------------------------------------------------------
+-- (0.33.0) Key bindings (Bindings.xml; Options, Keybindings, AddOns): the texts the game shows for them
+-------------------------------------------------------------------------------
+
+BINDING_HEADER_ENCHSELLERHELPER = "Ench Seller Helper"
+BINDING_NAME_ENCHSELLERHELPER_TOGGLE = "Open or close the window"
+BINDING_NAME_ENCHSELLERHELPER_WHISPER = "Open or close the whisper list"
+BINDING_NAME_ENCHSELLERHELPER_FIND = "Open or close the answers box"
 
 SLASH_ENCHSELLERHELPER1 = "/esh"
 SLASH_ENCHSELLERHELPER2 = "/enchseller"

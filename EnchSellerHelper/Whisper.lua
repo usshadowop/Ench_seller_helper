@@ -32,6 +32,13 @@
 	* (0.23.0) Someone you open a trade with gets a check too (the owner: a trade means you have done business), so
 	  they are not whispered an offer after it without the box asking. The record keeps traded = time(); the trade
 	  partner is the unit "NPC" while the trade window is open (TradeFrame.lua, forever branch: TradeFrame_Update).
+	* (0.33.0) While the mouse is over the names, the list keeps its order: someone you just whispered stays where
+	  they are (with their check) instead of dropping to the bottom, and newcomers join at the end, so the next
+	  name never slides under the cursor and a quick second click cannot whisper someone you did not aim at. The
+	  usual order comes back once the mouse leaves the names.
+	* (0.33.0) Whisper next: whispers the first person on the list without a check (the row with the green band),
+	  one line per click, as a click on their name would. It skips everyone with a check, so it never asks; a
+	  second click within NEXT_GAP seconds is ignored (a double click whispers one person, not two).
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -41,6 +48,7 @@ local Tip, Button = ESH.tip, ESH.button
 
 local WIDTH, ROW_H, ROWS, ROWS_Y = 340, 20, 16, -124 -- (0.25.0: 24 lower, for the level filter; 0.31.0: 40 wider, for Ping)
 local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+Wh.NEXT_GAP = 1 -- (0.33.0) seconds Whisper next ignores a second click for (a double click)
 
 -------------------------------------------------------------------------------
 -- The checks
@@ -260,7 +268,7 @@ do
 	end)
 	ui.enchant = enchant
 
-	local scan = Button(body, "Scan zone (/who)", 130, "EnchSellerHelperScanButton")
+	local scan = Button(body, "Scan zone", 84, "EnchSellerHelperScanButton") -- (0.33.0: 46 narrower, for Whisper next)
 	scan:SetPoint("TOPLEFT", 12, -50)
 	scan:SetScript("OnClick", function() ESH.Nearby.scanZone() end)
 	Tip(scan, function()
@@ -268,7 +276,7 @@ do
 			.. (ESH.Nearby.whoWait() > 0 and ("\n\nReady again in " .. math.ceil(ESH.Nearby.whoWait()) .. " s.") or "")
 	end)
 	ui.scan = scan
-	local clear = Button(body, "Clear checks", 110, "EnchSellerHelperClearButton")
+	local clear = Button(body, "Clear checks", 96, "EnchSellerHelperClearButton")
 	clear:SetPoint("LEFT", scan, "RIGHT", 6, 0)
 	clear:SetScript("OnClick", function() Wh.clear() end)
 	Tip(clear, function()
@@ -276,6 +284,21 @@ do
 		return "Forget who you have whispered: everyone can be whispered again without the warning.\n\nChecks also run out by themselves after "
 			.. (m == 0 and "never (/esh forget <minutes> changes it)" or (m .. " min (/esh forget <minutes>)")) .. "."
 	end)
+
+	-- (0.33.0) Whisper next: the first person on the list without a check
+	local nextB = Button(body, "Whisper next", 124, "EnchSellerHelperWhisperNext")
+	nextB:SetPoint("LEFT", clear, "RIGHT", 6, 0)
+	nextB:SetScript("OnClick", function() Wh.whisperNext() end)
+	Tip(nextB, function()
+		local p = Wh.nextPerson()
+		if not p then return "Whisper next: nobody on the list is left without a check." end
+		local id = Wh.idFor(p.key, Wh.recipeID)
+		local msg, why = id and ESH.buildMessage(id, "WHISPER")
+		local lvl = Wh.levelText(p.level)
+		return ("Whispers %s%s (the row with the green band): the first person on the list you have not whispered. One line per click, with the check, as a click on their name.\n\n%s"):format(
+			p.name, lvl ~= "" and (" (level " .. lvl .. ")") or "", msg and ("|cffffffff" .. msg .. "|r") or ("|cffff6060Will not send: " .. tostring(why or "pick an enchant first") .. "|r"))
+	end)
+	ui.next = nextB
 
 	-- (0.25.0) the level filter: [x] Levels [ 1] to [60]
 	local lv = CreateFrame("CheckButton", "EnchSellerHelperLevelFilter", body, "UICheckButtonTemplate")
@@ -406,6 +429,12 @@ for i = 1, ROWS do
 	row:SetSize(WIDTH - 24, ROW_H)
 	row:SetPoint("TOPLEFT", 12, ROWS_Y - (i - 1) * ROW_H)
 	row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+	-- (0.33.0) the green band: the one Whisper next whispers
+	local band = row:CreateTexture(nil, "BACKGROUND")
+	band:SetAllPoints()
+	band:SetColorTexture(0.2, 0.9, 0.3, 0.14)
+	band:Hide()
+	row.nextBand = band
 	local check = row:CreateTexture(nil, "ARTWORK")
 	check:SetSize(14, 14)
 	check:SetPoint("LEFT", 2, 0)
@@ -442,6 +471,12 @@ for i = 1, ROWS do
 	ui.rows[i] = row
 end
 
+-- (0.33.0) where the names are: while the mouse is over it, the list keeps its order (Wh.people)
+local area = CreateFrame("Frame", "EnchSellerHelperWhisperRows", body)
+area:SetPoint("TOPLEFT", 12, ROWS_Y)
+area:SetSize(WIDTH - 24, ROWS * ROW_H)
+ui.area = area
+
 panel:SetScript("OnMouseWheel", function(_, delta)
 	ui.offset = math.max(0, math.min(math.max(0, #ui.list - ROWS), ui.offset - delta * 3))
 	Wh.refresh()
@@ -466,21 +501,62 @@ function Wh.levelOK(p)
 	return l >= (tonumber(db.levelMin) or 1) and l <= (tonumber(db.levelMax) or 999)
 end
 
--- The people on the list, in its order, and how many the level filter leaves out.
-function Wh.people()
+-- The people on the list, in its order, and how many the level filter leaves out. (0.33.0) While the mouse is over
+-- the names (and not fresh), the order shown last is kept: those already there keep their places, newcomers go after
+-- them in the usual order.
+function Wh.people(fresh)
 	local list, out = {}, 0
 	for _, p in ipairs(ESH.Nearby.list()) do
 		if Wh.levelOK(p) then list[#list + 1] = p else out = out + 1 end
 	end
 	local checked = {}
 	for _, p in ipairs(list) do checked[p] = Wh.checked(p.key) and true or false end
+	local hold = not fresh and panel:IsShown() and ui.area:IsMouseOver() and ui.order
 	table.sort(list, function(a, b)
+		if hold then
+			local ia, ib = hold[a.key], hold[b.key]
+			if ia and ib then return ia < ib end
+			if ia or ib then return ia ~= nil end
+		end
 		if checked[a] ~= checked[b] then return not checked[a] end
 		if (a.near or false) ~= (b.near or false) then return a.near and true or false end
 		if (a.last or 0) ~= (b.last or 0) then return (a.last or 0) > (b.last or 0) end
 		return a.key < b.key
 	end)
+	if not fresh then
+		ui.order = {}
+		for i, p in ipairs(list) do ui.order[p.key] = i end
+	end
 	return list, out
+end
+
+-- (0.33.0) The one Whisper next whispers: the first person on the list (the usual order, the level filter applied)
+-- without a check.
+function Wh.nextPerson()
+	for _, p in ipairs((Wh.people(true))) do
+		if not Wh.checked(p.key) then return p end
+	end
+end
+
+-- (0.33.0) Whisper next's click: whispers that person, as a click on their name. Returns true when it went out.
+function Wh.whisperNext()
+	local now = GetTime()
+	if Wh.nextAt and now < Wh.nextAt then return false, "double click" end
+	local p = Wh.nextPerson()
+	if not p then
+		ESH.print("Nobody on the whisper list is left without a check.")
+		return false, "nobody"
+	end
+	local ok, why = Wh.whisper(p.name)
+	if ok then Wh.nextAt = now + Wh.NEXT_GAP end
+	return ok, why
+end
+
+-- (0.33.0) The key binding's toggle: opens the whisper list (for what was picked last, else the ticked list), or
+-- closes it.
+function Wh.toggle()
+	if panel:IsShown() then Wh.close() return end
+	Wh.open(Wh.recipeID or ((#ESH.Enchants.tickedIDs() > 0) and ESH.LIST) or nil)
 end
 
 function Wh.refresh()
@@ -500,7 +576,7 @@ function Wh.refresh()
 	ui.enchant.text:SetText("Sends: " .. (sends or "|cffff6060pick an enchant|r"))
 	local wait = ESH.Nearby.whoWait()
 	ui.scan:SetEnabled(wait <= 0)
-	ui.scan:SetText(ESH.Nearby.whoPending and "Scanning..." or "Scan zone (/who)")
+	ui.scan:SetText(ESH.Nearby.whoPending and "Scanning..." or "Scan zone")
 
 	ui.level:SetChecked(ESH.db.levelFilter and true or false)
 	if not ui.levelMin:HasFocus() then ui.levelMin:SetText(tostring(ESH.db.levelMin)) end
@@ -514,7 +590,10 @@ function Wh.refresh()
 	local done = 0
 	for _, p in ipairs(list) do if Wh.checked(p.key) then done = done + 1 end end
 	local hidden = outside > 0 and (", %d outside the levels"):format(outside) or ""
-	ui.count:SetText(("%d around you%s, %d checked off. Click a name to whisper."):format(#list, hidden, done))
+	local more = #list > ROWS and (" Showing %d-%d, scroll for more."):format(ui.offset + 1, math.min(#list, ui.offset + ROWS)) or " Click a name to whisper."
+	ui.count:SetText(("%d around you%s, %d checked off.%s"):format(#list, hidden, done, more))
+	local nextP = Wh.nextPerson()
+	ui.next:SetEnabled(nextP ~= nil)
 	ui.empty:SetShown(#list == 0)
 	if #list == 0 and outside > 0 then
 		ui.empty:SetText(("Nobody in levels %d to %d around you (%d outside them). Untick Only levels to see everyone."):format(ESH.db.levelMin, ESH.db.levelMax, outside))
@@ -526,6 +605,7 @@ function Wh.refresh()
 	for i, row in ipairs(ui.rows) do
 		local p = list[ui.offset + i]
 		row.person = p
+		row.nextBand:SetShown(p ~= nil and p == nextP)
 		if p then
 			local rec = Wh.checked(p.key)
 			row.check:SetShown(rec ~= nil)

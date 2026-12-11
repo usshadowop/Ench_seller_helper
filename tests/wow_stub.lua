@@ -137,6 +137,11 @@ function Frame:GetParent() return self._parent end
 function Frame:CreateTexture() local r = NewRegion(self); self._regions = self._regions or {}; self._regions[#self._regions + 1] = r; return r end
 function Frame:CreateFontString(name) local r = NewRegion(self); self._regions = self._regions or {}; self._regions[#self._regions + 1] = r; if name then _G[name] = r end; return r end
 function Frame:SetSize(w, h) self._w, self._h = w, h end
+-- (0.33.0) A frame's size factor, and whether the mouse is over it: geometric in the game (Region:IsMouseOver), here
+-- what a test sets in _mouseOver. [general knowledge of the modern client, not checked for Forever]
+function Frame:SetScale(s) self._scale = s end
+function Frame:GetScale() return self._scale or 1 end
+function Frame:IsMouseOver() return self._mouseOver or false end
 function Frame:SetWidth(w) self._w = w end
 function Frame:SetHeight(h) Locked(self, "SetHeight"); self._h = h end
 function Frame:GetWidth() return self._w or 0 end

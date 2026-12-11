@@ -1,0 +1,14 @@
+<!-- (0.33.0) Key bindings: Options, Keybindings, AddOns, "Ench Seller Helper". The client loads this file by itself;
+     it is not listed in the .toc. The texts are BINDING_HEADER_ / BINDING_NAME_ in EnchSellerHelper.lua. None of them
+     sends anything: they open and close windows. -->
+<Bindings>
+	<Binding name="ENCHSELLERHELPER_TOGGLE" header="ENCHSELLERHELPER" category="ADDONS">
+		EnchSellerHelper.Window.toggle()
+	</Binding>
+	<Binding name="ENCHSELLERHELPER_WHISPER" category="ADDONS">
+		EnchSellerHelper.Whisper.toggle()
+	</Binding>
+	<Binding name="ENCHSELLERHELPER_FIND" category="ADDONS">
+		EnchSellerHelper.Find.toggle()
+	</Binding>
+</Bindings>

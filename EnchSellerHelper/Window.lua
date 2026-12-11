@@ -223,7 +223,7 @@ do -- the title, the default message and its preview
 	cog:SetScript("OnMouseDown", function() icon:SetPoint("CENTER", 1, -1) end)
 	cog:SetScript("OnMouseUp", function() icon:SetPoint("CENTER", 0, 0) end)
 	cog:SetScript("OnClick", function() ESH.Settings.toggle() end)
-	Tip(cog, "Settings: open the whisper list with this window, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel.")
+	Tip(cog, "Settings: the window's size, open the whisper list with this window, the answers box, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel, the universal cut.")
 	ui.cog = cog
 
 	-- (0.17.0) The lines: All (its tick box: every button sends it), then one per button. Each keeps what is typed
@@ -363,7 +363,7 @@ do -- Find, All recipes, Open Enchanting
 	classes:SetPoint("RIGHT", settings, "LEFT", -6, 0)
 	classes:SetScript("OnClick", function() ESH.Classes.toggle() end)
 	Tip(classes, "Class whispers: give a class a whisper of its own, with its own enchants. Someone of that class on the whisper list (or your target, with the Whisper target macro) is whispered that instead of the ticked list.")
-	Tip(settings, "The settings: open the whisper list with this window, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel.")
+	Tip(settings, "The settings (the cog in the title bar opens them too): the window's size, open the whisper list with this window, the answers box, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel, the universal cut.")
 end
 
 -------------------------------------------------------------------------------
@@ -875,7 +875,14 @@ table.insert(ESH.refreshers, Win.refresh)
 win:SetScript("OnShow", function() Win.refresh() end)
 win:SetScript("OnHide", function() if ESH.Whisper then ESH.Whisper.close() end end)
 
+-- (0.33.0) The window's size (ESH.scale, Settings' - and +, /esh scale). The whisper list is part of the window, so it
+-- follows. The saved place (db.pos) is in the window's own scale, so the window keeps its anchor and grows from it.
+function Win.applyScale()
+	if win.SetScale then win:SetScale(ESH.scale()) end
+end
+
 function Win.show()
+	Win.applyScale()
 	if ESH.db and type(ESH.db.pos) == "table" and ESH.db.pos[1] then
 		local p = ESH.db.pos
 		win:ClearAllPoints()

@@ -1582,6 +1582,111 @@ do
 	wh.close()
 end
 
+print("== the whisper list: its order held under the mouse, Whisper next (0.33.0)")
+do
+	if not win.isShown() then W.slash("") end
+	wh.open(7418)
+	wh.clear()
+	ESH.db.levelFilter = false
+	for i, n in ipairs({ "Nexta", "Nextb", "Nextc", "Nextd" }) do
+		W.units["nameplate" .. (10 + i)] = { name = n, player = true, faction = "Alliance", class = "ROGUE", level = 20 + i }
+		W.fire("NAME_PLATE_UNIT_ADDED", "nameplate" .. (10 + i))
+	end
+	W.run(3)
+	wh.refresh()
+	local first = wh.nextPerson()
+	check(first ~= nil and not wh.checked(first.key), "Whisper next has someone without a check")
+	check(personRow(first.name) and personRow(first.name).nextBand:IsShown(), "their row has the green band")
+	local banded = 0
+	for _, r in ipairs(wh.ui.rows) do if r:IsShown() and r.nextBand:IsShown() then banded = banded + 1 end end
+	check(banded == 1, "and only theirs")
+	local before = #W.sent
+	W.click(EnchSellerHelperWhisperNext)
+	check(#W.sent == before + 1 and lastSent().target == first.name and wh.checked(first.key) ~= nil, "Whisper next whispers them, with the check")
+	check(lastSent().msg:find("Minor Health", 1, true) ~= nil, "the line of what the panel is for")
+	W.click(EnchSellerHelperWhisperNext)
+	check(#W.sent == before + 1, "a second click straight after (a double click) whispers nobody")
+	W.run(wh.NEXT_GAP + 0.1)
+	local second = wh.nextPerson()
+	W.click(EnchSellerHelperWhisperNext)
+	check(#W.sent == before + 2 and second and lastSent().target == second.name and second.name ~= first.name, "a later click whispers the next one")
+	check(#W.violations == 0, "inside the clicks")
+
+	-- the order holds while the mouse is over the names
+	wh.ui.area._mouseOver = true
+	wh.refresh()
+	local top = wh.ui.list[1]
+	check(top and not wh.checked(top.key), "the top of the list is someone not whispered")
+	W.run(3)
+	W.click(personRow(top.name))
+	wh.refresh()
+	check(wh.checked(top.key) ~= nil and personIndex(top.name) == 1, "whispered with the mouse over the names: they keep their place")
+	W.units.nameplate15 = { name = "Newcomer", player = true, faction = "Alliance", class = "MAGE", level = 30 }
+	W.fire("NAME_PLATE_UNIT_ADDED", "nameplate15")
+	wh.refresh()
+	check(personIndex("Newcomer") == #wh.ui.list, "someone new joins at the end meanwhile")
+	wh.ui.area._mouseOver = false
+	wh.refresh()
+	check(personIndex(top.name) > 1 and personIndex("Newcomer") < personIndex(top.name), "the mouse gone: the usual order, whispered people at the bottom")
+
+	-- everyone checked: nothing to do
+	for _, p in ipairs(wh.people(true)) do ESH.char.whispered[p.key] = { t = time(), name = p.name, n = 1 } end
+	wh.refresh()
+	W.run(2)
+	before = #W.sent
+	W.click(EnchSellerHelperWhisperNext)
+	check(#W.sent == before and not EnchSellerHelperWhisperNext:IsEnabled(), "with everyone checked, Whisper next is off and sends nothing")
+	wh.clear()
+
+	-- the key binding's toggle
+	wh.toggle()
+	check(not wh.isOpen(), "the whisper list's toggle closes it")
+	wh.toggle()
+	check(wh.isOpen() and wh.recipeID == 7418, "and opens it again, for the same enchant")
+	wh.close()
+end
+
+print("== the window's size, and the key bindings (0.33.0)")
+do
+	if not win.isShown() then W.slash("") end
+	check(ESH.db.scale == 1 and win.frame:GetScale() == 1, "100% to start with")
+	W.slash("scale 120")
+	check(math.abs(ESH.db.scale - 1.2) < 0.001 and math.abs(win.frame:GetScale() - 1.2) < 0.001, "/esh scale 120: the window is 120%")
+	ESH.Settings.open()
+	W.click(EnchSellerHelperSettingsScaleDown)
+	check(math.abs(win.frame:GetScale() - 1.15) < 0.001 and EnchSellerHelperSettingsScaleReset:GetText() == "115%", "Settings' -: 5% smaller, and it says so")
+	W.slash("scale 400")
+	check(math.abs(ESH.db.scale - 1.5) < 0.001 and not EnchSellerHelperSettingsScaleUp:IsEnabled(), "held at 150%, + is off there")
+	W.slash("scale 10")
+	check(math.abs(ESH.db.scale - 0.7) < 0.001 and not EnchSellerHelperSettingsScaleDown:IsEnabled(), "held at 70%, - is off there")
+	W.click(EnchSellerHelperSettingsScaleReset)
+	check(ESH.db.scale == 1 and win.frame:GetScale() == 1, "a click on the number: back to 100%")
+	ESH.db.scale = 0.85
+	win.hide(); win.show()
+	check(math.abs(win.frame:GetScale() - 0.85) < 0.001, "the saved size is used when the window opens")
+	ESH.db.scale = "junk"
+	check(ESH.scale() == 1, "a broken saved size reads as 100%")
+	ESH.setScale(1)
+	ESH.Settings.close()
+
+	-- Bindings.xml: loaded by the game by itself (not in the .toc); each binding only opens or closes a window
+	local f = io.open(ADDON .. "/Bindings.xml")
+	check(f ~= nil, "Bindings.xml is there")
+	local xml = f and f:read("*a") or ""
+	if f then f:close() end
+	for _, file in ipairs(tocFiles) do check(not file:find("Bindings", 1, true), "it is not listed in the .toc") end
+	local n = 0
+	for name, code in xml:gmatch('<Binding name="([%w_]+)"[^>]*>(.-)</Binding>') do
+		n = n + 1
+		check(type(_G["BINDING_NAME_" .. name]) == "string", name .. " has its text")
+		local fn = loadstring(code)
+		local sent = #W.sent
+		check(fn ~= nil and pcall(fn) and pcall(fn), name .. " runs (twice: open and close)")
+		check(#W.sent == sent, name .. " sends nothing")
+	end
+	check(n == 3 and type(BINDING_HEADER_ENCHSELLERHELPER) == "string", "three bindings under the addon's header")
+end
+
 print("== pricing from the auction house: the Price box and {price} (0.26.0)")
 do
 	local Pr = ESH.Pricing
