@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.32.0
+## 0.32.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your report: you whispered people, they replied, and they did not show in the answers box.**
+
+Two gaps, both closed. I could not see which one you hit, so please tell me if replies still go missing.
+
+- **People with a surname.** The addon kept "Pub Axe" as "Pub-Axe", but a whisper coming in may name him
+  "Pub Axe", with a space, and the two did not match. Both ways of writing a name now count as the same person.
+- **Whispers you type yourself.** Only whispers sent with the addon's buttons counted as an offer. Now any whisper
+  you send, by hand or with Reply, counts for 30 minutes: when they whisper back, they show in the box as
+  "answered your whisper", with the main window open or closed.
+- Not tested in game. Saved settings: unchanged. A whisper check made by an older version for someone whose name
+  was read with a space will not match until you whisper them again.
+
+## 0.32.0
+
+Build: `7b5ac8de` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/7b5ac8de171a7ac023a6853513e4459b4ee5e89c.zip))
 
 **Your ask: while the Ench Seller Helper window is open, every reply should show in the Answers to your offer box.**
 

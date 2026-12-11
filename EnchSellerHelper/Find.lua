@@ -4,7 +4,7 @@
 
 	* An answer is a whisper (CHAT_MSG_WHISPER) from someone with a whisper check (Whisper.checked: you whispered them
 	  an offer and the check has not run out), or from anyone within F.POST_MINUTES of a Say, Yell or Trade post the
-	  addon sent (ESH.lastSent), or (0.32.0) from anyone at all while the main window is open. db.findPopup turns it off. Whispers are not "near you": nobody is added to the whisper
+	  addon sent (ESH.lastSent), or (0.32.1) from someone you sent any whisper to in the last F.TOLD_MINUTES, or (0.32.0) from anyone at all while the main window is open. db.findPopup turns it off. Whispers are not "near you": nobody is added to the whisper
 	  list by one.
 	* Up to F.ROWS answers, newest on top; someone who whispers again moves to the top with their newest line.
 	* Find is a secure button (the forever branch's SecureActionButtonTemplate, type "macro", its "macrotext" run by
@@ -43,6 +43,8 @@ local Tip, Button = ESH.tip, ESH.button
 
 F.ROWS = 4
 F.POST_MINUTES = 10 -- a whisper this soon after a Say, Yell or Trade post counts as an answer to it
+F.TOLD_MINUTES = 30 -- (0.32.1) a whisper this soon after any whisper you sent them (typed by hand too) is an answer
+F.told = {}         -- [key] = time() of your last whisper to them (CHAT_MSG_WHISPER_INFORM)
 F.MARK = 1          -- the star
 F.PING = "3"        -- /ping's "On My Way" (SlashCommandsOverrides.lua: "3" = Enum.PingSubjectType.OnMyWay)
 F.ERROR_SECONDS = 2 -- a PING_SYSTEM_ERROR this soon after a Find click belongs to that click
@@ -66,6 +68,8 @@ function F.why(key)
 	local rec = ESH.Whisper and ESH.Whisper.checked(key)
 	-- (0.23.0) a check from a trade alone (never whispered) is no offer to answer
 	if rec and (rec.n or 1) > 0 then return "answered your whisper" .. (rec.enchant and (" (" .. rec.enchant .. ")") or "") end
+	local told = F.told[key]
+	if told and time() - told <= F.TOLD_MINUTES * 60 then return "answered your whisper" end
 	local at, kind
 	for k in pairs(KIND_NAME) do
 		local t = ESH.lastSent[k]
@@ -341,6 +345,12 @@ ESH.on("PING_SYSTEM_ERROR", function(err)
 	local endMs = type(cd) == "table" and Plain(cd.endTimeMs) or nil
 	a.pingRetry = (type(endMs) == "number" and endMs / 1000 > GetTime()) and endMs / 1000 or nil
 	for _, row in ipairs(ui.rows) do if row.answer == a then Paint(row) end end
+end)
+
+-- (0.32.1) every whisper you send, the addon's or one typed by hand: their answer counts for TOLD_MINUTES
+ESH.on("CHAT_MSG_WHISPER_INFORM", function(_, target)
+	local key = ESH.Nearby.key(target)
+	if key then F.told[key] = time() end
 end)
 
 ESH.on("PLAYER_REGEN_ENABLED", function()

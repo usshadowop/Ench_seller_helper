@@ -41,7 +41,9 @@ function N.key(name, realm)
 	name, realm = Plain(name), Plain(realm)
 	if type(name) ~= "string" or name == "" then return nil end
 	if type(realm) ~= "string" or realm == "" then
-		local base, r = name:match("^([^%-]+)%-(.+)$")
+		-- (0.32.1) a surname comes after a hyphen or a space ("Pub-Axe", "Pub Axe": the game's surname separator is
+		-- a space, SlashCommands.lua, forever branch), so both forms of one person get one key
+		local base, r = name:match("^([^%-%s]+)[%-%s](.+)$")
 		if base then name, realm = base, r end
 	end
 	realm = type(realm) == "string" and (realm:gsub("[%s%-]", "")) or ""

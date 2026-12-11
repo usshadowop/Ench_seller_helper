@@ -308,8 +308,19 @@ target and no name (not in the generated API docs, so whether an addon may call 
 The owner's rule: while the main window is open, every whisper goes into the answers box (`Find.why` returns
 "whispered you" when `Window.frame` is shown and no offer or post matches). Closed: as before.
 
+## Shipped: 0.32.1
+
+The owner: replies from people they whispered did not show in the answers box (window state and whether the
+whispers were typed or the addon's: not said). Two guesses fixed: `Nearby.key` now splits a surname on a hyphen or a
+space (the separator is a space, `Shared/SlashCommands.lua` line 1163; what `CHAT_MSG_WHISPER`'s sender looks like
+for a surnamed player is still unknown), and `CHAT_MSG_WHISPER_INFORM` records every whisper sent (`Find.told`, 30
+minutes). If replies still go missing, the next suspect is the sender being a secret value (`Plain` drops it) or a
+third name form; ask the owner for the sender's name as chat shows it.
+
 ## Confirmed in game
 
+- **Find reaches people with a surname** (0.31.1; owner: "surname fix works"). Which of the three tries hits is not
+  known.
 - Pinging and the star work **with no group** (owner, while 0.29.0 was out: "it does work alone").
 - The answers box's **Find** (0.15.0): the owner reports it "works perfectly" (said while 0.20.0 was out).
 - **Cast** (0.21.0) needs the Enchanting window open: with it closed the game does nothing (owner, while 0.21.0 was
