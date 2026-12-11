@@ -2,6 +2,51 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
+## Start here (left off at 0.32.1, 11 December 2026)
+
+The last chat worked on the answers box and Find (0.30.0 to 0.32.1; details in the Shipped sections of those
+numbers further down). The owner is opening a new chat that they expect can reach their computer's folders.
+
+**First job for the new chat: install the newest build into the game's AddOns folder, then tell the owner to
+`/reload`.** The cloud session could not: `list_computer_folders` listed the owner's computer "Tyr" with the folders
+"Wow Add Ons", "WTF" and "Scratch Claude", all `not_available` to a cloud session. If the new chat has them:
+
+1. Bring the branch to the newest `main` (see `CLAUDE.md`).
+2. Find the addon's folder: "Wow Add Ons" is presumably the game's `Interface/AddOns` (under the `_forever_`
+   folder); look before copying. Replace the `EnchSellerHelper` folder there with this repo's `EnchSellerHelper/`
+   (copy the files; delete files in the old folder that the repo no longer has). Touch nothing else in AddOns.
+3. Do not edit anything under "WTF": the saved settings (`EnchSellerHelperDB`, `EnchSellerHelperCharDB`) live there.
+   Reading them to check a report is fine.
+4. Tell the owner the version copied and to type `/reload`; the window title shows the version.
+
+**Waiting on the owner from the game:**
+
+- 0.32.1: do replies now show in the answers box? Their report ("I whispered people, they replied, nothing popped
+  up") did not say whether the whispers were typed by hand or the addon's, nor whether the main window was open.
+  Two guesses were fixed (surname written with a space; hand-typed whispers not counted). If it still fails, ask
+  for the person's name exactly as chat shows it, and how they were whispered.
+- 0.30.0: does the row show the game's reason when a ping is refused (click Re-ping fast)? Rests on
+  `PING_SYSTEM_ERROR` firing for a macro ping, which is inferred, not seen.
+- 0.31.0: the Ping button on the whisper list: sits at the end of the row, not over the text.
+- The blue arrow over a pinged player's head is most likely the On My Way ping (type 3). The owner was told
+  `/ping 1` to `/ping 6` shows each type; they may ask for another type (`Find.PING`).
+- Whether a pinged or starred stranger sees anything: believed not (group only), not checked. The owner can test
+  with a friend outside their group.
+
+**Learned about Forever this stretch** (also in the Shipped sections):
+
+- Players have surnames: `UnitName` gives name, surname; the game shows "Pub Axe"; a whisper takes "Pub-Axe" or
+  "Pub Axe". The addon's key and whisper name are "pub-axe" / "Pub-Axe". The "realm" wording in `Nearby.lua` is
+  really the surname; renaming it is a tidy-up nobody has asked for.
+- `/ping` and its six types, `PING_SYSTEM_ERROR`, `C_Ping.GetCooldownInfo`: see Shipped 0.30.0.
+- Pings and markers work with no group (owner).
+- Reading `Gethe/wow-ui-source` (`forever`): a blobless clone, then `git ls-tree -r --name-only HEAD` once into a
+  file and `git show HEAD:<path> | grep`. Never `git grep` it: that downloads every file one at a time.
+
+**Offered, not taken up (do not build without a yes):** one-click ping from the whisper list (a small secure box
+of its own, never secure buttons inside the main window); a marker set straight on a nameplate with
+`SetRaidTarget("nameplateN", n)` and no targeting (unknown whether an addon may on Forever); another ping type.
+
 ## Shipped: 0.1.0 (the first build)
 
 The owner asked for:
