@@ -228,6 +228,27 @@ function C.wantsTip(file, recipeID)
 	return ("%s %ss want %s."):format(table.concat(specs, " and "), C.name(file), stat)
 end
 
+-- (0.37.0) the owner's ask: the classes an enchant is useful for, as the whisper list's three-letter codes in their
+-- colours ("|cff..war|r |cff..pal|r"), in the whisper list's class order; "" when no class wants its stat (speed,
+-- resistance, ...). Any spec counts (C.wants).
+function C.codesFor(recipeID)
+	local stat = C.statOf(recipeID)
+	if not stat then return "", 0 end
+	local parts = {}
+	for _, file in ipairs(ESH.Whisper.CLASS_ORDER) do
+		if C.wantedBy(file, stat) then
+			local r, g, b = C.color(file)
+			parts[#parts + 1] = ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, ESH.Whisper.classCode(file))
+		end
+	end
+	return table.concat(parts, " "), #parts
+end
+-- the same with two spaces in front, to go after a name; "" when none
+function C.codesAfter(recipeID)
+	local t = C.codesFor(recipeID)
+	return t ~= "" and ("  " .. t) or ""
+end
+
 local GOLD = { 1, 0.82, 0 }
 -- paints a row's band and its name's color for the picked class
 local function Mark(band, text, recipeID, r, g, b)
@@ -536,7 +557,7 @@ function C.paintVars()
 		if id then
 			local e = ESH.Enchants.get(id)
 			b.var:SetText("{" .. tostring(ESH.Enchants.var(id)) .. "}")
-			b.name:SetText((tostring(e and e.name or id):gsub("^Enchant ", "")) .. ESH.countText(id))
+			b.name:SetText((tostring(e and e.name or id):gsub("^Enchant ", "")) .. ESH.countText(id) .. C.codesAfter(id))
 			ESH.paintSkill(b.skill, id)
 			Mark(b.band, b.name, id, 1, 1, 1)
 			b:Show()
@@ -607,7 +628,7 @@ function C.refresh()
 		if id then
 			local e = ESH.Enchants.get(id)
 			row.icon:SetTexture(e and e.icon or "Interface\\Icons\\Trade_Engraving")
-			row.text:SetText(e and (e.name .. ESH.countText(id)) or ("|cff888888recipe %d (not known on this character)|r"):format(id))
+			row.text:SetText(e and (e.name .. ESH.countText(id) .. C.codesAfter(id)) or ("|cff888888recipe %d (not known on this character)|r"):format(id))
 			ESH.paintSkill(row.skill, e and id)
 			row.id = id
 			Mark(row.band, row.text, id, 1, 1, 1)

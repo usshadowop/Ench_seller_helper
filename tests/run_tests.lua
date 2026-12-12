@@ -1183,7 +1183,7 @@ do
 	W.click(EnchSellerHelperClassUseTicked)
 	local set = ESH.db.classWhispers.PALADIN
 	check(set and set.on and set.enchants[1] == 7867 and set.enchants[2] == 7418 and #set.enchants == 2, "Use ticked: the ticked enchants, in order, and it is on")
-	check(Cl.ui.enchants[1]:IsShown() and Cl.ui.enchants[1].text:GetText() == "Enchant Boots - Minor Agility" and not Cl.ui.enchants[3]:IsShown(), "listed under it, numbered")
+	check(Cl.ui.enchants[1]:IsShown() and Cl.ui.enchants[1].text:GetText():find("^Enchant Boots %- Minor Agility") and not Cl.ui.enchants[3]:IsShown(), "listed under it, numbered")
 	check(EnchSellerHelperClassPALADIN.check:IsShown() and not EnchSellerHelperClassMAGE.check:IsShown(), "Paladin has a check in the list")
 	W.keys(EnchSellerHelperClassMessage, "Light be with you! ")
 	W.click(EnchSellerHelperClassSlotAll)
@@ -1530,7 +1530,7 @@ do
 	-- the Classes window: the list on the right
 	Cl.open()
 	W.click(EnchSellerHelperClassPALADIN)
-	check(EnchSellerHelperClassVar1:IsShown() and EnchSellerHelperClassVar1.var:GetText() == "{2hweapon1}" and EnchSellerHelperClassVar1.name:GetText() == "2H Weapon - Minor Impact", "Classes lists your enchants on the right: variable and name")
+	check(EnchSellerHelperClassVar1:IsShown() and EnchSellerHelperClassVar1.var:GetText() == "{2hweapon1}" and EnchSellerHelperClassVar1.name:GetText():find("^2H Weapon %- Minor Impact") ~= nil, "Classes lists your enchants on the right: variable and name")
 	local bracer
 	for i = 1, 16 do local b = _G["EnchSellerHelperClassVar" .. i]; if b:IsShown() and b.id == 7418 then bracer = b end end
 	check(bracer and bracer.var:GetText() == "{bracer1}", "Bracer - Minor Health is {bracer1} there")
@@ -1730,6 +1730,30 @@ do
 	W.click(EnchSellerHelperClassFilterAll)
 	check(not wh.classFilterOn() and personRow("Rogy") and personRow("Magey"), "All: everyone again")
 	wh.close()
+end
+
+print("== class codes after each enchant, and the temporary link test (0.37.0)")
+do
+	if not win.isShown() then W.slash("") end
+	local C = ESH.Classes
+	local codes, n = C.codesFor(7867)
+	check(n > 0 and codes:find("rog", 1, true) and codes:find("hun", 1, true) and not codes:find("wiz", 1, true), "Minor Agility: rog, hun ..., not wiz")
+	check(C.codesFor(7454) == "", "Minor Resistance: no class")
+	win.refresh()
+	local r = rowFor(7867)
+	check(r and r.codes:IsShown() and r.codes:GetText():find("rog", 1, true) ~= nil, "the main window shows them after the name")
+	local LT = ESH.LinkTest
+	local v = LT.variants("|cff71d5ff|Hspell:7420:0|h[Enchant Chest - Inferior Stamina]|h|r")
+	check(v[2][2] == "|cff71d5ff|Hspell:7420|h[Enchant Chest - Inferior Stamina]|h|r" and v[3][2] == "|Hspell:7420:0|h[Enchant Chest - Inferior Stamina]|h" and v[4][2] == "|Hspell:7420|h[Enchant Chest - Inferior Stamina]|h", "the four versions")
+	W.slash("linktest")
+	check(LT.frame:IsShown() and EnchSellerHelperLinkTest4:IsEnabled(), "/esh linktest opens the test window")
+	W.run(3)
+	local before = #W.sent
+	W.click(EnchSellerHelperLinkTest4)
+	check(#W.sent == before + 1 and lastSent().msg:find("Link test 4", 1, true) and not lastSent().msg:find("|c", 1, true), "Whisper me: one line, to you")
+	check(#W.violations == 0, "from the click")
+	W.slash("linktest")
+	check(not LT.frame:IsShown(), "and closes it again")
 end
 
 print("== the answers box: what you gave them, and Cast for what you offered (0.34.0)")

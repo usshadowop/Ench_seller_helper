@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.36.0, 12 December 2026; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
+## Start here (left off at 0.37.0, 12 December 2026; 0.37.0: class codes on enchants and a temporary link test, see its Shipped; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
 
 0.34.0 answered three asks in a row (details in Shipped: 0.34.0): mark which enchant was given to whom in the answers
 box (by hand with Gave, and by itself after a trade), Cast buttons in the answers box for the enchants the last
@@ -30,6 +30,14 @@ its own, never secure buttons inside the main window); `SetRaidTarget("nameplate
 from the 0.33.0 pass not built: folding the five lines away to make the main window shorter (the rows, the whisper
 list's height and the fold would all move; worth it only if the owner finds the window too tall); removing the
 Settings text button now the cog is there.
+
+## Shipped: 0.37.0
+
+Owner's asks. `Classes.codesFor(id)` / `codesAfter`: the classes whose `WANTS` include the enchant's stat, as
+`Whisper.classCode` in class colours; shown in the main window (`row.codes`, after the count) and both Classes lists.
+`LinkTest.lua` is TEMPORARY (`/esh linktest`): whispers yourself the link as sent, without `:0`, without the colour,
+without both. **Waiting on the owner:** which versions arrive clickable; then make `Enchants.link` send the shortest
+that works and delete `LinkTest.lua`, its `.toc` line, the `linktest` slash branch and its test block.
 
 ## Shipped: 0.36.0
 

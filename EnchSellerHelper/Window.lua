@@ -583,6 +583,11 @@ local function MakeRow(i)
 	local count = name:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	count:SetPoint("LEFT", text, "RIGHT", 4, 0)
 	row.count = count
+	-- (0.37.0) the classes it is useful for, after the count (or the name)
+	local codes = name:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	codes:SetPoint("LEFT", count, "RIGHT", 6, 0)
+	codes:SetWordWrap(false)
+	row.codes = codes
 	name:SetScript("OnClick", function(self)
 		local id = self:GetParent().id
 		if not id then return end
@@ -623,7 +628,7 @@ local function ShowEnchant(row, on)
 	row.tick:SetShown(on)
 	row.icon:SetShown(on)
 	row.name:SetShown(on)
-	if not on then row.skill:Hide(); row.order:Hide() end
+	if not on then row.skill:Hide(); row.order:Hide(); row.codes:Hide() end
 	row.msg:SetShown(on)
 	row.cast:SetShown(on)
 	row.var:SetShown(on)
@@ -832,13 +837,20 @@ function Win.refresh()
 			local n = ESH.Enchants.count(r.id)
 			local showCount = n ~= nil and n > 0
 			row.count:SetText(showCount and ("[%d]"):format(n) or "")
+			-- (0.37.0) then the classes it is useful for, as three-letter codes (Classes.codesFor)
+			local codes = ESH.Classes and ESH.Classes.codesFor(r.id) or ""
+			row.codes:ClearAllPoints()
+			row.codes:SetPoint("LEFT", showCount and row.count or row.name.text, "RIGHT", 6, 0)
+			row.codes:SetText(codes)
+			row.codes:SetShown(codes ~= "")
 			row.count:SetShown(showCount)
 			local room = row.name:GetWidth()
 			if not room or room <= 0 then room = NAME_W end
 			row.name.text:SetWidth(room)
 			local textW = row.name.text:GetStringWidth()
 			if textW then
-				row.name.text:SetWidth(math.max(1, math.min(room - (showCount and ((row.count:GetStringWidth() or 24) + 4) or 0), textW)))
+				local codesW = codes ~= "" and ((row.codes:GetStringWidth() or 60) + 6) or 0
+				row.name.text:SetWidth(math.max(1, math.min(room - (showCount and ((row.count:GetStringWidth() or 24) + 4) or 0) - codesW, textW)))
 			end
 			row.var:SetText("{" .. tostring(ESH.Enchants.var(r.id) or "?") .. "}")
 			local _, own, from = ESH.template(r.id)

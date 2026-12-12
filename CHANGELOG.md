@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.36.0
+## 0.37.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your asks: the classes each enchant is useful for, as the three-letter codes; a temporary window to test shorter
+links.**
+
+- **Class codes after each enchant**, in the class colours, in the main window and both lists of the Class
+  whispers window: "Minor Agility  rog hun war pal sha dru". They come from the same stat table that highlights
+  enchants in gold in the Class whispers window (any spec that wants the stat counts, so Stamina and Health list
+  many classes). Enchants with no class stat (resistance, speed, skills) show none. Long names give way to them.
+- **Link test (temporary):** `/esh linktest` opens a small window with four versions of one enchant's link (the
+  first ticked, else the first listed): as sent now, without ":0", without the colour code, and without both, each
+  with its character count and a **Whisper me** button that whispers it to you. Whatever arrives blue and
+  clickable is a shorter form the game accepts. Tell me which work and I will make the addon use the shortest, then
+  remove the test window (it lives in its own file, `LinkTest.lua`).
+- Not tested in game. Saved settings: unchanged.
+
+## 0.36.0
+
+Build: `773f3e82` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/773f3e820155aeae9e00a21d286c023c7fb67b7e.zip))
 
 **Your asks: the level-up arrows and how many you can make in the class whispers window; a class filter in the
 whisper window.**
