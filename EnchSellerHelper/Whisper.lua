@@ -233,7 +233,7 @@ function Wh.traded()
 	ESH.Nearby.seeUnit("NPC", "near") -- they are next to you, and the list learns their class and level
 	local recs = Records()
 	local old = Wh.checked(key)
-	recs[key] = { t = time(), name = full, enchant = old and old.enchant, n = old and old.n or 0, traded = time() }
+	recs[key] = { t = time(), name = full, enchant = old and old.enchant, n = old and old.n or 0, traded = time(), ids = old and old.ids }
 	if not old then ESH.print("%s is checked off the whisper list (you are trading with them).", full) end
 	ESH.refresh()
 end

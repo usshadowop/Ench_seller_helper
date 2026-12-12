@@ -505,6 +505,8 @@ function ESH.slash(msg)
 		local n = tonumber((rest:gsub("%%", "")))
 		if n then ESH.setScale(n / 100) end
 		ESH.print("The window is at %d%% (%d to %d; the Settings window has - and +).", math.floor(ESH.scale() * 100 + 0.5), math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5))
+	elseif cmd == "tradedebug" then -- (0.40.0) Given.lua: say every trade signal in chat
+		if ESH.Given then ESH.Given.toggleDebug() end
 	elseif cmd == "linktest" then -- (0.37.0) TEMPORARY: LinkTest.lua
 		if ESH.LinkTest then ESH.LinkTest.toggle() end
 	elseif cmd == "version" then

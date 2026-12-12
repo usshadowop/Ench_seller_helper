@@ -12,6 +12,10 @@
 	  TRADE_ACCEPT_UPDATE with both sides accepted before TRADE_CLOSED. A cancelled trade marks nothing. (0.39.0) The
 	  trade is kept for G.LATE seconds after TRADE_CLOSED, so a "Trade complete." that comes after the close still
 	  marks it; ERR_TRADE_COMPLETE is matched by its text or by the message type LE_GAME_ERR_TRADE_COMPLETE.
+	  (0.40.0) The owner saw no mark after a trade, so two more ways in: the enchant shown on their item in slot 7
+	  (GetTradeTargetItemInfo's enchantment, on TRADE_TARGET_ITEM_CHANGED and each accept), and a trade you had
+	  accepted that closes with no cancel message (ERR_TRADE_CANCELLED ..., TRADE_REQUEST_CANCEL) within G.LATE
+	  seconds counts as finished. /esh tradedebug says every one of these signals in chat.
 	  [Not checked in game: which of those Forever fires for a completed trade, and that the cast on the trade slot
 	  fires UNIT_SPELLCAST_SUCCEEDED. The Gave button is there either way.]
 	* Shown in the answers box under the name ("Gave: Bracer - Minor Health"), and in the whisper list's tooltip.
@@ -81,24 +85,73 @@ end
 -- By itself: enchants cast into a trade, marked when the trade completes
 -------------------------------------------------------------------------------
 
-G.trade = nil -- { key, name, cast = { [recipeID] = true }, accepted }
+G.trade = nil -- { key, name, cast = { [recipeID] = true }, accepted, youAccepted }
 G.LATE = 3    -- (0.39.0) seconds a closed trade still takes its "Trade complete."
-G.closed = nil -- (0.39.0) the trade just closed, waiting for that message: { trade, at }
+G.closed = nil -- (0.39.0) the trade just closed, waiting for that message: { trade, at, assume }
+G.SLOT = 7    -- the trade window's "Will not be traded" slot (TradeFrame.xml: TRADE_ENCHANT_SLOT)
+
+-- (0.40.0) /esh tradedebug: every trade signal the addon sees, said in chat (db.tradeDebug)
+local function Debug(fmt, ...)
+	if ESH.db and ESH.db.tradeDebug then ESH.print("|cff999999[trade]|r " .. fmt, ...) end
+end
+G.debug = Debug
+
+local function IDs(t)
+	local list = {}
+	for id in pairs(t.cast) do list[#list + 1] = tostring(id) end
+	return #list > 0 and table.concat(list, ",") or "none"
+end
+
+-- (0.40.0) the enchant of yours an enchantment text names (the trade window shows the enchant on their item):
+-- its full name, or the part after "Enchant <slot> - ", any case
+function G.byText(text)
+	if type(text) ~= "string" or text == "" then return nil end
+	local want = text:lower()
+	for id, e in pairs(ESH.char and ESH.char.enchants or {}) do
+		if e.enchant and type(e.name) == "string" then
+			local full = e.name:lower()
+			local short = (e.name:match("%-%s*(.+)$") or e.name):lower()
+			if want == full or want == short or full:find(want, 1, true) then return id end
+		end
+	end
+	return nil
+end
+
+-- (0.40.0) reads the enchant shown on their item in the trade window's slot 7 (GetTradeTargetItemInfo: name,
+-- texture, quantity, quality, isUsable, enchantment), a second way to see what you cast
+function G.readSlot()
+	local t = G.trade
+	if not (t and GetTradeTargetItemInfo) then return end
+	local ok, name, _, _, _, _, enchantment = pcall(GetTradeTargetItemInfo, G.SLOT)
+	if not ok then return end
+	if enchantment and enchantment ~= "" then
+		local id = G.byText(enchantment)
+		Debug("their item %s shows the enchant \"%s\": %s", tostring(name), tostring(enchantment), id and ("yours, " .. id) or "not one of yours")
+		if id then t.cast[id] = true end
+	end
+end
 
 ESH.on("TRADE_SHOW", function()
 	local name, realm = UnitName("NPC")
 	local key, full = ESH.Nearby.key(name, realm)
 	G.trade = key and { key = key, name = full, cast = {} } or nil
+	G.closed = nil
+	Debug("trade opened with %s", tostring(full or name))
 end)
 
 ESH.on("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
 	local t = G.trade
 	if not (t and unit == "player") then return end
 	local e = ESH.Enchants.get(spellID)
+	Debug("you cast spell %s: %s", tostring(spellID), (e and e.enchant) and e.name or "not one of your enchants")
 	if e and e.enchant then t.cast[spellID] = true end
 end)
 
-local function Complete(t)
+ESH.on("TRADE_TARGET_ITEM_CHANGED", function(slot)
+	if G.trade and (slot == nil or slot == G.SLOT) then G.readSlot() end
+end)
+
+local function Complete(t, how)
 	t = t or G.trade
 	if not t then return end
 	if t == G.trade then G.trade = nil end
@@ -109,27 +162,75 @@ local function Complete(t)
 		local e = ESH.Enchants.get(id)
 		any[#any + 1] = G.short(e and e.name)
 	end
+	Debug("trade with %s finished (%s); enchants: %s", tostring(t.name), tostring(how), IDs(t))
 	if #any > 0 then ESH.print("Marked as given to %s: %s.", t.name, table.concat(any, ", ")) end
 end
 G.complete = Complete
 
+local function Yes(v) return v == 1 or v == true end
 ESH.on("TRADE_ACCEPT_UPDATE", function(player, target)
-	if G.trade then G.trade.accepted = (player == 1 or player == true) and (target == 1 or target == true) end
+	local t = G.trade
+	if not t then return end
+	Debug("accept: you %s, them %s", tostring(player), tostring(target))
+	t.youAccepted = Yes(player)
+	t.accepted = Yes(player) and Yes(target)
+	G.readSlot()
 end)
-ESH.on("UI_INFO_MESSAGE", function(messageType, message)
+
+local function Cancelled(message)
+	for _, k in ipairs({ "ERR_TRADE_CANCELLED", "ERR_TRADE_TARGET_DEAD", "ERR_TRADE_TOO_FAR", "ERR_TRADE_BAG_FULL", "ERR_TRADE_TARGET_BAG_FULL", "ERR_TRADE_MAX_COUNT_EXCEEDED", "ERR_TRADE_TARGET_MAX_COUNT_EXCEEDED" }) do
+		if type(_G[k]) == "string" and message == _G[k] then return true end
+	end
+	return false
+end
+
+local function Message(messageType, message)
+	if not (G.trade or G.closed) then return end
+	Debug("game message %s: %s", tostring(messageType), tostring(message))
 	local done = (type(ERR_TRADE_COMPLETE) == "string" and message == ERR_TRADE_COMPLETE)
 		or (LE_GAME_ERR_TRADE_COMPLETE ~= nil and messageType == LE_GAME_ERR_TRADE_COMPLETE)
-	if not done then return end
-	if G.trade then Complete(G.trade)
-	elseif G.closed and GetTime() - G.closed.at <= G.LATE then Complete(G.closed.trade) end
+	if done then
+		if G.trade then Complete(G.trade, "Trade complete")
+		elseif G.closed and GetTime() - G.closed.at <= G.LATE then Complete(G.closed.trade, "Trade complete, after the close") end
+	elseif Cancelled(message) then
+		Debug("trade cancelled: nothing marked")
+		G.trade, G.closed = nil, nil
+	end
+end
+ESH.on("UI_INFO_MESSAGE", Message)
+ESH.on("UI_ERROR_MESSAGE", Message)
+ESH.on("TRADE_REQUEST_CANCEL", function()
+	if G.trade or G.closed then Debug("trade cancelled (TRADE_REQUEST_CANCEL): nothing marked") end
+	G.trade, G.closed = nil, nil
 end)
+
 ESH.on("TRADE_CLOSED", function()
 	local t = G.trade
 	if not t then return end
-	if t.accepted then Complete(t) return end
+	Debug("trade window closed; you accepted: %s, both: %s; enchants: %s", tostring(t.youAccepted or false), tostring(t.accepted or false), IDs(t))
+	if t.accepted then Complete(t, "both accepted") return end
 	G.trade = nil
-	if next(t.cast) then G.closed = { trade = t, at = GetTime() } end
+	-- (0.40.0) you had accepted and the window closed: the other side's accept finishes a trade, and the game may
+	-- not report that accept. Marked after LATE seconds unless a cancel comes first.
+	if next(t.cast) then G.closed = { trade = t, at = GetTime(), assume = t.youAccepted } end
 end)
+
+do -- (0.40.0) the closed trade you had accepted, marked when LATE seconds pass with no cancel
+	local f = CreateFrame("Frame")
+	f:SetScript("OnUpdate", function()
+		local c = G.closed
+		if c and GetTime() - c.at > G.LATE then
+			if c.assume then Complete(c.trade, "you accepted and it closed with no cancel")
+			else Debug("closed before you accepted: nothing marked"); G.closed = nil end
+		end
+	end)
+end
+
+function G.toggleDebug()
+	if not ESH.db then return end
+	ESH.db.tradeDebug = not ESH.db.tradeDebug or nil
+	ESH.print("Trade debug is %s.%s", ESH.db.tradeDebug and "on" or "off", ESH.db.tradeDebug and " Every trade signal is said in chat in grey; /esh tradedebug again turns it off." or "")
+end
 
 -------------------------------------------------------------------------------
 -- By hand: the Gave box

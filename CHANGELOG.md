@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.39.0
+## 0.40.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your report: marking what you gave after a trade did not work.**
+
+- Two more ways to catch it, so it no longer rests on one signal:
+  - **What you cast:** besides the cast itself, the addon now reads the enchant the trade window shows on their
+    item ("Will not be traded" slot) and matches it to your enchants.
+  - **The trade finishing:** besides the game's "Trade complete.", a trade you accepted that closes with no
+    "Trade cancelled" (or similar) message within 3 seconds counts as finished.
+- **`/esh tradedebug`** turns on grey "[trade]" lines in chat for every trade signal the addon sees (trade opened,
+  spell cast, the enchant on their item, accepts, game messages, closed, result). Type it again to turn it off.
+- A trade check on the whisper list now keeps which enchants the earlier whisper offered.
+- Not tested in game. Saved settings: one new switch (`tradeDebug`, off).
+
+## 0.39.0
+
+Build: `e11ddb5e` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e11ddb5e43782d8b2d274e982f420791f0289bdd.zip))
 
 **Your ask: detect what you cast on people by itself, instead of a Gave button.**
 

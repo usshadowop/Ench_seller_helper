@@ -1850,6 +1850,37 @@ do
 	W.run(5)
 	W.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
 	check(not G.has("zed", 7867), "(0.39.0) but not one long after (another trade)")
+	-- (0.40.0) the enchant seen on their item in slot 7, and a trade you accepted that closes with no cancel
+	W.slash("tradedebug")
+	check(ESH.db.tradeDebug == true, "(0.40.0) /esh tradedebug turns the trade lines on")
+	W.chat = {}
+	W.fire("TRADE_SHOW")
+	W.tradeTarget[7] = { name = "Cape", enchantment = "Minor Agility" }
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	check(G.trade and G.trade.cast[7867], "(0.40.0) the enchant shown on their item counts as cast, with no spell event")
+	check(lastChat("[trade]") ~= nil, "(0.40.0) and the debug line says so")
+	W.fire("TRADE_ACCEPT_UPDATE", 1, 0)
+	W.fire("TRADE_CLOSED")
+	check(not G.has("zed", 7867), "(0.40.0) you accepted and it closed: not at once")
+	W.run(4)
+	check(G.has("zed", 7867), "(0.40.0) no cancel within 3 s: marked as given")
+	G.mark("zed", "Zed", 7867, false)
+	W.fire("TRADE_SHOW")
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	W.fire("TRADE_ACCEPT_UPDATE", 1, 0)
+	W.fire("TRADE_CLOSED")
+	ERR_TRADE_CANCELLED = "Trade cancelled."
+	W.fire("UI_ERROR_MESSAGE", 0, "Trade cancelled.")
+	W.run(4)
+	check(not G.has("zed", 7867), "(0.40.0) a cancel message: nothing marked")
+	W.fire("TRADE_SHOW")
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	W.fire("TRADE_CLOSED")
+	W.run(4)
+	check(not G.has("zed", 7867), "(0.40.0) closed before you accepted: nothing marked")
+	W.tradeTarget = {}
+	W.slash("tradedebug")
+	check(not ESH.db.tradeDebug, "(0.40.0) and off again")
 	G.mark("zed", "Zed", 7867, true)
 	W.units.NPC = nil
 	W.click(EnchSellerHelperClearButton)

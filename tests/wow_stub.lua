@@ -413,6 +413,10 @@ W.classNames = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", RO
 	SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", MONK = "Monk", DRUID = "Druid", DEMONHUNTER = "Demon Hunter", EVOKER = "Evoker" }
 function GetNumClasses() return #W.classes end
 function GetClassInfo(i) local f = W.classes[i]; if f then return W.classNames[f], f, i end end
+-- (0.40.0) the trade window's other side: GetTradeTargetItemInfo(slot) -> name, texture, quantity, quality, isUsable,
+-- enchantment [general knowledge of the modern client's TradeFrame, not checked for Forever]; W.tradeTarget[slot]
+W.tradeTarget = {}
+function GetTradeTargetItemInfo(slot) local x = W.tradeTarget[slot]; if x then return x.name, 0, 1, 1, true, x.enchantment end end
 function UnitLevel(u) local x = W.units[u]; return x and x.level or 0 end
 function GetPlayerInfoByGUID(guid) local x = W.guids[guid]; if x then return x.class, x.class, "Human", "Human", 2, x.name, x.realm end end
 -- (secret values: W.secret is a value the game would not let the addon read)
