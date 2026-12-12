@@ -195,7 +195,8 @@ local function rowFor(id)
 	for _, r in ipairs(win.ui.rows) do if r:IsShown() and r.id == id then return r end end
 end
 local boots = rowFor(7867)
-check(boots ~= nil and boots.name.text:GetText() == "Enchant Boots - Minor Agility", "the window lists the enchant")
+check(boots ~= nil and boots.name.text:GetText() == "Minor Agility", "the window lists the enchant (0.38.0: without \"Enchant Boots - \", under its Boots heading)")
+check(win.shortName({ name = "Enchant 2H Weapon - Minor Impact" }) == "Minor Impact" and win.shortName({ name = "Runed Copper Rod" }) == "Runed Copper Rod", "(0.38.0) the short name: the part after the slot; other names as they are")
 W.tooltipLink = nil
 boots.name._scripts.OnEnter(boots.name)
 check(W.tooltipLink == BOOTS, "hover a name: the game's tooltip for its spell link")
@@ -829,7 +830,7 @@ do
 	check(agility.skill.icon:GetAtlas() == "Professions-Icon-Skill-Medium" and not agility.skill.text:IsShown(), "yellow: the yellow arrow, no number")
 	check(bracer.skill.icon:GetAtlas() == "Professions-Icon-Skill-Low", "green: the green arrow")
 	check(not impact.skill:IsShown() and not cloak.skill:IsShown(), "grey, or no skill-up given: no arrow")
-	check(boots.count:IsShown() and boots.count:GetText() == "[1]" and boots.name.text:GetText() == "Enchant Boots - Minor Agility", "how many you can make after the name: [1] (3 essences, 2 each)")
+	check(boots.count:IsShown() and boots.count:GetText() == "[1]" and boots.name.text:GetText() == "Minor Agility", "how many you can make after the name: [1] (3 essences, 2 each)")
 	check(bracer.count:GetText() == "[13]" and impact.count:GetText() == "[3]", "[13] bracers from 13 dust, [3] of the 4-dust one")
 	check(not agility.count:IsShown() and not cloak.count:IsShown(), "none: no number, as in the game's list")
 	check(select(2, E.count(7867)) == "window", "while Enchanting is open it is the window's own number")

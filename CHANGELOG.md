@@ -3,9 +3,20 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.37.1
+## 0.38.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: shorter enchant names in the main window.**
+
+- Under each slot heading, enchants now show without "Enchant <slot> -": "Minor Deflection" under Bracer, "Minor
+  Agility" under Boots. Rods, oils and wands keep their names. Only the main window's list changed: links, chat,
+  tooltips and the other windows keep the full name.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.37.1
+
+Build: `8aad23f4` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/8aad23f41cd168c8db67b7d20c22a29f2ebcb8a0.zip))
 
 **Your report: no Druid in the whisper window's class picker.**
 

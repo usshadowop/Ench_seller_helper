@@ -773,6 +773,12 @@ function Win.paintLines()
 	end
 end
 
+-- (0.38.0) an enchant's name as the main window lists it: "Enchant Bracer - Minor Deflection" -> "Minor Deflection"
+function Win.shortName(e)
+	local name = tostring(e and e.name or "?")
+	return name:match("^Enchant%s.-%s%-%s(.+)$") or name
+end
+
 function Win.refresh()
 	if not (ESH.db and win:IsShown()) then return end
 	ui.drawing = true
@@ -813,7 +819,9 @@ function Win.refresh()
 			row:Show()
 			ShowEnchant(row, true)
 			row.icon:SetTexture(r.e.icon or "Interface\\Icons\\Trade_Engraving")
-			row.name.text:SetText(r.e.enchant and r.e.name or ("|cffaaaaaa" .. tostring(r.e.name) .. "|r"))
+			-- (0.38.0) the owner's ask: under its slot heading an enchant shows without "Enchant <slot> - " (the
+			-- heading says it): "Minor Deflection" under Bracer. Display only: links and chat keep the full name.
+			row.name.text:SetText(r.e.enchant and Win.shortName(r.e) or ("|cffaaaaaa" .. tostring(r.e.name) .. "|r"))
 			-- (0.16.0) the skill-up arrow, as the game's list: the number only beside an orange arrow, when over 1
 			local d, ups = ESH.Enchants.skillUp(r.id)
 			if d then
