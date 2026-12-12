@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.38.0
+## 0.39.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: detect what you cast on people by itself, instead of a Gave button.**
+
+- **The Gave button is gone** from the answers box. What you gave someone is found from your trades: an enchant
+  you cast while a trade window is open with them (from the addon's Cast, the answers box's Cast or the game's own
+  Enchanting window) is marked as given to them when the trade completes. A cancelled trade marks nothing.
+- Made the detection sturdier: it now also catches the game's "Trade complete." when that comes a moment after the
+  trade window closes.
+- The "Gave:" line on each row still shows the result. If it ever gets one wrong, **right-click that line** to fix
+  it by hand (the same little list as before).
+- To test: trade someone, cast an enchant onto their item in the "Will not be traded" slot, both accept. You should
+  get a chat line "Marked as given to <name>: ..." and their row in the answers box should read "Gave: ...". If no
+  chat line comes, tell me: the game then gives the addon a different signal for a finished trade.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.38.0
+
+Build: `c72e387e` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/c72e387e4aab832771d4ddfe530e38a4ad2d6589.zip))
 
 **Your ask: shorter enchant names in the main window.**
 

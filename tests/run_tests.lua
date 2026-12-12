@@ -1785,7 +1785,7 @@ do
 	for _, r in ipairs(F.ui.rows) do if r.answer and r.answer.key == "zed" then row = r end end
 	check(row ~= nil and F.frame:IsShown(), "Zed's answer is in the box")
 	check(row.casts[1]:IsShown() and row.casts[1].id == 7418 and row.casts[1]:GetText():find("Bracer - Minor Health", 1, true) and row.casts[2].id == 7454 and not row.casts[3]:IsShown(), "a Cast button for each enchant the whisper linked (the line names the cloak one too)")
-	check(row.gaveText:GetText():find("nothing marked yet", 1, true) ~= nil, "nothing given yet")
+	check(row.gaveText:GetText():find("nothing yet", 1, true) ~= nil and EnchSellerHelperFindGave1._kind == "Button" and EnchSellerHelperFindGave1:GetText() == "", "nothing given yet; (0.39.0) no Gave button, the line itself takes a right-click")
 	-- a whisper typed by hand (or a macro) with a link: that is what was offered now
 	W.fire("CHAT_MSG_WHISPER_INFORM", "how about " .. L(7867) .. "?", "Zed")
 	F.paint()
@@ -1800,7 +1800,7 @@ do
 	check(#W.violations == 0, "(no restricted call)")
 
 	-- Gave, by hand
-	W.click(row.gave)
+	W.click(row.gave, "RightButton")
 	check(G.box:IsShown() and G.box.key == "zed" and G.box.title:GetText():find("Zed", 1, true), "Gave opens the box for them")
 	local box
 	for _, c in ipairs(G.box.checks) do if c:IsShown() and c.id == 7418 then box = c end end
@@ -1810,8 +1810,8 @@ do
 	W.click(box)
 	check(not G.has("zed", 7418) and ESH.char.given.zed == nil, "unticked: the mark is gone")
 	W.click(box)
-	W.click(row.gave)
-	check(not G.box:IsShown(), "Gave again closes the box")
+	W.click(row.gave, "RightButton")
+	check(not G.box:IsShown(), "a second right-click closes the box")
 
 	-- by itself, from a trade
 	W.units.NPC = { name = "Zed", player = true, faction = "Alliance", class = "PRIEST", level = 30 }
@@ -1833,6 +1833,24 @@ do
 	W.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
 	check(G.has("zed", 7867), "the game's \"Trade complete.\" marks it too")
 	W.fire("TRADE_CLOSED")
+	-- (0.39.0) "Trade complete." after the close
+	G.mark("zed", "Zed", 7867, false)
+	W.fire("TRADE_SHOW")
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 7867)
+	W.fire("TRADE_ACCEPT_UPDATE", 1, 0)
+	W.fire("TRADE_CLOSED")
+	check(not G.has("zed", 7867), "(0.39.0) closed with only you accepting: not yet")
+	W.run(1)
+	W.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+	check(G.has("zed", 7867), "(0.39.0) a \"Trade complete.\" just after the close marks it")
+	G.mark("zed", "Zed", 7867, false)
+	W.fire("TRADE_SHOW")
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 7867)
+	W.fire("TRADE_CLOSED")
+	W.run(5)
+	W.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+	check(not G.has("zed", 7867), "(0.39.0) but not one long after (another trade)")
+	G.mark("zed", "Zed", 7867, true)
 	W.units.NPC = nil
 	W.click(EnchSellerHelperClearButton)
 	check(G.has("zed", 7418), "Clear checks does not forget what you gave")

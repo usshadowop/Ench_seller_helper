@@ -31,8 +31,8 @@
   macro ping.
 	* (0.31.0) F.test(person): the whisper list's Ping button puts someone in the box with no whisper, to try Find on.
 * Reply opens your chat box with a whisper to them (ChatFrameUtil.SendTell): nothing is sent until you press Enter.
-* (0.34.0) The owner's asks: Gave (Given.lua) opens a box to mark which enchants you gave them; what is marked shows
-  on the row ("Gave: ..."). Under it, a Cast button for each enchant (up to 3) your whisper to them linked
+* (0.34.0) The owner's asks: what you gave them shows on the row ("Gave: ...", Given.lua). (0.39.0) Found from
+  your trades only, the owner's call: no Gave button; a right-click on the Gave line opens the Gave box to correct it. Under it, a Cast button for each enchant (up to 3) your whisper to them linked
   (F.offered: the ids the last whisper you sent them carried, typed or the addon's, from CHAT_MSG_WHISPER_INFORM,
   else the whisper check's ids). Cast is Enchants.cast, the main window's Cast: a plain button, since CraftRecipe is
   not restricted, so the row's buttons stay usable and nothing secure is added.
@@ -176,7 +176,7 @@ local function Paint(row)
 	row.said:SetText(a.text and ('"' .. a.text .. '"') or "")
 	-- (0.34.0) what you gave them, and a Cast button for each enchant you offered them (plain buttons: fine in combat)
 	local gave = ESH.Given and ESH.Given.text(a.key)
-	row.gaveText:SetText(gave and ("|cff66ccffGave: " .. gave .. "|r") or "|cff777777Gave: nothing marked yet (the Gave button)|r")
+	row.gaveText:SetText(gave and ("|cff66ccffGave: " .. gave .. "|r") or "|cff777777Gave: nothing yet (found from your trades)|r")
 	local ids = F.offered(a.key)
 	for i, b in ipairs(row.casts) do
 		local id = ids[i]
@@ -218,7 +218,7 @@ for i = 1, F.ROWS do
 
 	local name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	name:SetPoint("TOPLEFT", 0, -2)
-	name:SetPoint("RIGHT", row, "RIGHT", -206, 0)
+	name:SetPoint("RIGHT", row, "RIGHT", -150, 0)
 	name:SetJustifyH("LEFT")
 	name:SetWordWrap(false)
 	row.name = name
@@ -279,11 +279,15 @@ for i = 1, F.ROWS do
 	end)
 	Tip(reply, "Opens your chat box to whisper them. Nothing is sent until you press Enter.")
 
-	-- (0.34.0) Gave: mark which enchants you gave them (Given.lua)
-	local gave = Button(row, "Gave", 52, "EnchSellerHelperFindGave" .. i)
-	gave:SetPoint("TOPRIGHT", -146, 0)
+	-- (0.39.0) the owner's call: no Gave button; what you gave them is detected from your trades (Given.lua). The
+	-- "Gave:" line takes a right-click to correct it by hand (the Gave box).
+	local gave = CreateFrame("Button", "EnchSellerHelperFindGave" .. i, row)
+	gave:SetPoint("TOPLEFT", 0, -48)
+	gave:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+	gave:SetHeight(16)
+	gave:RegisterForClicks("RightButtonUp")
 	gave:SetScript("OnClick", function(self) local a = row.answer; if a and ESH.Given then ESH.Given.open(a.key, a.name, self) end end)
-	Tip(gave, "Mark which enchants you gave them, to keep track. An enchant you cast into a trade with them is marked by itself once the trade completes.")
+	Tip(gave, "What you gave them, found by itself: an enchant you cast into a trade with them is marked once the trade completes.\n\nRight-click to correct it by hand.")
 	row.gave = gave
 
 	local find = CreateFrame("Button", "EnchSellerHelperFind" .. i, row, "SecureActionButtonTemplate,UIPanelButtonTemplate")

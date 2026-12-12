@@ -4,12 +4,14 @@
 
 	* EnchSellerHelperCharDB.given[key] = { name, enchants = { [recipeID] = time() } }: per character, kept between
 	  sessions, and apart from the whisper checks, so neither Clear checks nor a check running out forgets it.
-	* By hand: each row of the answers box (Find.lua) has a Gave button. It opens a small box listing your enchants
-	  with a tick box each; ticking one marks it given to that person, unticking takes the mark off.
+	* By hand (0.39.0: only to correct; the owner wants it found by itself): a right-click on a row's "Gave:" line in
+	  the answers box (Find.lua) opens a small box listing your enchants with a tick box each.
 	* By itself: an enchant you cast while a trade window is open (UNIT_SPELLCAST_SUCCEEDED for one of your enchant
 	  recipes, whose recipeID is its spell ID) is held for the trade partner (unit "NPC", as Whisper.traded), and
 	  marked given once the trade completes: UI_INFO_MESSAGE with the game's ERR_TRADE_COMPLETE text, or
-	  TRADE_ACCEPT_UPDATE with both sides accepted before TRADE_CLOSED. A cancelled trade marks nothing.
+	  TRADE_ACCEPT_UPDATE with both sides accepted before TRADE_CLOSED. A cancelled trade marks nothing. (0.39.0) The
+	  trade is kept for G.LATE seconds after TRADE_CLOSED, so a "Trade complete." that comes after the close still
+	  marks it; ERR_TRADE_COMPLETE is matched by its text or by the message type LE_GAME_ERR_TRADE_COMPLETE.
 	  [Not checked in game: which of those Forever fires for a completed trade, and that the cast on the trade slot
 	  fires UNIT_SPELLCAST_SUCCEEDED. The Gave button is there either way.]
 	* Shown in the answers box under the name ("Gave: Bracer - Minor Health"), and in the whisper list's tooltip.
@@ -80,6 +82,8 @@ end
 -------------------------------------------------------------------------------
 
 G.trade = nil -- { key, name, cast = { [recipeID] = true }, accepted }
+G.LATE = 3    -- (0.39.0) seconds a closed trade still takes its "Trade complete."
+G.closed = nil -- (0.39.0) the trade just closed, waiting for that message: { trade, at }
 
 ESH.on("TRADE_SHOW", function()
 	local name, realm = UnitName("NPC")
@@ -94,10 +98,11 @@ ESH.on("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
 	if e and e.enchant then t.cast[spellID] = true end
 end)
 
-local function Complete()
-	local t = G.trade
+local function Complete(t)
+	t = t or G.trade
 	if not t then return end
-	G.trade = nil
+	if t == G.trade then G.trade = nil end
+	if G.closed and G.closed.trade == t then G.closed = nil end
 	local any = {}
 	for id in pairs(t.cast) do
 		G.mark(t.key, t.name, id, true)
@@ -111,11 +116,19 @@ G.complete = Complete
 ESH.on("TRADE_ACCEPT_UPDATE", function(player, target)
 	if G.trade then G.trade.accepted = (player == 1 or player == true) and (target == 1 or target == true) end
 end)
-ESH.on("UI_INFO_MESSAGE", function(_, message)
-	if G.trade and type(ERR_TRADE_COMPLETE) == "string" and message == ERR_TRADE_COMPLETE then Complete() end
+ESH.on("UI_INFO_MESSAGE", function(messageType, message)
+	local done = (type(ERR_TRADE_COMPLETE) == "string" and message == ERR_TRADE_COMPLETE)
+		or (LE_GAME_ERR_TRADE_COMPLETE ~= nil and messageType == LE_GAME_ERR_TRADE_COMPLETE)
+	if not done then return end
+	if G.trade then Complete(G.trade)
+	elseif G.closed and GetTime() - G.closed.at <= G.LATE then Complete(G.closed.trade) end
 end)
 ESH.on("TRADE_CLOSED", function()
-	if G.trade and G.trade.accepted then Complete() else G.trade = nil end
+	local t = G.trade
+	if not t then return end
+	if t.accepted then Complete(t) return end
+	G.trade = nil
+	if next(t.cast) then G.closed = { trade = t, at = GetTime() } end
 end)
 
 -------------------------------------------------------------------------------
