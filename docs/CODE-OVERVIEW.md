@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.34.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.35.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files

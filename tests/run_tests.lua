@@ -1693,6 +1693,20 @@ do
 	check(n == 3 and type(BINDING_HEADER_ENCHSELLERHELPER) == "string", "three bindings under the addon's header")
 end
 
+print("== the class code beside each name (0.35.0)")
+do
+	if not win.isShown() then W.slash("") end
+	wh.open(7418)
+	W.units.nameplate16 = { name = "Codey", player = true, faction = "Alliance", class = "PALADIN", level = 25 }
+	W.fire("NAME_PLATE_UNIT_ADDED", "nameplate16")
+	W.run(1.5)
+	wh.refresh()
+	local r = personRow("Codey")
+	check(r and r.classText:GetText() == "pal", "a paladin shows pal")
+	check(wh.classCode("MAGE") == "wiz" and wh.classCode("WARLOCK") == "wlk" and wh.classCode(nil) == "" and wh.classCode("NEWCLASS") == "new", "mage is wiz, warlock wlk; unknown: nothing; a new class: its first three letters")
+	wh.close()
+end
+
 print("== the answers box: what you gave them, and Cast for what you offered (0.34.0)")
 do
 	local F, G = ESH.Find, ESH.Given

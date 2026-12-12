@@ -390,6 +390,17 @@ local function ClassColor(class)
 	return 1, 1, 1
 end
 
+-- (0.35.0) the owner's ask: each class as a three-letter code beside the name ("pal", "wiz"; the owner's word for a
+-- mage). By the game's class file name; a class not listed shows its first three letters.
+Wh.CLASS_CODE = {
+	WARRIOR = "war", PALADIN = "pal", HUNTER = "hun", ROGUE = "rog", PRIEST = "pri", SHAMAN = "sha", MAGE = "wiz",
+	WARLOCK = "wlk", DRUID = "dru", DEATHKNIGHT = "dk", MONK = "mnk", DEMONHUNTER = "dh", EVOKER = "evo",
+}
+function Wh.classCode(class)
+	if type(class) ~= "string" or class == "" then return "" end
+	return Wh.CLASS_CODE[class] or class:sub(1, 3):lower()
+end
+
 -- a level as the list shows it: the number, "??" when the game hides it (-1), "" when not known
 function Wh.levelText(level)
 	level = tonumber(level)
@@ -452,9 +463,15 @@ for i = 1, ROWS do
 	level:SetWidth(22)
 	level:SetJustifyH("RIGHT")
 	row.levelText = level
+	-- (0.35.0) the class code, in the class's colour
+	local cls = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	cls:SetPoint("LEFT", 44, 0)
+	cls:SetWidth(26)
+	cls:SetJustifyH("LEFT")
+	row.classText = cls
 	local name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	name:SetPoint("LEFT", 44, 0)
-	name:SetWidth(124)
+	name:SetPoint("LEFT", 72, 0) -- (0.35.0: 28 further right, for the class code)
+	name:SetWidth(108)
 	name:SetJustifyH("LEFT")
 	name:SetWordWrap(false)
 	row.nameText = name
@@ -623,6 +640,8 @@ function Wh.refresh()
 			local r, g, b = ClassColor(p.class)
 			if rec then r, g, b = r * 0.55, g * 0.55, b * 0.55 end
 			row.nameText:SetTextColor(r, g, b)
+			row.classText:SetText(Wh.classCode(p.class))
+			row.classText:SetTextColor(r, g, b)
 			local seen = p.near and "nearby" or ((ESH.Nearby.SOURCES[LastSource(p)] or "seen") .. " " .. ESH.ago(now - (p.last or now)))
 			row.info:SetText(rec and ((rec.traded and "traded " or "whispered ") .. ESH.ago(time() - rec.t)) or seen)
 			row:Show()

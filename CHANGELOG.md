@@ -3,9 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.34.0
+## 0.35.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: each person's class as a three-letter code next to their name in the whisper window.**
+
+- Between the level and the name, in the class colour: war, pal, hun, rog, pri, sha, wiz (mage, your word), wlk
+  (warlock), dru; and dk, mnk, dh, evo should the game ever list those. Someone whose class is not known yet (only
+  heard in chat with no class) shows nothing there.
+- Names have 28 pixels less room; a very long name is cut a little sooner.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.34.0
+
+Build: `e14a33d0` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e14a33d0d05ca1c649d2f32c4f8ca0c312af584b.zip))
 
 **Your three asks: mark what enchant you gave someone in the reply window; a Cast button there for what you offered
 them; the whisper list staying open when the main window is minimized.**
