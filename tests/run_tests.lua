@@ -1707,6 +1707,31 @@ do
 	wh.close()
 end
 
+print("== the whisper list's class filter (0.36.0)")
+do
+	if not win.isShown() then W.slash("") end
+	wh.open(7418)
+	W.units.nameplate17 = { name = "Rogy", player = true, faction = "Alliance", class = "ROGUE", level = 25 }
+	W.units.nameplate18 = { name = "Magey", player = true, faction = "Alliance", class = "MAGE", level = 25 }
+	W.fire("NAME_PLATE_UNIT_ADDED", "nameplate17")
+	W.fire("NAME_PLATE_UNIT_ADDED", "nameplate18")
+	W.run(1.5)
+	wh.refresh()
+	check(personRow("Rogy") and personRow("Magey") and not wh.classFilterOn(), "no class picked: everyone")
+	check(EnchSellerHelperClassFilterROGUE:IsShown() and EnchSellerHelperClassFilterROGUE:GetText():find("rog", 1, true) and not EnchSellerHelperClassFilterAll:IsEnabled(), "a button per class with its code; All is off")
+	W.click(EnchSellerHelperClassFilterROGUE)
+	check(ESH.db.classFilter.ROGUE and personRow("Rogy") and not personRow("Magey"), "rog: only rogues")
+	check(wh.ui.count:GetText():find("other classes", 1, true) ~= nil, "the count says how many are of other classes")
+	W.click(EnchSellerHelperClassFilterMAGE)
+	check(personRow("Rogy") and personRow("Magey"), "wiz too: rogues and mages")
+	W.click(EnchSellerHelperClassFilterMAGE, "RightButton")
+	check(not ESH.db.classFilter.ROGUE and ESH.db.classFilter.MAGE and personRow("Magey") and not personRow("Rogy"), "right-click: only that class")
+	check(wh.classOK({ key = "x" }), "someone whose class is not known stays")
+	W.click(EnchSellerHelperClassFilterAll)
+	check(not wh.classFilterOn() and personRow("Rogy") and personRow("Magey"), "All: everyone again")
+	wh.close()
+end
+
 print("== the answers box: what you gave them, and Cast for what you offered (0.34.0)")
 do
 	local F, G = ESH.Find, ESH.Given
@@ -2026,6 +2051,22 @@ do
 	check(int.band:IsShown() and select(2, int.name:GetTextColor()) < 0.9 and not agi.band:IsShown(), "Mage: Lesser Intellect is gold with a band, Minor Agility is not")
 	C.select("ROGUE")
 	check(not int.band:IsShown() and agi.band:IsShown(), "Rogue: the other way round")
+	-- (0.36.0) the skill-up arrow and how many you can make, as in the main window
+	local E = ESH.Enchants
+	local oldSkill, oldCount = E.skillUp, E.count
+	E.skillUp = function(id) if id == 7867 then return 0, 2 end end
+	E.count = function(id) if id == 7867 then return 4, "bags" end return 0 end
+	ESH.refresh()
+	check(agi.skill:IsShown() and agi.skill.text:GetText() == "2" and agi.skill.text:IsShown() and agi.name:GetText():find("[4]", 1, true) ~= nil, "(0.36.0) the list on the right: orange arrow with 2, and [4]")
+	check(not int.skill:IsShown() and not int.name:GetText():find("[", 1, true), "no arrow and no [0] where there is none")
+	local set = C.get("ROGUE", true)
+	set.enchants = { 7867 }
+	ESH.refresh()
+	local row = C.ui.enchants[1]
+	check(row:IsShown() and row.skill:IsShown() and row.text:GetText():find("[4]", 1, true) ~= nil, "(0.36.0) the class's own enchants: the arrow and [4] too")
+	E.skillUp, E.count = oldSkill, oldCount
+	set.enchants = {}
+	ESH.refresh()
 	C.close()
 end
 

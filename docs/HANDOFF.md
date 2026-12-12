@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.35.0, 12 December 2026; 0.35.0 added class codes to the whisper list)
+## Start here (left off at 0.36.0, 12 December 2026; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
 
 0.34.0 answered three asks in a row (details in Shipped: 0.34.0): mark which enchant was given to whom in the answers
 box (by hand with Gave, and by itself after a trade), Cast buttons in the answers box for the enchants the last
@@ -30,6 +30,13 @@ its own, never secure buttons inside the main window); `SetRaidTarget("nameplate
 from the 0.33.0 pass not built: folding the five lines away to make the main window shorter (the rows, the whisper
 list's height and the fold would all move; worth it only if the owner finds the window too tall); removing the
 Settings text button now the cog is there.
+
+## Shipped: 0.36.0
+
+Owner's asks. Classes window: `ESH.makeSkill` / `ESH.paintSkill` / `ESH.countText` (Window.lua) put the skill-up
+arrow and "[n]" on both enchant lists. Whisper list: class filter (`db.classFilter`, `Whisper.classOK`,
+`toggleClass`, `clearClasses`, `CLASS_ORDER`), a button row at y -100 laid out in `Wh.refresh` from `Classes.list()`
+(13 in the client data, so buttons may be 20 px wide); unknown class passes; rows 24 px lower. Not tested in game.
 
 ## Shipped: 0.35.0
 

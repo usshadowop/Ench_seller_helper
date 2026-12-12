@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.35.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.36.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -29,7 +29,7 @@ part off it. Files load in `.toc` order.
   `nearbyMinutes`, `showAll`, `pos` (the window's place), `collapsed[window name] = true` (0.7.0: folded to its
   title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `findPopup`, `findMark`,
   `findPos` (0.15.0: the answers box pops up, its Find puts the star, where it was dragged),
-  `classWhispers[CLASS] = { on, message, enchants = { recipeID, ... } }` (0.20.0: a class's own whisper; CLASS is the game's class file name, "PALADIN"), `levelFilter`, `levelMin`, `levelMax` (0.25.0: the whisper list's level filter), (0.26.0, Pricing.lua) `priceLine` (the price line; nil: `Pricing.DEFAULT_LINE`), `priceAdjust[recipeID]` (percent, + over / - under the mat cost), `priceDefault` (the percent for the rest, 0), `priceOn[recipeID] = true` (its buttons send the price line), `matPrices[itemID]` (copper: a material price you typed, used first),
+  `classWhispers[CLASS] = { on, message, enchants = { recipeID, ... } }` (0.20.0: a class's own whisper; CLASS is the game's class file name, "PALADIN"), `levelFilter`, `levelMin`, `levelMax` (0.25.0: the whisper list's level filter), `classFilter[CLASS] = true` (0.36.0: the whisper list's class filter; empty = all), (0.26.0, Pricing.lua) `priceLine` (the price line; nil: `Pricing.DEFAULT_LINE`), `priceAdjust[recipeID]` (percent, + over / - under the mat cost), `priceDefault` (the percent for the rest, 0), `priceOn[recipeID] = true` (its buttons send the price line), `matPrices[itemID]` (copper: a material price you typed, used first),
   (0.33.0) `scale` (the main window's size, 0.7 to 1.5, `ESH.scale` / `ESH.setScale`, applied by `Window.applyScale`), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents, var }`

@@ -395,8 +395,12 @@ do
 		local icon = row:CreateTexture(nil, "ARTWORK")
 		icon:SetSize(16, 16)
 		icon:SetPoint("LEFT", 20, 0)
+		-- (0.36.0) the skill-up arrow, as in the main window (ESH.makeSkill)
+		local skill = ESH.makeSkill(row)
+		skill:SetPoint("LEFT", icon, "RIGHT", 0, 0)
+		row.skill = skill
 		local text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		text:SetPoint("LEFT", icon, "RIGHT", 4, 0)
+		text:SetPoint("LEFT", skill, "RIGHT", 2, 0)
 		text:SetPoint("RIGHT", row, "RIGHT", -28, 0)
 		text:SetJustifyH("LEFT")
 		text:SetWordWrap(false)
@@ -456,11 +460,15 @@ do
 		b.band = band
 		local v = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		v:SetPoint("LEFT", 4, 0)
-		v:SetWidth(78)
+		v:SetWidth(72) -- (0.36.0: 6 less, for the arrow)
 		v:SetJustifyH("LEFT")
 		v:SetWordWrap(false)
+		-- (0.36.0) the skill-up arrow, as in the main window
+		local skill = ESH.makeSkill(b)
+		skill:SetPoint("LEFT", 76, 0)
+		b.skill = skill
 		local n = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		n:SetPoint("LEFT", 84, 0)
+		n:SetPoint("LEFT", 104, 0)
 		n:SetPoint("RIGHT", b, "RIGHT", -2, 0)
 		n:SetJustifyH("LEFT")
 		n:SetWordWrap(false)
@@ -528,7 +536,8 @@ function C.paintVars()
 		if id then
 			local e = ESH.Enchants.get(id)
 			b.var:SetText("{" .. tostring(ESH.Enchants.var(id)) .. "}")
-			b.name:SetText((tostring(e and e.name or id):gsub("^Enchant ", "")))
+			b.name:SetText((tostring(e and e.name or id):gsub("^Enchant ", "")) .. ESH.countText(id))
+			ESH.paintSkill(b.skill, id)
 			Mark(b.band, b.name, id, 1, 1, 1)
 			b:Show()
 		else
@@ -598,7 +607,8 @@ function C.refresh()
 		if id then
 			local e = ESH.Enchants.get(id)
 			row.icon:SetTexture(e and e.icon or "Interface\\Icons\\Trade_Engraving")
-			row.text:SetText(e and e.name or ("|cff888888recipe %d (not known on this character)|r"):format(id))
+			row.text:SetText(e and (e.name .. ESH.countText(id)) or ("|cff888888recipe %d (not known on this character)|r"):format(id))
+			ESH.paintSkill(row.skill, e and id)
 			row.id = id
 			Mark(row.band, row.text, id, 1, 1, 1)
 			row:Show()

@@ -47,9 +47,23 @@ local Wh = {}
 ESH.Whisper = Wh
 local Tip, Button = ESH.tip, ESH.button
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 340, 20, 16, -124 -- (0.25.0: 24 lower, for the level filter; 0.31.0: 40 wider, for Ping)
+local WIDTH, ROW_H, ROWS, ROWS_Y = 340, 20, 16, -148 -- (0.25.0: 24 lower, for the level filter; 0.31.0: 40 wider, for Ping; 0.36.0: 24 lower, for the class filter)
 local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 Wh.NEXT_GAP = 1 -- (0.33.0) seconds Whisper next ignores a second click for (a double click)
+
+-- (0.35.0) the owner's ask: each class as a three-letter code beside the name ("pal", "wiz"; the owner's word for a
+-- mage). By the game's class file name; a class not listed shows its first three letters.
+Wh.CLASS_CODE = {
+	WARRIOR = "war", PALADIN = "pal", HUNTER = "hun", ROGUE = "rog", PRIEST = "pri", SHAMAN = "sha", MAGE = "wiz",
+	WARLOCK = "wlk", DRUID = "dru", DEATHKNIGHT = "dk", MONK = "mnk", DEMONHUNTER = "dh", EVOKER = "evo",
+}
+function Wh.classCode(class)
+	if type(class) ~= "string" or class == "" then return "" end
+	return Wh.CLASS_CODE[class] or class:sub(1, 3):lower()
+end
+
+-- (0.36.0) the class filter's buttons, in this order (those the game knows: Classes.list)
+Wh.CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID", "DEATHKNIGHT", "MONK", "DEMONHUNTER", "EVOKER" }
 
 -------------------------------------------------------------------------------
 -- The checks
@@ -346,8 +360,36 @@ do
 	lmax:SetPoint("LEFT", to, "RIGHT", 8, 0)
 	ui.level, ui.levelMin, ui.levelMax = lv, lmin, lmax
 
+	-- (0.36.0) the class filter, the owner's ask: a button per class (its three-letter code, in its colour); lit ones
+	-- are shown, none lit = everyone. Laid out in Wh.refresh, once the class list (Classes.lua, loaded later) is known.
+	ui.classButtons = {}
+	for _, file in ipairs(Wh.CLASS_ORDER) do
+		local b = Button(body, Wh.classCode(file), 30, "EnchSellerHelperClassFilter" .. file)
+		b:SetHeight(18)
+		b:SetNormalFontObject("GameFontNormalSmall")
+		b:SetHighlightFontObject("GameFontHighlightSmall")
+		b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		b.file = file
+		b:SetScript("OnClick", function(self, mouse) Wh.toggleClass(self.file, mouse == "RightButton") end)
+		Tip(b, function(self)
+			local on = Wh.classFilterOn()
+			local name = ESH.Classes and ESH.Classes.name(self.file) or self.file
+			return ("%s.\n\nClick: %s %s on the list. Right-click: only %s.\nNo class picked: everyone is listed. Someone whose class is not known yet stays on the list."):format(
+				name, (ESH.db and ESH.db.classFilter[self.file]) and "stop showing" or (on and "also show" or "show only"), name, name)
+		end)
+		b:Hide()
+		ui.classButtons[#ui.classButtons + 1] = b
+	end
+	local allB = Button(body, "All", 30, "EnchSellerHelperClassFilterAll")
+	allB:SetHeight(18)
+	allB:SetNormalFontObject("GameFontNormalSmall")
+	allB:SetHighlightFontObject("GameFontHighlightSmall")
+	allB:SetScript("OnClick", function() Wh.clearClasses() end)
+	Tip(allB, "Show every class again (no class filter).")
+	ui.classAll = allB
+
 	local count = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	count:SetPoint("TOPLEFT", 12, -102)
+	count:SetPoint("TOPLEFT", 12, -126) -- (0.36.0: under the class filter)
 	count:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
 	count:SetJustifyH("LEFT")
 	count:SetWordWrap(false)
@@ -390,15 +432,31 @@ local function ClassColor(class)
 	return 1, 1, 1
 end
 
--- (0.35.0) the owner's ask: each class as a three-letter code beside the name ("pal", "wiz"; the owner's word for a
--- mage). By the game's class file name; a class not listed shows its first three letters.
-Wh.CLASS_CODE = {
-	WARRIOR = "war", PALADIN = "pal", HUNTER = "hun", ROGUE = "rog", PRIEST = "pri", SHAMAN = "sha", MAGE = "wiz",
-	WARLOCK = "wlk", DRUID = "dru", DEATHKNIGHT = "dk", MONK = "mnk", DEMONHUNTER = "dh", EVOKER = "evo",
-}
-function Wh.classCode(class)
-	if type(class) ~= "string" or class == "" then return "" end
-	return Wh.CLASS_CODE[class] or class:sub(1, 3):lower()
+function Wh.classFilterOn() return ESH.db and type(ESH.db.classFilter) == "table" and next(ESH.db.classFilter) ~= nil or false end
+-- true when someone passes the class filter (it is off, or their class is picked, or their class is not known yet)
+function Wh.classOK(p)
+	if not Wh.classFilterOn() then return true end
+	if not p.class or p.class == "" then return true end
+	return ESH.db.classFilter[p.class] == true
+end
+-- a click on a class's button: show it or stop showing it; only: show that class alone
+function Wh.toggleClass(file, only)
+	if not ESH.db then return end
+	local f = ESH.db.classFilter
+	if only then
+		for k in pairs(f) do f[k] = nil end
+		f[file] = true
+	else
+		f[file] = (not f[file]) or nil
+	end
+	ui.offset = 0
+	ESH.refresh()
+end
+function Wh.clearClasses()
+	if not ESH.db then return end
+	for k in pairs(ESH.db.classFilter) do ESH.db.classFilter[k] = nil end
+	ui.offset = 0
+	ESH.refresh()
 end
 
 -- a level as the list shows it: the number, "??" when the game hides it (-1), "" when not known
@@ -525,13 +583,16 @@ function Wh.levelOK(p)
 	return l >= (tonumber(db.levelMin) or 1) and l <= (tonumber(db.levelMax) or 999)
 end
 
--- The people on the list, in its order, and how many the level filter leaves out. (0.33.0) While the mouse is over
+-- The people on the list, in its order, and how many the level filter leaves out (0.36.0: then how many the class
+-- filter leaves out). (0.33.0) While the mouse is over
 -- the names (and not fresh), the order shown last is kept: those already there keep their places, newcomers go after
 -- them in the usual order.
 function Wh.people(fresh)
-	local list, out = {}, 0
+	local list, out, outClass = {}, 0, 0
 	for _, p in ipairs(ESH.Nearby.list()) do
-		if Wh.levelOK(p) then list[#list + 1] = p else out = out + 1 end
+		if not Wh.levelOK(p) then out = out + 1
+		elseif not Wh.classOK(p) then outClass = outClass + 1
+		else list[#list + 1] = p end
 	end
 	local checked = {}
 	for _, p in ipairs(list) do checked[p] = Wh.checked(p.key) and true or false end
@@ -551,7 +612,7 @@ function Wh.people(fresh)
 		ui.order = {}
 		for i, p in ipairs(list) do ui.order[p.key] = i end
 	end
-	return list, out
+	return list, out, outClass
 end
 
 -- (0.33.0) The one Whisper next whispers: the first person on the list (the usual order, the level filter applied)
@@ -608,18 +669,44 @@ function Wh.refresh()
 	ui.levelMin:SetAlpha(ESH.db.levelFilter and 1 or 0.5)
 	ui.levelMax:SetAlpha(ESH.db.levelFilter and 1 or 0.5)
 
-	local list, outside = Wh.people()
+	-- (0.36.0) the class filter's buttons: the classes the game has, lit when picked
+	local have = {}
+	for _, c in ipairs(ESH.Classes and ESH.Classes.list() or {}) do have[c.file] = true end
+	local shown = {}
+	for _, b in ipairs(ui.classButtons) do
+		if have[b.file] or (next(have) == nil and Wh.CLASS_CODE[b.file] and #shown < 9) then shown[#shown + 1] = b else b:Hide() end
+	end
+	local w = math.max(20, math.min(30, math.floor((WIDTH - 24 - 32) / math.max(1, #shown)) - 2))
+	local filterOn = Wh.classFilterOn()
+	for i, b in ipairs(shown) do
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", 12 + (i - 1) * (w + 2), -100)
+		b:SetWidth(w)
+		local r, g, bl = ClassColor(b.file)
+		local lit = ESH.db.classFilter[b.file]
+		local dim = (filterOn and not lit) and 0.35 or 1
+		b:SetText(("|cff%02x%02x%02x%s|r"):format(r * 255 * dim, g * 255 * dim, bl * 255 * dim, Wh.classCode(b.file)))
+		b:SetAlpha((filterOn and not lit) and 0.6 or 1)
+		b:Show()
+	end
+	ui.classAll:ClearAllPoints()
+	ui.classAll:SetPoint("TOPLEFT", 12 + #shown * (w + 2) + 2, -100)
+	ui.classAll:SetEnabled(filterOn)
+
+	local list, outside, outClass = Wh.people()
 	ui.list = list
 	ui.offset = math.max(0, math.min(ui.offset, math.max(0, #list - ROWS)))
 	local done = 0
 	for _, p in ipairs(list) do if Wh.checked(p.key) then done = done + 1 end end
-	local hidden = outside > 0 and (", %d outside the levels"):format(outside) or ""
+	local hidden = (outside > 0 and (", %d outside the levels"):format(outside) or "") .. ((outClass or 0) > 0 and (", %d other classes"):format(outClass) or "")
 	local more = #list > ROWS and (" Showing %d-%d, scroll for more."):format(ui.offset + 1, math.min(#list, ui.offset + ROWS)) or " Click a name to whisper."
 	ui.count:SetText(("%d around you%s, %d checked off.%s"):format(#list, hidden, done, more))
 	local nextP = Wh.nextPerson()
 	ui.next:SetEnabled(nextP ~= nil)
 	ui.empty:SetShown(#list == 0)
-	if #list == 0 and outside > 0 then
+	if #list == 0 and (outClass or 0) > 0 then
+		ui.empty:SetText(("Nobody of the classes picked around you (%d of other classes). Click All to see every class."):format(outClass))
+	elseif #list == 0 and outside > 0 then
 		ui.empty:SetText(("Nobody in levels %d to %d around you (%d outside them). Untick Only levels to see everyone."):format(ESH.db.levelMin, ESH.db.levelMax, outside))
 	else
 		ui.empty:SetText(Wh.EMPTY)

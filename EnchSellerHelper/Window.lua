@@ -872,6 +872,38 @@ function Win.refresh()
 end
 table.insert(ESH.refreshers, Win.refresh)
 
+-- (0.36.0) The skill-up arrow and "[n]" for other windows (the Classes window), drawn as the rows here draw them.
+-- makeSkill: a 26 x 15 frame, the arrow at its right and the skill points left of it (as the game's recipe list).
+function ESH.makeSkill(parent)
+	local skill = CreateFrame("Frame", nil, parent)
+	skill:SetSize(26, 15)
+	local arrow = skill:CreateTexture(nil, "OVERLAY")
+	arrow:SetPoint("RIGHT", 0, -1)
+	local ups = skill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	ups:SetPoint("RIGHT", arrow, "LEFT", 0, 1)
+	skill.icon, skill.text = arrow, ups
+	return skill
+end
+-- Shows an enchant's arrow (hidden when it gives no skill now) on a frame from makeSkill.
+function ESH.paintSkill(skill, id)
+	if not id then skill:Hide() return end
+	local d, n = ESH.Enchants.skillUp(id)
+	if not d then skill:Hide() return end
+	n = tonumber(n) or 1
+	local look = ESH.Enchants.SKILL_UP[d]
+	local hasAtlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(look.atlas)
+	if hasAtlas then skill.icon:SetAtlas(look.atlas, true); skill.icon:Show() else skill.icon:Hide() end
+	skill.text:SetText(hasAtlas and tostring(n) or ("+" .. (n > 1 and n or "")))
+	skill.text:SetTextColor(ESH.Enchants.skillColor(d))
+	skill.text:SetShown((d == 0 and n > 1) or not hasAtlas)
+	skill:Show()
+end
+-- " [n]" (how many you can make) after a name, as the rows here; "" when none or not known.
+function ESH.countText(id)
+	local n = id and ESH.Enchants.count(id)
+	return (n and n > 0) and ("  |cffffffff[%d]|r"):format(n) or ""
+end
+
 win:SetScript("OnShow", function() Win.refresh() end)
 win:SetScript("OnHide", function() if ESH.Whisper then ESH.Whisper.close() end end)
 

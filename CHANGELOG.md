@@ -3,9 +3,30 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.35.0
+## 0.36.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your asks: the level-up arrows and how many you can make in the class whispers window; a class filter in the
+whisper window.**
+
+- **Class whispers window:** both enchant lists (the class's own enchants in the middle, your enchants on the
+  right) now show the skill-up arrow (orange, yellow, green; the points beside an orange one when over 1) and
+  "[n]" after the name, exactly as the main window does. They follow your bags the same way.
+- **Class filter in the whisper window**, a row of class buttons under Only levels (war, pal, hun, rog, pri, sha,
+  wiz, wlk, dru ...). Click one to show only that class; click more to add them; click a lit one to drop it.
+  Right-click a class to show it alone. **All** clears the filter. With nothing picked everyone is listed, as
+  before. Someone whose class is not known yet stays on the list. The count line says how many are of other
+  classes. Whisper next follows the filter too. The pick is kept between sessions.
+- The whisper list's names start 24 pixels lower to fit the row; it still holds 16 names.
+- Watch for: the class buttons fitting in one row. Your game lists 13 classes, so if Forever lists all of them the
+  buttons get narrower (down to about 20 pixels); tell me if they are too cramped and I will show only the classes
+  Forever really has.
+- Not tested in game. Saved settings: one new (`classFilter`, empty to start).
+
+## 0.35.0
+
+Build: `5343e944` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/5343e9448388b6873ff8bf626778bc60d4754774.zip))
 
 **Your ask: each person's class as a three-letter code next to their name in the whisper window.**
 

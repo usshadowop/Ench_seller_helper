@@ -61,6 +61,7 @@ local DEFAULTS = {
 	levelFilter = false, -- (0.25.0) the whisper list shows only levelMin to levelMax (Whisper.lua)
 	levelMin = 1,
 	levelMax = 60,
+	classFilter = {},    -- (0.36.0) [CLASS] = true: the whisper list shows only these classes (none: all; Whisper.lua)
 	priceLine = nil,     -- (0.26.0) the price line (Pricing.lua); nil: Pricing.DEFAULT_LINE
 	priceAdjust = {},    -- (0.26.0) [recipeID] = percent over (+) or under (-) the raw mat cost
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
