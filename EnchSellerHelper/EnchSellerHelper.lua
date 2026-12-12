@@ -67,6 +67,8 @@ local DEFAULTS = {
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
 	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
+	thanksOn = false,    -- (0.41.0) whisper a thank-you when you click Trade in a trade you enchanted in (Given.lua)
+	thanksLine = "Thanks! Enjoy your {enchant}.",
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {} } -- (0.34.0) given: Given.lua

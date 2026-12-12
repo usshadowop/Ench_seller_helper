@@ -183,6 +183,13 @@ function Frame:GetMinMaxValues() return self._min or 0, self._max or 0 end
 function Frame:SetValue(v) self._value = v end
 function Frame:GetValue() return self._value or 0 end
 UIParent = CreateFrame("Frame", "UIParent")
+-- (0.41.0) HookScript runs the hook after the script, as the game does
+function Frame:HookScript(h, fn)
+	local old = self._scripts[h]
+	self._scripts[h] = function(...) if old then old(...) end; fn(...) end
+end
+-- the trade window's Trade (accept) button [source: TradeFrame.xml, forever branch: TradeFrameTradeButton]
+CreateFrame("Button", "TradeFrameTradeButton", UIParent)
 -- the minimap: 140 across, its centre where W.minimapX/Y say; the cursor where W.cursorX/Y say (GetCursorPosition
 -- answers in screen pixels, which the effective scale turns into UI units: 1 here)
 Minimap = CreateFrame("Frame", "Minimap", UIParent)

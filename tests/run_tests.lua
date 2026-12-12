@@ -1878,6 +1878,38 @@ do
 	W.fire("TRADE_CLOSED")
 	W.run(4)
 	check(not G.has("zed", 7867), "(0.40.0) closed before you accepted: nothing marked")
+	-- (0.41.0) the thank-you whisper goes with your click on the trade window's Trade button
+	check(G.hooked == true, "(0.41.0) the Trade button is hooked")
+	ESH.db.thanksOn = false
+	W.fire("TRADE_SHOW")
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	W.run(3)
+	local sent0 = #W.sent
+	W.click(TradeFrameTradeButton)
+	check(#W.sent == sent0, "(0.41.0) off to start with: no thank-you")
+	W.fire("TRADE_CLOSED")
+	W.run(4)
+	ESH.Settings.open()
+	W.click(EnchSellerHelperSettingsThanks)
+	check(ESH.db.thanksOn == true, "(0.41.0) the Settings tick box turns it on")
+	W.type(EnchSellerHelperSettingsThanksLine, "Thanks {name}! Enjoy {enchant}.")
+	check(ESH.db.thanksLine == "Thanks {name}! Enjoy {enchant}.", "(0.41.0) the line is kept")
+	ESH.Settings.close()
+	W.fire("TRADE_SHOW")
+	W.run(3)
+	sent0 = #W.sent
+	W.click(TradeFrameTradeButton)
+	check(#W.sent == sent0, "(0.41.0) nothing cast in this trade: no thank-you")
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	W.click(TradeFrameTradeButton)
+	check(#W.sent == sent0 + 1 and lastSent().target == "Zed" and lastSent().msg:find("Thanks Zed! Enjoy ", 1, true) and lastSent().msg:find("Minor Agility", 1, true), "(0.41.0) with an enchant cast: one thank-you to them, with its link")
+	W.run(3)
+	W.click(TradeFrameTradeButton)
+	check(#W.sent == sent0 + 1, "(0.41.0) once per trade")
+	check(#W.violations == 0, "(0.41.0) from the click")
+	W.fire("TRADE_CLOSED")
+	W.run(4)
+	ESH.db.thanksOn = false
 	W.tradeTarget = {}
 	W.slash("tradedebug")
 	check(not ESH.db.tradeDebug, "(0.40.0) and off again")

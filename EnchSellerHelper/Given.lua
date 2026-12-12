@@ -226,6 +226,48 @@ do -- (0.40.0) the closed trade you had accepted, marked when LATE seconds pass 
 	end)
 end
 
+-------------------------------------------------------------------------------
+-- (0.41.0) The thank-you whisper, the owner's ask ("an auto whisper after applying an enchant"). A whisper may only
+-- go out from a click (C_ChatInfo.SendChatMessage is HasRestrictions on Forever), never from the trade's events,
+-- so it goes with your own click on the trade window's Trade button (TradeFrameTradeButton, TradeFrame.xml, forever
+-- branch; hooked, so the game's accept runs first): when db.thanksOn is set and an enchant of yours was cast in
+-- this trade, the partner gets db.thanksLine once ({enchant}: the enchant's link; {name}: their name). One line,
+-- once per trade; nothing if the line is empty or will not fit.
+-------------------------------------------------------------------------------
+
+-- the thank-you line for a trade, or nil and why
+function G.thanksFor(t)
+	local line = ESH.db and ESH.trim(ESH.db.thanksLine or "") or ""
+	if line == "" then return nil, "the thank-you line is empty (Settings)" end
+	local ids, links = {}, {}
+	for id in pairs(t.cast) do ids[#ids + 1] = id end
+	table.sort(ids)
+	for i, id in ipairs(ids) do links[i] = ESH.Enchants.link(id) end
+	local first = tostring(t.name or ""):match("^([^%-]+)") or tostring(t.name or "")
+	line = line:gsub("{[Nn][Aa][Mm][Ee]}", (first:gsub("%%", "%%%%")))
+	local msg, why = ESH.fill(line, links, ids)
+	if not msg then return nil, why end
+	if #msg > ESH.MAX_CHAT then return nil, ("the thank-you line is %d characters, chat takes %d"):format(#msg, ESH.MAX_CHAT) end
+	return msg
+end
+
+-- the Trade button's click (from the hook): the thank-you, when it is on and due
+function G.onAccept()
+	local t = G.trade
+	if not (t and ESH.db and ESH.db.thanksOn) or t.thanked or not next(t.cast) then return end
+	local msg, why = G.thanksFor(t)
+	if not msg then ESH.print("No thank-you sent: %s.", tostring(why)) t.thanked = true return end
+	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
+	if not send then return end
+	send(msg, "WHISPER", nil, t.name)
+	t.thanked = true
+	Debug("thank-you whispered to %s", tostring(t.name))
+end
+if TradeFrameTradeButton and TradeFrameTradeButton.HookScript then
+	TradeFrameTradeButton:HookScript("OnClick", function() G.onAccept() end)
+	G.hooked = true
+end
+
 function G.toggleDebug()
 	if not ESH.db then return end
 	ESH.db.tradeDebug = not ESH.db.tradeDebug or nil

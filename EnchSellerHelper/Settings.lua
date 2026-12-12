@@ -32,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 344 -- (0.33.0: 28 taller, for the window size)
+local WIDTH, HEIGHT = 440, 400 -- (0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -194,6 +194,16 @@ local function Build(parent, prefix, top)
 	sizeHint:SetText(("main window and whisper list, %d-%d%%"):format(math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5)))
 	set.scale = { down = smaller, text = size, up = bigger }
 
+	-- (0.41.0) the thank-you whisper (Given.lua)
+	Check("Thanks", top - 310, "Whisper a thank-you when you click Trade after enchanting",
+		"When you click Trade (accept) in a trade where you cast one of your enchants, the person gets the line below as a whisper, once per trade. It goes with that click because the game lets addons send chat only from a click. They get it even if they then cancel the trade.",
+		function() return ESH.db.thanksOn end,
+		function(on) ESH.db.thanksOn = on end)
+	Box("ThanksLine", top - 338, "Line", 330, "",
+		"The thank-you whisper. {enchant} is the enchant's link, {name} their first name. Empty: nothing is sent.",
+		function() return tostring(ESH.db.thanksLine or "") end,
+		function(text) ESH.db.thanksLine = text end)
+
 	return set
 end
 
@@ -257,7 +267,7 @@ do
 	pui.version = version
 
 	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
-	open:SetPoint("TOPLEFT", 16, -72 - 310) -- (0.33.0: under the window size)
+	open:SetPoint("TOPLEFT", 16, -72 - 366) -- (0.33.0: under the window size; 0.41.0: under the thank-you)
 	open:SetScript("OnClick", function() ESH.Window.show() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
 end
