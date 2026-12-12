@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.40.0
+## 0.41.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a box for an automatic whisper after you apply an enchant, for every customer.**
+
+- **Settings** (and Options, AddOns) has a new tick box, "Whisper a thank-you when you click Trade after
+  enchanting", and a **Line** box under it. Starts off, with "Thanks! Enjoy your {enchant}." in the box.
+  `{enchant}` is the enchant's link, `{name}` their first name.
+- When it is on and you have cast one of your enchants in a trade, the person gets that line as a whisper the
+  moment **you click Trade** (accept) in the trade window. Once per trade, to whoever you are trading with.
+- Why on your Trade click and not after the trade finishes: the game only lets addons send chat from a click (your
+  own rule for this addon too), so it rides on the click you already make. The catch: if they cancel after you
+  accept, they still got the thank-you.
+- Not tested in game. Saved settings: two new (`thanksOn`, off; `thanksLine`).
+
+## 0.40.0
+
+Build: `e0427045` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e04270452d6992e0c42a079e9333123c85ec1e72.zip))
 
 **Your report: marking what you gave after a trade did not work.**
 

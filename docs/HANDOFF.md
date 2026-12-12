@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.40.0, 12 December 2026; 0.40.0 sturdier trade detection and /esh tradedebug; 0.39.0 took the Gave button off, detection from trades only; 0.37.1 fixed Druid in the class filter, 0.38.0 short names in the main window; 0.37.0: class codes on enchants and a temporary link test, see its Shipped; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
+## Start here (left off at 0.41.0, 12 December 2026; 0.41.0 thank-you whisper on the Trade click; 0.40.0 sturdier trade detection and /esh tradedebug; 0.39.0 took the Gave button off, detection from trades only; 0.37.1 fixed Druid in the class filter, 0.38.0 short names in the main window; 0.37.0: class codes on enchants and a temporary link test, see its Shipped; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
 
 0.34.0 answered three asks in a row (details in Shipped: 0.34.0): mark which enchant was given to whom in the answers
 box (by hand with Gave, and by itself after a trade), Cast buttons in the answers box for the enchants the last
@@ -30,6 +30,12 @@ its own, never secure buttons inside the main window); `SetRaidTarget("nameplate
 from the 0.33.0 pass not built: folding the five lines away to make the main window shorter (the rows, the whisper
 list's height and the fold would all move; worth it only if the owner finds the window too tall); removing the
 Settings text button now the cog is there.
+
+## Shipped: 0.41.0
+
+Owner's ask: a thank-you whisper after an enchant. Sent from the hooked `TradeFrameTradeButton` OnClick (the
+owner's accept click is the hardware event; `C_ChatInfo.SendChatMessage` cannot go from trade events), once per
+trade, when `db.thanksOn` and something was cast (`Given.onAccept`, `thanksFor`). Settings: tick box and Line box.
 
 ## Shipped: 0.40.0
 
