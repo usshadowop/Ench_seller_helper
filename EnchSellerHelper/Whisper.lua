@@ -124,13 +124,15 @@ function Wh.whisper(target, recipeID, force)
 		Wh.ask(full, recipeID, rec)
 		return false, "already whispered"
 	end
-	local ok, why = ESH.send(recipeID, "WHISPER", full)
-	if ok then
+	-- (0.42.0) the check is made when the whisper goes out, also from the no-materials box's Send anyway
+	local function Record()
 		local old = Records()[key]
 		-- (0.34.0) ids: the enchants the line linked, for the answers box's Cast buttons
 		Records()[key] = { t = time(), name = full, enchant = ESH.label(recipeID), n = ((type(old) == "table" and old.n) or 0) + 1, ids = ESH.linkIDs(msg) }
 		ESH.refresh()
 	end
+	local ok, why = ESH.send(recipeID, "WHISPER", full, { onSent = Record })
+	if ok then Record() end
 	return ok, why
 end
 

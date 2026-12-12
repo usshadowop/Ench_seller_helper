@@ -32,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 400 -- (0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you)
+local WIDTH, HEIGHT = 440, 428 -- (0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -199,6 +199,11 @@ local function Build(parent, prefix, top)
 		"When you click Trade (accept) in a trade where you cast one of your enchants, the person gets the line below as a whisper, once per trade. It goes with that click because the game lets addons send chat only from a click. They get it even if they then cancel the trade.",
 		function() return ESH.db.thanksOn end,
 		function(on) ESH.db.thanksOn = on end)
+	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)
+	Check("WarnNoMats", top - 366, "Warn before advertising an enchant you have no materials for",
+		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
+		function() return ESH.db.warnNoMats end,
+		function(on) ESH.db.warnNoMats = on end)
 	Box("ThanksLine", top - 338, "Line", 330, "",
 		"The thank-you whisper. {enchant} is the enchant's link, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.thanksLine or "") end,
@@ -267,7 +272,7 @@ do
 	pui.version = version
 
 	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
-	open:SetPoint("TOPLEFT", 16, -72 - 366) -- (0.33.0: under the window size; 0.41.0: under the thank-you)
+	open:SetPoint("TOPLEFT", 16, -72 - 394) -- (0.33.0: under the window size; 0.41.0: under the thank-you; 0.42.0: the warning)
 	open:SetScript("OnClick", function() ESH.Window.show() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
 end

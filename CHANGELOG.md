@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.41.0
+## 0.42.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your asks: a warning before advertising an enchant you have no materials for, with an option to turn it off.**
+
+- Before Say, Yell, Trade or a whisper sends a line that links an enchant you cannot make right now (the same count
+  as the "[n]" in the main window: nothing in your bags for it), a box asks first: "You have no materials for
+  Bracer - Minor Health. Send ... anyway?" with **Send anyway** and **Cancel**. A whisper sent anyway gets its
+  check as usual. The macros and the price box's buttons go through the same check.
+- An enchant whose count is not known yet (Enchanting never opened on this character) is not warned about.
+- **Settings** (and Options, AddOns): "Warn before advertising an enchant you have no materials for", on to start.
+- Not tested in game. Saved settings: one new (`warnNoMats`, on).
+
+## 0.41.0
+
+Build: `21f4f405` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/21f4f405941e8a125cbe3821cfd88705beba44a6.zip))
 
 **Your ask: a box for an automatic whisper after you apply an enchant, for every customer.**
 

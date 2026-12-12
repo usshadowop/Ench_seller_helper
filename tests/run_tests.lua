@@ -32,6 +32,8 @@ local ESH = EnchSellerHelper
 print("== load")
 W.fire("ADDON_LOADED", NAME)
 W.fire("PLAYER_LOGIN")
+check(ESH.db.warnNoMats == true, "(0.42.0) the no-materials warning is on to start with")
+ESH.db.warnNoMats = false -- (0.42.0) off for the other tests; its own test turns it on
 check(type(EnchSellerHelperDB) == "table" and type(EnchSellerHelperCharDB) == "table", "saved variables initialised")
 check(ESH.db.message == ESH.DEFAULT_MESSAGE and ESH.db.message:find("{enchant}", 1, true), "the default message has {enchant} in it")
 check(ESH.db.tradeChannel == "Trade" and ESH.db.forgetAfter == 60 and ESH.db.nearbyMinutes == 15, "defaults: Trade channel, checks last 60 min, nearby list 15 min")
@@ -1766,6 +1768,47 @@ do
 	check(#W.violations == 0, "from the click")
 	W.slash("linktest")
 	check(not LT.frame:IsShown(), "and closes it again")
+end
+
+print("== a warning before advertising an enchant you have no materials for (0.42.0)")
+do
+	if not win.isShown() then W.slash("") end
+	local E = ESH.Enchants
+	local oldCount = E.count
+	E.count = function(id) if id == 7418 then return 0 end return 3 end
+	ESH.db.warnNoMats = true
+	W.run(3)
+	local before = #W.sent
+	W.click(rowFor(7418).send.SAY)
+	check(#W.sent == before and ESH.matsBox and ESH.matsBox:IsShown() and ESH.matsBox.text:GetText():find("Bracer - Minor Health", 1, true), "no materials: nothing sent, the box names the enchant")
+	W.click(EnchSellerHelperNoMatsCancel)
+	check(#W.sent == before and not ESH.matsBox:IsShown(), "Cancel: nothing sent")
+	W.click(rowFor(7418).send.SAY)
+	W.click(EnchSellerHelperNoMatsSend)
+	check(#W.sent == before + 1 and lastSent().msg:find("Minor Health", 1, true), "Send anyway: sent, from its click")
+	W.run(3)
+	W.click(rowFor(7867).send.SAY)
+	check(#W.sent == before + 2, "an enchant you have materials for: no box")
+	-- a whisper: the check is made when Send anyway sends it
+	wh.open(7418)
+	ESH.char.whispered.mats = nil
+	W.run(3)
+	W.press(function() wh.whisper("Mats", 7418) end)
+	check(ESH.char.whispered.mats == nil and ESH.matsBox:IsShown(), "a whisper waits for the box, with no check yet")
+	W.click(EnchSellerHelperNoMatsSend)
+	check(lastSent().target == "Mats" and ESH.char.whispered.mats ~= nil, "Send anyway whispers them and checks them off")
+	-- the Settings tick box
+	ESH.Settings.open()
+	W.click(EnchSellerHelperSettingsWarnNoMats)
+	check(ESH.db.warnNoMats == false, "Settings: the tick box turns it off")
+	ESH.Settings.close()
+	W.run(3)
+	before = #W.sent
+	W.click(rowFor(7418).send.SAY)
+	check(#W.sent == before + 1 and not ESH.matsBox:IsShown(), "off: sent with no box")
+	check(#W.violations == 0, "(every send from a click)")
+	E.count = oldCount
+	wh.close()
 end
 
 print("== the answers box: what you gave them, and Cast for what you offered (0.34.0)")

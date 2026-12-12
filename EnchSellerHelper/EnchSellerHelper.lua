@@ -67,6 +67,7 @@ local DEFAULTS = {
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
 	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
+	warnNoMats = true,   -- (0.42.0) ask before sending a line with an enchant you have no materials for (Settings)
 	thanksOn = false,    -- (0.41.0) whisper a thank-you when you click Trade in a trade you enchanted in (Given.lua)
 	thanksLine = "Thanks! Enjoy your {enchant}.",
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
@@ -399,10 +400,75 @@ end
 
 -- Sends an enchant's message (ESH.LIST: the ticked list's): kind is "SAY", "YELL", "TRADE" or "WHISPER" (target:
 -- the name to whisper). Returns true when the line went out.
-function ESH.send(recipeID, kind, target)
+-- (0.42.0) the owner's ask: the enchants in a line you have no materials for (Enchants.count says 0; not known:
+-- not counted), as names
+function ESH.outOfMats(msg)
+	local out = {}
+	for _, id in ipairs(ESH.linkIDs(msg)) do
+		local n = ESH.Enchants.count(id)
+		if n ~= nil and n <= 0 then
+			local e = ESH.Enchants.get(id)
+			out[#out + 1] = (tostring(e and e.name or id):gsub("^Enchant%s+", ""))
+		end
+	end
+	return out
+end
+
+-- (0.42.0) "No materials" box: what would have gone out, and Send anyway (its own click sends it)
+local matsBox
+local function MatsBox()
+	if matsBox then return matsBox end
+	local f = CreateFrame("Frame", "EnchSellerHelperNoMatsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	f:SetSize(380, 130)
+	f:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
+	f:SetFrameStrata("DIALOG")
+	f:SetToplevel(true)
+	f:EnableMouse(true)
+	f:Hide()
+	ESH.backdrop(f)
+	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperNoMatsFrame") end
+	local text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	text:SetPoint("TOPLEFT", 16, -16)
+	text:SetPoint("RIGHT", f, "RIGHT", -16, 0)
+	text:SetJustifyH("LEFT")
+	f.text = text
+	local again = ESH.button(f, "Send anyway", 120, "EnchSellerHelperNoMatsSend")
+	again:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 14)
+	again:SetScript("OnClick", function()
+		local p = f.pending
+		f:Hide()
+		if not p then return end
+		local ok = ESH.send(p.recipeID, p.kind, p.target, { force = true })
+		if ok and p.onSent then p.onSent() end
+	end)
+	local cancel = ESH.button(f, "Cancel", 100, "EnchSellerHelperNoMatsCancel")
+	cancel:SetPoint("BOTTOMLEFT", f, "BOTTOM", 4, 14)
+	cancel:SetScript("OnClick", function() f:Hide() end)
+	f:SetScript("OnHide", function() f.pending = nil end)
+	matsBox = f
+	ESH.matsBox = f
+	return f
+end
+
+-- opts (0.42.0): force (send without the no-materials check), onSent (called when Send anyway sends it)
+function ESH.send(recipeID, kind, target, opts)
+	opts = opts or {}
 	if not ESH.KINDS[kind] then return false, "unknown kind" end
 	local msg, why = ESH.buildMessage(recipeID, kind)
 	if not msg then ESH.print("Not sent: %s", why) return false, why end
+	if not opts.force and ESH.db and ESH.db.warnNoMats then
+		local out = ESH.outOfMats(msg)
+		if #out > 0 then
+			local f = MatsBox()
+			f.pending = { recipeID = recipeID, kind = kind, target = target, onSent = opts.onSent }
+			f.text:SetText(("You have no materials for |cffffd100%s|r.\n\n%s it anyway?"):format(table.concat(out, ", "),
+				kind == "WHISPER" and ("Whisper " .. tostring(target)) or ("Send the " .. (ESH.KINDS[kind] or kind) .. " line")))
+			f:Show()
+			if f.Raise then f:Raise() end
+			ESH.print("Not sent yet: you have no materials for %s. Send anyway in the box, or turn the warning off in Settings.", table.concat(out, ", "))
+			return false, "no materials"
+		end
+	end
 	local chatType, to = kind, nil
 	if kind == "TRADE" then
 		local id = ESH.tradeChannel()
