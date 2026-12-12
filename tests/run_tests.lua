@@ -1729,6 +1729,17 @@ do
 	check(wh.classOK({ key = "x" }), "someone whose class is not known stays")
 	W.click(EnchSellerHelperClassFilterAll)
 	check(not wh.classFilterOn() and personRow("Rogy") and personRow("Magey"), "All: everyone again")
+	-- (0.37.1) the owner saw no Druid: the buttons are Forever's nine classes, whatever the game's class list says
+	local oldNum = GetNumClasses
+	GetNumClasses = function() return 10 end
+	ESH.Classes.cached = nil
+	wh.refresh()
+	check(EnchSellerHelperClassFilterDRUID:IsShown() and not EnchSellerHelperClassFilterDEATHKNIGHT:IsShown() and not EnchSellerHelperClassFilterEVOKER:IsShown(), "(0.37.1) dru is there; classes Forever lacks are not")
+	local hasDruid = false
+	for _, c in ipairs(ESH.Classes.list()) do if c.file == "DRUID" then hasDruid = true end end
+	check(hasDruid, "(0.37.1) the Classes window lists Druid even when the game counts fewer classes")
+	GetNumClasses = oldNum
+	ESH.Classes.cached = nil
 	wh.close()
 end
 

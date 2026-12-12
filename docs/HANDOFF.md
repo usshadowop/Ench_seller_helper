@@ -31,6 +31,13 @@ from the 0.33.0 pass not built: folding the five lines away to make the main win
 list's height and the fold would all move; worth it only if the owner finds the window too tall); removing the
 Settings text button now the cog is there.
 
+## Shipped: 0.37.1
+
+Owner: no Druid in the whisper list's class filter. Cause not seen; likeliest: `GetNumClasses()` on Forever returns
+less than 11 (Druid's class ID). The filter now shows `Whisper.FOREVER_CLASSES` (the nine), and `Classes.list` reads
+class IDs 1 to 13 whatever `GetNumClasses` says. If Druid is still missing from the Classes window, `GetClassInfo(11)`
+itself gives nothing on Forever.
+
 ## Shipped: 0.37.0
 
 Owner's asks. `Classes.codesFor(id)` / `codesAfter`: the classes whose `WANTS` include the enchant's stat, as

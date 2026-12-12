@@ -432,6 +432,8 @@ local function ClassColor(class)
 	return 1, 1, 1
 end
 
+-- (0.37.1) the classes WoW Forever has (the owner's game: the nine of its era), the class filter's buttons
+Wh.FOREVER_CLASSES = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true, PRIEST = true, SHAMAN = true, MAGE = true, WARLOCK = true, DRUID = true }
 function Wh.classFilterOn() return ESH.db and type(ESH.db.classFilter) == "table" and next(ESH.db.classFilter) ~= nil or false end
 -- true when someone passes the class filter (it is off, or their class is picked, or their class is not known yet)
 function Wh.classOK(p)
@@ -669,12 +671,11 @@ function Wh.refresh()
 	ui.levelMin:SetAlpha(ESH.db.levelFilter and 1 or 0.5)
 	ui.levelMax:SetAlpha(ESH.db.levelFilter and 1 or 0.5)
 
-	-- (0.36.0) the class filter's buttons: the classes the game has, lit when picked
-	local have = {}
-	for _, c in ipairs(ESH.Classes and ESH.Classes.list() or {}) do have[c.file] = true end
+	-- (0.36.0) the class filter's buttons, lit when picked. (0.37.1) Forever's nine classes (Wh.FOREVER_CLASSES), not
+	-- the game's class list: the owner saw no Druid when it came from GetNumClasses / GetClassInfo.
 	local shown = {}
 	for _, b in ipairs(ui.classButtons) do
-		if have[b.file] or (next(have) == nil and Wh.CLASS_CODE[b.file] and #shown < 9) then shown[#shown + 1] = b else b:Hide() end
+		if Wh.FOREVER_CLASSES[b.file] then shown[#shown + 1] = b else b:Hide() end
 	end
 	local w = math.max(20, math.min(30, math.floor((WIDTH - 24 - 32) / math.max(1, #shown)) - 2))
 	local filterOn = Wh.classFilterOn()

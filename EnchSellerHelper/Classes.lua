@@ -41,10 +41,12 @@ local Tip, Button = ESH.tip, ESH.button
 function C.list()
 	if C.cached then return C.cached end
 	local list = {}
-	local n = (GetNumClasses and GetNumClasses()) or 0
+	-- (0.37.1) every class ID up to 13, past GetNumClasses: the owner saw no Druid (class ID 11) in a list cut at it
+	local n = math.max((GetNumClasses and GetNumClasses()) or 0, 13)
+	local seen = {}
 	for i = 1, n do
 		local name, file = GetClassInfo(i)
-		if type(file) == "string" and file ~= "" then list[#list + 1] = { file = file, name = name or file } end
+		if type(file) == "string" and file ~= "" and not seen[file] then seen[file] = true; list[#list + 1] = { file = file, name = name or file } end
 	end
 	if #list > 0 then C.cached = list end
 	return list

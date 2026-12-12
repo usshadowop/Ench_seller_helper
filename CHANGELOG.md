@@ -3,9 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.37.0
+## 0.37.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your report: no Druid in the whisper window's class picker.**
+
+- The picker took its classes from the game's class list, which on your client seems to stop before Druid (Druid's
+  number in that list is 11, after classes Forever does not have). It now always shows Forever's nine classes:
+  war, pal, hun, rog, pri, sha, wiz, wlk, dru, each at full width. Classes Forever lacks are gone from it.
+- The Class whispers window's class list reads past that point too, so Druid shows there as well.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.37.0
+
+Build: `d995cfe4` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/d995cfe4edf955c97934b2351e42ae74776871de.zip))
 
 **Your asks: the classes each enchant is useful for, as the three-letter codes; a temporary window to test shorter
 links.**
