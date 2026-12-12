@@ -530,7 +530,13 @@ check(p == "TOPLEFT" and rel == UIParent and rp == "BOTTOMLEFT" and x == 300 and
 check(ESH.db.pos[1] == "TOPLEFT" and ESH.db.pos[3] == 300 and ESH.db.pos[4] == 700, "and that place is kept")
 check(ESH.db.collapsed.EnchSellerHelperFrame == true, "the fold is kept for next time")
 check(not W.click(rowFor(7867).send.SAY) and not W.click(EnchSellerHelperListSay) and not W.click(EnchSellerHelperOpenButton), "the enchants and their buttons are put away")
-check(wh.isOpen() and not wh.panel:IsVisible() and not W.click(aRow), "the whisper panel, part of the window, is out of sight too (still open)")
+-- (0.34.0) the owner's ask: the whisper list stays open and unfolded while the main window is folded
+check(wh.isOpen() and wh.panel:IsVisible() and wh.body:IsShown() and not wh.panel.isCollapsed, "(0.34.0) the whisper list stays open and unfolded beside the folded window")
+W.run(3)
+local sentBefore = #W.sent
+W.click(aRow)
+check(#W.sent == sentBefore + 1 or wh.askFrame:IsShown(), "and its names still work")
+if wh.askFrame:IsShown() then W.click(EnchSellerHelperAskCancel) end
 W.units.nameplate5 = { name = "Pell", player = true, faction = "Alliance", class = "MAGE", level = 30 }
 W.run(1.5)
 check(N.people.pell ~= nil, "folded, the addon keeps working: who comes by is still listed")
@@ -1685,6 +1691,79 @@ do
 		check(#W.sent == sent, name .. " sends nothing")
 	end
 	check(n == 3 and type(BINDING_HEADER_ENCHSELLERHELPER) == "string", "three bindings under the addon's header")
+end
+
+print("== the answers box: what you gave them, and Cast for what you offered (0.34.0)")
+do
+	local F, G = ESH.Find, ESH.Given
+	local L = function(id) return ESH.Enchants.link(id) end
+	check(ESH.char.given ~= nil, "a place for what you gave whom")
+	local ids = ESH.linkIDs("try " .. L(7418) .. " or " .. L(7867) .. " or " .. L(7418) .. " |cffffffff|Hitem:123|h[Rock]|h|r")
+	check(#ids == 2 and ids[1] == 7418 and ids[2] == 7867, "linkIDs: your enchants linked in a line, once each, in order")
+	ESH.db.findPopup = true
+	-- an addon whisper keeps what it offered
+	W.run(3)
+	W.press(function() wh.whisper("Zed", 7418) end)
+	check(ESH.char.whispered.zed and ESH.char.whispered.zed.ids and ESH.char.whispered.zed.ids[1] == 7418, "a whisper from the addon keeps which enchants it linked")
+	W.fire("CHAT_MSG_WHISPER", "yes please", "Zed", "", "", "Zed", "", 0, 0, "", 0, 1, nil)
+	local row
+	for _, r in ipairs(F.ui.rows) do if r.answer and r.answer.key == "zed" then row = r end end
+	check(row ~= nil and F.frame:IsShown(), "Zed's answer is in the box")
+	check(row.casts[1]:IsShown() and row.casts[1].id == 7418 and row.casts[1]:GetText():find("Bracer - Minor Health", 1, true) and row.casts[2].id == 7454 and not row.casts[3]:IsShown(), "a Cast button for each enchant the whisper linked (the line names the cloak one too)")
+	check(row.gaveText:GetText():find("nothing marked yet", 1, true) ~= nil, "nothing given yet")
+	-- a whisper typed by hand (or a macro) with a link: that is what was offered now
+	W.fire("CHAT_MSG_WHISPER_INFORM", "how about " .. L(7867) .. "?", "Zed")
+	F.paint()
+	check(row.casts[1].id == 7867 and not row.casts[2]:IsShown(), "the last whisper you sent them decides the Cast buttons")
+	W.fire("CHAT_MSG_WHISPER_INFORM", "on my way", "Zed")
+	F.paint()
+	check(row.casts[1].id == 7867, "a whisper with no link keeps what was offered")
+	W.crafted = {}
+	W.click(row.casts[1])
+	check((#W.crafted > 0 and W.crafted[#W.crafted].id == 7867) or (ESH.Enchants.pending and ESH.Enchants.pending.id == 7867), "Cast casts it, as the main window's Cast")
+	ESH.Enchants.pending, ESH.Enchants.casting, ESH.Enchants.openedByCast = nil, nil, nil
+	check(#W.violations == 0, "(no restricted call)")
+
+	-- Gave, by hand
+	W.click(row.gave)
+	check(G.box:IsShown() and G.box.key == "zed" and G.box.title:GetText():find("Zed", 1, true), "Gave opens the box for them")
+	local box
+	for _, c in ipairs(G.box.checks) do if c:IsShown() and c.id == 7418 then box = c end end
+	check(box ~= nil and not box:GetChecked(), "it lists your enchants, unticked")
+	W.click(box)
+	check(G.has("zed", 7418) and row.gaveText:GetText():find("Gave: Bracer - Minor Health", 1, true) ~= nil, "ticked: marked as given, shown on their row")
+	W.click(box)
+	check(not G.has("zed", 7418) and ESH.char.given.zed == nil, "unticked: the mark is gone")
+	W.click(box)
+	W.click(row.gave)
+	check(not G.box:IsShown(), "Gave again closes the box")
+
+	-- by itself, from a trade
+	W.units.NPC = { name = "Zed", player = true, faction = "Alliance", class = "PRIEST", level = 30 }
+	W.fire("TRADE_SHOW")
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 7867)
+	W.fire("TRADE_CLOSED")
+	check(not G.has("zed", 7867), "a trade closed without both accepting marks nothing")
+	W.fire("TRADE_SHOW")
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-2", 7867)
+	W.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+	W.fire("TRADE_CLOSED")
+	check(G.has("zed", 7867) and G.has("zed", 7418), "an enchant cast into a trade both accepted is marked given")
+	check(G.text("zed"):find("Boots - Minor Agility", 1, true) ~= nil, "and named")
+	G.mark("zed", "Zed", 7867, false)
+	ERR_TRADE_COMPLETE = "Trade complete."
+	W.fire("TRADE_SHOW")
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "party1", "x", 7867)
+	W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 7867)
+	W.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+	check(G.has("zed", 7867), "the game's \"Trade complete.\" marks it too")
+	W.fire("TRADE_CLOSED")
+	W.units.NPC = nil
+	W.click(EnchSellerHelperClearButton)
+	check(G.has("zed", 7418), "Clear checks does not forget what you gave")
+	W.tooltipLines = {}
+	F.dismiss(row.answer)
+	G.close()
 end
 
 print("== pricing from the auction house: the Price box and {price} (0.26.0)")

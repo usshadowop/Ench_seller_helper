@@ -68,7 +68,7 @@ local DEFAULTS = {
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
-local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {} }
+local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {} } -- (0.34.0) given: Given.lua
 
 local function Fill(t, defaults)
 	for k, v in pairs(defaults) do
@@ -306,6 +306,21 @@ end
 -- The line as it comes out from a button (kind; nil: the All line), however long, or nil and why there is none.
 -- The ticked list: the button's line with the ticked enchants' links in it (ESH.fill); one ticked enchant: its own
 -- line.
+-- (0.34.0) The enchants of yours linked in a chat line (spell links, or the older enchant links), in order, once
+-- each: what a whisper offered, for the answers box's Cast buttons.
+function ESH.linkIDs(text)
+	local ids, seen = {}, {}
+	if type(text) ~= "string" then return ids end
+	for _, pattern in ipairs({ "|Hspell:(%d+)", "|Henchant:(%d+)" }) do
+		for id in text:gmatch(pattern) do
+			id = tonumber(id)
+			local e = id and ESH.Enchants and ESH.Enchants.get(id)
+			if e and e.enchant and not seen[id] then seen[id] = true; ids[#ids + 1] = id end
+		end
+	end
+	return ids
+end
+
 function ESH.messageFor(recipeID, kind)
 	local class = ESH.classOf(recipeID)
 	if class then return ESH.Classes.messageFor(class) end

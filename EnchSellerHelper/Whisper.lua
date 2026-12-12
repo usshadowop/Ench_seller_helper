@@ -24,8 +24,9 @@
 	* (0.20.0) Someone whose class has a whisper of its own (Classes.lua) gets it instead of the ticked list, from a
 	  click on their name, the Name box or the Whisper target macro; a row's own Whisper (one enchant) still sends
 	  that enchant.
-	* (0.7.0) The panel folds to its title bar like the main window (ESH.collapsible); it is part of the main
-	  window's body, so folding the main window puts it away too, and unfolding brings it back.
+	* (0.7.0) The panel folds to its title bar like the main window (ESH.collapsible). (0.34.0) It hangs off the
+	  main window itself, not its body: folding the main window leaves the panel as it is (open, and unfolded unless
+	  you fold it too); closing the main window closes it.
 	* (0.25.0) Levels, the owner's call: with its tick box ticked, the list shows only people from the lowest to the
 	  highest level typed (db.levelFilter, levelMin, levelMax). Someone whose level is not known yet (only heard in
 	  chat) or hidden ("??") stays on it: they may be in range. The Name box and the Whisper target macro ignore it.
@@ -112,7 +113,8 @@ function Wh.whisper(target, recipeID, force)
 	local ok, why = ESH.send(recipeID, "WHISPER", full)
 	if ok then
 		local old = Records()[key]
-		Records()[key] = { t = time(), name = full, enchant = ESH.label(recipeID), n = ((type(old) == "table" and old.n) or 0) + 1 }
+		-- (0.34.0) ids: the enchants the line linked, for the answers box's Cast buttons
+		Records()[key] = { t = time(), name = full, enchant = ESH.label(recipeID), n = ((type(old) == "table" and old.n) or 0) + 1, ids = ESH.linkIDs(msg) }
 		ESH.refresh()
 	end
 	return ok, why
@@ -228,7 +230,9 @@ ESH.on("TRADE_SHOW", function() Wh.traded() end)
 -------------------------------------------------------------------------------
 
 local main = ESH.Window.frame
-local panel = CreateFrame("Frame", "EnchSellerHelperWhisperFrame", ESH.Window.body, BackdropTemplateMixin and "BackdropTemplate" or nil)
+-- (0.34.0) a child of the main window itself, not of its body (the owner's ask): folding the main window to its title
+-- bar leaves the whisper list open and unfolded beside it; closing the main window still closes it
+local panel = CreateFrame("Frame", "EnchSellerHelperWhisperFrame", main, BackdropTemplateMixin and "BackdropTemplate" or nil)
 panel:SetSize(WIDTH, ESH.Window.HEIGHT)
 panel:SetPoint("TOPLEFT", main, "TOPRIGHT", -2, 0)
 panel:EnableMouse(true)
@@ -406,6 +410,9 @@ local function RowTip(row)
 	if p.zone and p.zone ~= "" then bits[#bits + 1] = p.zone end
 	if #bits > 0 then GameTooltip:AddLine(table.concat(bits, "  "), 0.8, 0.8, 0.8, true) end
 	GameTooltip:AddLine("Seen: " .. ESH.Nearby.sourcesText(p) .. (p.near and " (nameplate up now)" or (", " .. ESH.ago(GetTime() - (p.last or 0)))), 0.8, 0.8, 0.8, true)
+	-- (0.34.0) what you gave them (Given.lua)
+	local gave = ESH.Given and ESH.Given.text(p.key)
+	if gave then GameTooltip:AddLine("Gave: " .. gave, 0.4, 0.8, 1, true) end
 	local rec = Wh.checked(p.key)
 	if rec then
 		local what = Wh.what(rec)

@@ -2,16 +2,15 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.33.0, 11 December 2026)
+## Start here (left off at 0.34.0, 12 December 2026)
 
-0.33.0 was a UI and usability pass the owner asked for with a free hand ("make improvements and roll them out; I'll
-roll back or ask for changes"). Built from how the owner's saved settings show they use it: three ticked enchants
-sent with `{enchant1} / {enchant2} / {enchant3}` lines, the whisper list opening with the window, the level filter
-on (18 to 39), whisper checks kept until cleared. Shipped (details in Shipped: 0.33.0): the whisper list holds its
-order under the mouse, Whisper next, a scroll hint, a window size setting, key bindings. Installed to the owner's
-AddOns folder ("Wow Add Ons" on Tyr, the Google Drive folder; see project memory) and the owner told to `/reload`.
+0.34.0 answered three asks in a row (details in Shipped: 0.34.0): mark which enchant was given to whom in the answers
+box (by hand with Gave, and by itself after a trade), Cast buttons in the answers box for the enchants the last
+whisper to that person linked, and the whisper list staying open when the main window is folded. Installed to the
+owner's AddOns folder ("Wow Add Ons" on Tyr). 0.33.0 before it was a free-hand UI pass (Whisper next, the list holding
+still under the mouse, window size, key bindings).
 
-**Waiting on the owner from the game:** how 0.33.0 looks (the whisper list's top row of buttons fitting, the green
+**Waiting on the owner from the game:** whether a completed trade marks the enchant given by itself (0.34.0: which of `UI_INFO_MESSAGE` / `TRADE_ACCEPT_UPDATE` Forever fires is unchecked), how the taller answers box looks; how 0.33.0 looks (the whisper list's top row of buttons fitting, the green
 band, the window size), plus everything still listed under "Not tested in game yet" and these from 0.30.0 to 0.32.1:
 
 - 0.32.1: do replies now show in the answers box? If not, ask for the person's name exactly as chat shows it, and
@@ -31,6 +30,16 @@ its own, never secure buttons inside the main window); `SetRaidTarget("nameplate
 from the 0.33.0 pass not built: folding the five lines away to make the main window shorter (the rows, the whisper
 list's height and the fold would all move; worth it only if the owner finds the window too tall); removing the
 Settings text button now the cog is there.
+
+## Shipped: 0.34.0
+
+Owner's asks. `Given.lua`: `char.given[key]`, the Gave box (tick boxes, one per enchant, max 20), auto-mark from a
+trade (cast of a known enchant spell while `TRADE_SHOW`'s partner is set, committed on `ERR_TRADE_COMPLETE` or both
+accepted then `TRADE_CLOSED`). Answers box rows 92 px, box 420 wide: Gave button, a "Gave:" line, up to 3 plain Cast
+buttons (`Enchants.cast`; `CraftRecipe` is not restricted, so no secure button) for `F.offered`. `ESH.linkIDs(text)`
+reads the enchant ids out of a line's links; whisper records keep `ids`; `CHAT_MSG_WHISPER_INFORM` keeps
+`F.toldIDs` (session only), so hand-typed and macro whispers count. The whisper panel's parent is now the main window,
+not its body (folding the main window leaves it). Not tested in game.
 
 ## Shipped: 0.33.0
 

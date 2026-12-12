@@ -3,9 +3,35 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.33.0
+## 0.34.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your three asks: mark what enchant you gave someone in the reply window; a Cast button there for what you offered
+them; the whisper list staying open when the main window is minimized.**
+
+- **Gave, in the answers box** (the "Answers to your offer" box with Find and Reply). Each person has a **Gave**
+  button: it opens a little list of your enchants with a tick box each. Tick what you gave them; untick to take it
+  off. Their row then reads "Gave: Bracer - Minor Health". The whisper list's tooltip for them says it too.
+- **It marks itself after a trade.** An enchant you cast into a trade with someone is marked as given to them once
+  the trade completes (a cancelled trade marks nothing), with a line in chat. Not tested in game: if a trade does
+  not mark it, tell me, and use the Gave button meanwhile.
+- What you gave is kept per character, between sessions, and Clear checks does not erase it.
+- **Cast buttons, in the answers box.** Under each person, one Cast button for each enchant (up to 3) your last
+  whisper to them linked: the addon's whispers, and ones you typed or sent with a macro. A click casts it exactly
+  as Cast in the main window does (opens Enchanting if needed; the cursor waits for the item in the trade window).
+  An enchant you already marked as given shows in blue. These are ordinary buttons, so they keep working in combat
+  (casting itself still waits for the fight to end, as before).
+- **The whisper list stays open when you minimize the main window.** Folding the main window to its title bar
+  now leaves the whisper list open and expanded beside it, still working. It folds only with its own - button.
+  Closing the main window still closes it.
+- The answers box is a bit wider and each row taller, to fit the Gave line and the Cast buttons.
+- Not tested in game. Saved settings: one new per-character table (`given`); whisper checks now also keep which
+  enchants they linked. Older builds ignore both.
+
+## 0.33.0
+
+Build: `5ee6b6c6` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/5ee6b6c69b0d1f8adc5f8fb355b21ede771e3dae.zip))
 
 **Your ask: a UI and usability pass.** I went by how your saved settings show you use it (three ticked enchants,
 the whisper list open with the window, the level filter on), and kept to changes that add and do not take away.

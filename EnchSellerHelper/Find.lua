@@ -31,6 +31,11 @@
   macro ping.
 	* (0.31.0) F.test(person): the whisper list's Ping button puts someone in the box with no whisper, to try Find on.
 * Reply opens your chat box with a whisper to them (ChatFrameUtil.SendTell): nothing is sent until you press Enter.
+* (0.34.0) The owner's asks: Gave (Given.lua) opens a box to mark which enchants you gave them; what is marked shows
+  on the row ("Gave: ..."). Under it, a Cast button for each enchant (up to 3) your whisper to them linked
+  (F.offered: the ids the last whisper you sent them carried, typed or the addon's, from CHAT_MSG_WHISPER_INFORM,
+  else the whisper check's ids). Cast is Enchants.cast, the main window's Cast: a plain button, since CraftRecipe is
+  not restricted, so the row's buttons stay usable and nothing secure is added.
 	* In combat the game locks secure buttons and the frames that hold them (no attribute, show, hide or size changes
 	  from an addon). Answers that come in then are said in chat at once and laid out when combat ends; the box's
 	  close buttons wait for the end of combat too.
@@ -50,7 +55,9 @@ F.PING = "3"        -- /ping's "On My Way" (SlashCommandsOverrides.lua: "3" = En
 F.ERROR_SECONDS = 2 -- a PING_SYSTEM_ERROR this soon after a Find click belongs to that click
 F.list = {}         -- { key, name, short, text, why, class, at, found, pings, pingError, pingRetry }
 
-local WIDTH, ROW_H, TOP = 380, 52, -30
+local WIDTH, ROW_H, TOP = 420, 92, -30 -- (0.34.0: 40 wider for Gave, 40 taller for the Gave line and Cast buttons)
+F.CASTS = 3         -- (0.34.0) Cast buttons per row
+F.toldIDs = {}      -- (0.34.0) [key] = the enchants (ids) the last whisper you sent them linked
 local KIND_NAME = { SAY = "/say", YELL = "yell", TRADE = "Trade" }
 
 local function Plain(v)
@@ -167,6 +174,34 @@ local function Paint(row)
 	elseif a.found == false then status = "|cffff8040Not in sight: they need to be near you.|r  " end
 	row.why:SetText(status .. a.why .. ", " .. ESH.ago(time() - a.at))
 	row.said:SetText(a.text and ('"' .. a.text .. '"') or "")
+	-- (0.34.0) what you gave them, and a Cast button for each enchant you offered them (plain buttons: fine in combat)
+	local gave = ESH.Given and ESH.Given.text(a.key)
+	row.gaveText:SetText(gave and ("|cff66ccffGave: " .. gave .. "|r") or "|cff777777Gave: nothing marked yet (the Gave button)|r")
+	local ids = F.offered(a.key)
+	for i, b in ipairs(row.casts) do
+		local id = ids[i]
+		local e = id and ESH.Enchants.get(id)
+		b.id = e and id or nil
+		if e then
+			b:SetText(((ESH.Given and ESH.Given.has(a.key, id)) and "|cff66ccff" or "") .. (ESH.Given and ESH.Given.short(e.name) or e.name))
+			b:Show()
+		else
+			b:Hide()
+		end
+	end
+	row.castLabel:SetText(#ids > 0 and "Cast:" or "|cff777777No enchant offered to them by whisper.|r")
+end
+F.paintRow = Paint
+function F.paint() for _, row in ipairs(ui.rows) do Paint(row) end end
+
+-- (0.34.0) The enchants offered to someone: those the last whisper you sent them linked (this session), else those
+-- the addon's whisper to them linked (kept with the whisper check).
+function F.offered(key)
+	local ids = key and F.toldIDs[key]
+	if ids and #ids > 0 then return ids end
+	local rec = key and ESH.char and ESH.char.whispered[key]
+	if type(rec) == "table" and type(rec.ids) == "table" then return rec.ids end
+	return {}
 end
 
 -- the Find button's label: Re-ping once they were found. Not in combat (a secure button), layout does it after.
@@ -183,7 +218,7 @@ for i = 1, F.ROWS do
 
 	local name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	name:SetPoint("TOPLEFT", 0, -2)
-	name:SetPoint("RIGHT", row, "RIGHT", -150, 0)
+	name:SetPoint("RIGHT", row, "RIGHT", -206, 0)
 	name:SetJustifyH("LEFT")
 	name:SetWordWrap(false)
 	row.name = name
@@ -199,6 +234,34 @@ for i = 1, F.ROWS do
 	said:SetJustifyH("LEFT")
 	said:SetWordWrap(false)
 	row.said = said
+	-- (0.34.0) what you gave them, then the Cast buttons
+	local gaveText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	gaveText:SetPoint("TOPLEFT", 0, -50)
+	gaveText:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+	gaveText:SetJustifyH("LEFT")
+	gaveText:SetWordWrap(false)
+	row.gaveText = gaveText
+	local castLabel = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	castLabel:SetPoint("TOPLEFT", 0, -70)
+	row.castLabel = castLabel
+	row.casts = {}
+	for c = 1, F.CASTS do
+		local b = Button(row, "", 118, ("EnchSellerHelperFindCast%d_%d"):format(i, c))
+		b:SetNormalFontObject("GameFontNormalSmall")
+		b:SetHighlightFontObject("GameFontHighlightSmall")
+		b:SetPoint("TOPLEFT", 32 + (c - 1) * 121, -66)
+		b:SetScript("OnClick", function(self) if self.id then ESH.Enchants.cast(self.id) end end)
+		Tip(b, function(self)
+			local e = self.id and ESH.Enchants.get(self.id)
+			if not e then return end
+			local given = row.answer and ESH.Given and ESH.Given.has(row.answer.key, self.id)
+			return ("Casts %s, as Cast in the main window: the cursor then waits for the item, in your bags or the trade window's \"Will not be traded\" slot.%s\n\nYou offered it in your whisper to them.%s"):format(
+				e.name, ESH.Enchants.windowOpen() and "" or " Enchanting is closed: Cast opens it, casts, and closes it again.",
+				given and " |cff66ccffMarked as given to them.|r" or "")
+		end)
+		b:Hide()
+		row.casts[c] = b
+	end
 
 	-- every button is placed against the row itself: a secure button anchored to another frame would lock that frame too
 	local dismiss = Button(row, "x", 22, "EnchSellerHelperFindDismiss" .. i)
@@ -215,6 +278,13 @@ for i = 1, F.ROWS do
 		elseif ChatFrame_SendTell then ChatFrame_SendTell(a.name) end
 	end)
 	Tip(reply, "Opens your chat box to whisper them. Nothing is sent until you press Enter.")
+
+	-- (0.34.0) Gave: mark which enchants you gave them (Given.lua)
+	local gave = Button(row, "Gave", 52, "EnchSellerHelperFindGave" .. i)
+	gave:SetPoint("TOPRIGHT", -146, 0)
+	gave:SetScript("OnClick", function(self) local a = row.answer; if a and ESH.Given then ESH.Given.open(a.key, a.name, self) end end)
+	Tip(gave, "Mark which enchants you gave them, to keep track. An enchant you cast into a trade with them is marked by itself once the trade completes.")
+	row.gave = gave
 
 	local find = CreateFrame("Button", "EnchSellerHelperFind" .. i, row, "SecureActionButtonTemplate,UIPanelButtonTemplate")
 	find:SetSize(56, 20)
@@ -348,9 +418,14 @@ ESH.on("PING_SYSTEM_ERROR", function(err)
 end)
 
 -- (0.32.1) every whisper you send, the addon's or one typed by hand: their answer counts for TOLD_MINUTES
-ESH.on("CHAT_MSG_WHISPER_INFORM", function(_, target)
+ESH.on("CHAT_MSG_WHISPER_INFORM", function(text, target)
 	local key = ESH.Nearby.key(target)
-	if key then F.told[key] = time() end
+	if key then
+		F.told[key] = time()
+		-- (0.34.0) the enchants it linked, for the Cast buttons (a line with none keeps what was offered before)
+		local ids = ESH.linkIDs(Plain(text))
+		if #ids > 0 then F.toldIDs[key] = ids end
+	end
 end)
 
 ESH.on("PLAYER_REGEN_ENABLED", function()
