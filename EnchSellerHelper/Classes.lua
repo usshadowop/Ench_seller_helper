@@ -134,7 +134,7 @@ end
 
 -- ESH.fill, with the class's own words when a number has no enchant
 function C.fill(file, template, links)
-	local out, why, left = ESH.fill(template, links, C.ids(file))
+	local out, why, left = ESH.fill(template, links, C.ids(file), ESH.priceAfterFor("WHISPER")) -- (0.47.0: the Whisper row's price tick)
 	if out then return out, why, left end
 	for d in template:gmatch(ESH.SLOT) do
 		local k = tonumber(d)

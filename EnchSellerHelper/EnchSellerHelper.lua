@@ -65,7 +65,7 @@ local DEFAULTS = {
 	priceLine = nil,     -- (0.26.0) the price line (Pricing.lua); nil: Pricing.DEFAULT_LINE
 	priceAdjust = {},    -- (0.26.0) [recipeID] = percent over (+) or under (-) the raw mat cost
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
-	priceAfterLink = false, -- (0.46.0) every enchant's link goes into a line with its price right after it (ESH.fill)
+	priceAfter = {},     -- (0.47.0) ["ALL"/"SAY"/"YELL"/"TRADE"/"WHISPER"] = true: that line puts each enchant's price right after its link (ESH.fill; the tick on its row). 0.46.0's one priceAfterLink tick becomes all five.
 	priceModifier = false, -- (0.45.0) {price} in a line takes the cut (the enchant's own percent, else the universal cut); off: the raw mat cost
 	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
@@ -141,6 +141,11 @@ ESH.on("ADDON_LOADED", function(name)
 	Fill(ESH.db, DEFAULTS)
 	Fill(ESH.char, CHAR_DEFAULTS)
 	if type(ESH.db.message) ~= "string" then ESH.db.message = ESH.DEFAULT_MESSAGE end
+	-- (0.47.0) 0.46.0's one Settings tick: every line had prices after the links, so every line's tick is on
+	if ESH.db.priceAfterLink then
+		for _, k in ipairs({ "ALL", "SAY", "YELL", "TRADE", "WHISPER" }) do ESH.db.priceAfter[k] = true end
+	end
+	ESH.db.priceAfterLink = nil
 	ESH.loaded = true
 	if ESH.Whisper and ESH.Whisper.prune then ESH.Whisper.prune() end
 end)
@@ -160,6 +165,19 @@ function ESH.lineFor(kind)
 	local own = type(ESH.db.kindMessages) == "table" and ESH.db.kindMessages[kind]
 	if type(own) == "string" and own:match("%S") then return own, kind end
 	return all, "ALL"
+end
+
+-- (0.47.0) true when the line row key ("ALL", "SAY" ...) has its price-after-each-enchant tick on
+function ESH.priceAfterOn(key)
+	return (ESH.db and type(ESH.db.priceAfter) == "table" and key ~= nil and ESH.db.priceAfter[key]) and true or false
+end
+function ESH.setPriceAfter(key, on)
+	ESH.db.priceAfter[key] = on and true or nil
+	ESH.refresh()
+end
+-- the tick that counts for a button's kind: the row of the line it sends (its own, or the All line's)
+function ESH.priceAfterFor(kind)
+	return ESH.priceAfterOn(select(2, ESH.lineFor(kind)))
 end
 
 -- Sets a button's own line; nil or blank: it sends the All line.
@@ -246,12 +264,12 @@ end
 -- and why: a number with no link for it, or a {word} that is no enchant of yours.
 -- (0.26.0) ids: the recipeIDs of links, in the same order, for the price words ({price}, {price1} ...; Pricing.lua);
 -- with none, the enchants the line names by variable, in the order named.
--- (0.46.0) With Settings' "Price after each enchant" ticked (db.priceAfterLink), every link goes in with its price
--- right after it ("[Boots] 22s / [Bracer] 11s"; Pricing.priceAfter, which follows Price modifier). noPrice: not for
--- this line (the thank-you whisper, the price line, which has {price} of its own).
-function ESH.fill(template, links, ids, noPrice)
+-- (0.46.0) withPrice: every link goes in with its price right after it ("[Boots] 22s / [Bracer] 11s";
+-- Pricing.priceAfter, which follows Price modifier). (0.47.0) the caller says so, from the tick on the row of the
+-- line it fills (ESH.priceAfterFor); never for the thank-you whisper or the price line.
+function ESH.fill(template, links, ids, withPrice)
 	if type(links) ~= "table" then links = { links } end
-	local withPrice = not noPrice and ESH.Pricing ~= nil and ESH.db ~= nil and ESH.db.priceAfterLink
+	withPrice = withPrice and ESH.Pricing ~= nil
 	local function Priced(link, id)
 		if not withPrice or not id then return link end
 		local p = ESH.Pricing.priceAfter(id)
@@ -371,22 +389,23 @@ function ESH.messageFor(recipeID, kind)
 	local priced = ESH.priceOf(recipeID)
 	if priced then
 		if not ESH.Enchants.get(priced) then return nil, "that enchant is not on your list" end
-		return ESH.fill(ESH.Pricing.line(), ESH.Enchants.link(priced), { priced }, true)
+		return ESH.fill(ESH.Pricing.line(), ESH.Enchants.link(priced), { priced })
 	end
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
 		if #ids == 0 then
 			-- (0.24.0) a line that names its enchants ({bracer1}) needs nothing ticked
 			local line = (ESH.lineFor(kind))
-			if ESH.onlyNamed(line) then return ESH.fill(line, {}) end
+			if ESH.onlyNamed(line) then return ESH.fill(line, {}, nil, ESH.priceAfterFor(kind)) end
 			return nil, "nothing is ticked: tick the enchants you want in the line first, or put them in by name (the button beside each enchant)"
 		end
 		if #ids == 1 then return ESH.messageFor(ids[1], kind) end
-		return ESH.fill((ESH.lineFor(kind)), ESH.tickedLinks(), ids)
+		return ESH.fill((ESH.lineFor(kind)), ESH.tickedLinks(), ids, ESH.priceAfterFor(kind))
 	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)
 	if not e then return nil, "that enchant is not on your list" end
-	return ESH.fill((ESH.template(recipeID, kind)), ESH.Enchants.link(recipeID), { recipeID })
+	local template, _, isPrice = ESH.template(recipeID, kind)
+	return ESH.fill(template, ESH.Enchants.link(recipeID), { recipeID }, isPrice ~= "price" and ESH.priceAfterFor(kind))
 end
 
 -- The line that goes out for an enchant (or the ticked list) from a button (kind), or nil and why not.

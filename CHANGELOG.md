@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.46.0
+## 0.47.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a tick box beside each line (Say, Yell, Trade...) for whether that line puts the price after each
+enchant, so some lines have it and others don't.**
+
+- Each line row in the main window (All, Say, Yell, Trade, Whisper) has a small **tick marked $** after its Price
+  button. Ticked, that line puts each enchant's price right after it, as 0.46.0 did for every line.
+- **The Settings tick from 0.46.0 is gone**; the row ticks replace it. If you had it ticked, every row's tick
+  starts ticked.
+- **Which tick counts:** the row of the line actually sent. Say with its own line uses the Say tick; Say with an
+  empty line (or "All line for every button" ticked) sends the All line, so the All row's tick counts. Class
+  whispers follow the Whisper row. The preview under the lines shows the result.
+- Price modifier still decides whether your cut is on the price. `{price}` works as before.
+- The line boxes are a little narrower again to fit the tick.
+- Not tested in game. Saved settings: `priceAfterLink` (0.46.0) becomes `priceAfter`, one tick per row; going back
+  to 0.46.0 loses the tick (it starts off there).
+
+## 0.46.0
+
+Build: `3efb0cd` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/3efb0cd060b14132fbadff6bd141af7ee88f4892.zip))
 
 **Your ask: a tick box that puts each enchant's price right after it, so the line reads better, while {price} keeps
 working as it does.**

@@ -254,7 +254,7 @@ do -- the title, the default message and its preview
 		label:SetPoint("TOPLEFT", 34, y - 5)
 		label:SetText(word .. ":")
 		local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit" .. (kind == "ALL" and "" or word), body, "InputBoxTemplate")
-		edit:SetSize(WIDTH - 88 - 278, 20) -- (0.29.0: 36 less, for Cut; 0.45.0: 44 less, for Price)
+		edit:SetSize(WIDTH - 88 - 314, 20) -- (0.29.0: 36 less, for Cut; 0.45.0: 44 less, for Price; 0.47.0: 36 less, for the price tick)
 		edit:SetPoint("TOPLEFT", 88, y)
 		edit:SetAutoFocus(false)
 		edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -317,8 +317,21 @@ do -- the title, the default message and its preview
 				on and ("Price modifier is ticked in Settings, so your cut is taken off or put on (now %s; an enchant's own percent in its Price box comes first)."):format(ESH.Pricing.pctText(ESH.Pricing.cut()))
 				or "Price modifier is not ticked in Settings, so it is the raw mat cost; tick it to put your cut on.")
 		end)
-		len:SetPoint("LEFT", price, "RIGHT", 6, 0)
-		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep }
+		-- (0.47.0) the price tick: this line puts each enchant's price right after its link (ESH.priceAfterOn)
+		local pa = CreateFrame("CheckButton", ("EnchSellerHelperPriceAfter%s"):format(word), body, "UICheckButtonTemplate")
+		pa:SetSize(20, 20)
+		pa:SetPoint("LEFT", price, "RIGHT", 1, 0)
+		pa:SetScript("OnClick", function(self) ESH.setPriceAfter(kind, self:GetChecked()) end)
+		Tip(pa, function()
+			return ("Ticked: the %s line puts each enchant's price right after it: \"[Boots - Minor Agility] 22s / [Bracer - Minor Health] 11s\". %s The price is {price}'s, so Settings' Price modifier decides whether your cut is on it (now %s). An enchant with no price for a material goes in without one. {price} still works as before."):format(word,
+				kind == "ALL" and "It counts for every button that sends the All line." or ("It counts while %s sends its own line; when %s sends the All line, the All row's tick counts. A class whisper follows the Whisper row."):format(word, word),
+				(ESH.Pricing and ESH.Pricing.modifierOn()) and "on" or "off")
+		end)
+		local paText = body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		paText:SetPoint("LEFT", pa, "RIGHT", 0, 0)
+		paText:SetText("$")
+		len:SetPoint("LEFT", pa, "RIGHT", 10, 0)
+		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep, priceAfter = pa }
 		if kind == "ALL" then ui.edit = edit end
 	end
 
@@ -746,7 +759,8 @@ function Win.paintLines()
 	end
 	local function Out(kind)
 		if not links then return nil end
-		return ESH.fill(Effective(kind), links, ids)
+		local key = (kind == "ALL" or ESH.db.useAll or Typed(kind) == "") and "ALL" or kind
+		return ESH.fill(Effective(kind), links, ids, ESH.priceAfterOn(key))
 	end
 	local function Len(out)
 		local len = ("%d/%d"):format(#out, ESH.MAX_CHAT)
@@ -798,6 +812,7 @@ function Win.refresh()
 		if not line.edit:HasFocus() then line.edit:SetText(line.kept()) end
 	end
 	ui.useAll:SetChecked(ESH.db.useAll and true or false)
+	for key, line in pairs(ui.lines) do line.priceAfter:SetChecked(ESH.priceAfterOn(key)) end -- (0.47.0)
 	ui.all:SetChecked(ESH.db.showAll and true or false)
 
 	local list, count = ESH.Enchants.rows(ESH.db.showAll, ui.find)
@@ -1005,7 +1020,7 @@ do
 			box.info:SetText("Empty: it goes out with each button's line. {enchant} is where the link goes.")
 			return
 		end
-		local out, why = ESH.fill(t, ESH.Enchants.link(id), { id })
+		local out, why = ESH.fill(t, ESH.Enchants.link(id), { id }, ESH.priceAfterOn("ALL"))
 		if not out then box.info:SetText("|cffff6060Will not send: " .. tostring(why) .. "|r") return end
 		local color = #out > ESH.MAX_CHAT and "|cffff6060" or ""
 		box.info:SetText(("%s%d/%d|r with the link, for every button. Empty: each button's line. {enchant} is where the link goes."):format(color, #out, ESH.MAX_CHAT))

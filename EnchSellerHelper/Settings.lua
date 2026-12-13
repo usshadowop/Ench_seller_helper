@@ -32,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 484 -- (0.46.0: 28 more, for Price after each enchant; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 440, 456 -- (0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -181,13 +181,7 @@ local function Build(parent, prefix, top)
 		function() return ESH.db.priceModifier end,
 		function(on) ESH.db.priceModifier = on end)
 
-	-- (0.46.0) Price after each enchant: every link goes in with its price after it (ESH.fill)
-	Check("PriceAfterLink", top - 306, "Price after each enchant in every line",
-		"Ticked: wherever an enchant goes into a line ({enchant}, {enchant1}, {bracer1} ...), its price goes right after it: \"[Boots - Minor Agility] 22s / [Bracer - Minor Health] 11s\". The price is the same as {price}'s, so Price modifier above decides whether your cut is on it. An enchant with no price for a material goes in without one. Not in the thank-you whisper or the price line. {price} still works as before.",
-		function() return ESH.db.priceAfterLink end,
-		function(on) ESH.db.priceAfterLink = on end)
-
-	sizeLabel:SetPoint("TOPLEFT", 16, top - 338)
+	sizeLabel:SetPoint("TOPLEFT", 16, top - 310)
 	sizeLabel:SetText("Window size")
 	local smaller = ESH.button(parent, "-", 24, prefix .. "ScaleDown")
 	smaller:SetPoint("LEFT", sizeLabel, "RIGHT", 10, 0)
@@ -207,16 +201,16 @@ local function Build(parent, prefix, top)
 	set.scale = { down = smaller, text = size, up = bigger }
 
 	-- (0.41.0) the thank-you whisper (Given.lua)
-	Check("Thanks", top - 366, "Whisper a thank-you when you click Trade after enchanting",
+	Check("Thanks", top - 338, "Whisper a thank-you when you click Trade after enchanting",
 		"When you click Trade (accept) in a trade where you cast one of your enchants, the person gets the line below as a whisper, once per trade. It goes with that click because the game lets addons send chat only from a click. They get it even if they then cancel the trade.",
 		function() return ESH.db.thanksOn end,
 		function(on) ESH.db.thanksOn = on end)
 	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)
-	Check("WarnNoMats", top - 422, "Warn before advertising an enchant you have no materials for",
+	Check("WarnNoMats", top - 394, "Warn before advertising an enchant you have no materials for",
 		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
 		function() return ESH.db.warnNoMats end,
 		function(on) ESH.db.warnNoMats = on end)
-	Box("ThanksLine", top - 394, "Line", 330, "",
+	Box("ThanksLine", top - 366, "Line", 330, "",
 		"The thank-you whisper. {enchant} is the enchant's link, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)

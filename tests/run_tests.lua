@@ -2319,22 +2319,40 @@ do
 	check(ESH.fill("{price}", L(7867), { 7867 }) == L(7867) .. " " .. Pr.money(Pr.round(cost * 0.5)), "an enchant's own percent comes before the universal cut")
 	ESH.db.priceAdjust[7867], ESH.db.priceDefault = nil, 0
 
-	-- (0.46.0) Price after each enchant
-	ESH.Settings.open()
-	check(not EnchSellerHelperSettingsPriceAfterLink:GetChecked(), "Settings shows Price after each enchant not ticked")
-	W.click(EnchSellerHelperSettingsPriceAfterLink)
-	ESH.Settings.close()
-	check(ESH.db.priceAfterLink == true, "ticking Price after each enchant keeps it")
+	-- (0.46.0, 0.47.0) the price tick on each line's row: each enchant's price right after its link
+	check(EnchSellerHelperPriceAfterAll and EnchSellerHelperPriceAfterSay and EnchSellerHelperPriceAfterWhisper, "every line row has a price tick")
+	win.refresh()
+	check(not EnchSellerHelperPriceAfterTrade:GetChecked(), "off to start with")
 	local p1 = Pr.words(7867).price
 	check(Pr.priceAfter(7418) == nil, "(the Bracer has no price for a material here)")
-	check(ESH.fill("WTS {enchant}", { L(7867), L(7418) }, { 7867, 7418 }) == ("WTS %s %s / %s"):format(L(7867), p1, L(7418)), "{enchant}: each link with its price after it; one with no price goes in alone")
-	check(ESH.fill("{enchant2} and {enchant1}", { L(7867), L(7418) }, { 7867, 7418 }) == ("%s and %s %s"):format(L(7418), L(7867), p1), "{enchant1}, {enchant2}: the same")
-	check(ESH.fill("cheap", L(7867), { 7867 }) == ("%s %s cheap"):format(L(7867), p1), "no {enchant}: in front, with its price")
-	check(ESH.fill("{enchant} for {price}", L(7867), { 7867 }) == ("%s %s for %s"):format(L(7867), p1, p1), "{price} still works as before")
-	check(ESH.fill("Enjoy {enchant}", L(7867), { 7867 }, true) == "Enjoy " .. L(7867), "not for a line that says so (the thank-you)")
+	check(ESH.fill("WTS {enchant}", { L(7867), L(7418) }, { 7867, 7418 }, true) == ("WTS %s %s / %s"):format(L(7867), p1, L(7418)), "{enchant}: each link with its price after it; one with no price goes in alone")
+	check(ESH.fill("{enchant2} and {enchant1}", { L(7867), L(7418) }, { 7867, 7418 }, true) == ("%s and %s %s"):format(L(7418), L(7867), p1), "{enchant1}, {enchant2}: the same")
+	check(ESH.fill("cheap", L(7867), { 7867 }, true) == ("%s %s cheap"):format(L(7867), p1), "no {enchant}: in front, with its price")
+	check(ESH.fill("{enchant} for {price}", L(7867), { 7867 }, true) == ("%s %s for %s"):format(L(7867), p1, p1), "{price} still works as before")
+	check(ESH.fill("Enjoy {enchant}", L(7867), { 7867 }) == "Enjoy " .. L(7867), "without it: the link alone")
+	local keptUse, keptKinds = ESH.db.useAll, { SAY = ESH.db.kindMessages.SAY, TRADE = ESH.db.kindMessages.TRADE }
+	ESH.db.useAll = false
+	ESH.db.kindMessages.SAY, ESH.db.kindMessages.TRADE = "Say {enchant}", "Trade {enchant}"
+	W.click(EnchSellerHelperPriceAfterTrade)
+	check(ESH.db.priceAfter.TRADE == true and not ESH.priceAfterOn("SAY"), "the Trade row's tick: only Trade")
+	check(ESH.buildMessage(7867, "TRADE") == ("Trade %s %s"):format(L(7867), p1) and ESH.buildMessage(7867, "SAY") == "Say " .. L(7867), "Trade has the price after the enchant, Say does not")
+	ESH.db.kindMessages.SAY = nil
+	check(ESH.buildMessage(7867, "SAY") == ESH.fill(ESH.db.message, L(7867), { 7867 }), "Say sending the All line follows the All row's tick (off)")
+	W.click(EnchSellerHelperPriceAfterAll)
+	check(ESH.buildMessage(7867, "SAY") == ESH.fill(ESH.db.message, L(7867), { 7867 }, true), "the All row ticked: Say's All line has the price")
 	ESH.db.priceModifier = false
-	check(ESH.fill("{enchant}", L(7867), { 7867 }) == ("%s %s"):format(L(7867), Pr.money(Pr.round(Pr.cost(7867)))), "it follows Price modifier")
-	ESH.db.priceModifier, ESH.db.priceAfterLink = true, false
+	check(ESH.buildMessage(7867, "TRADE") == ("Trade %s %s"):format(L(7867), Pr.money(Pr.round(Pr.cost(7867)))), "it follows Price modifier")
+	ESH.Pricing.setOn(7867, true)
+	check(not ESH.buildMessage(7867, "TRADE"):find(L(7867) .. " " .. Pr.money(Pr.round(Pr.cost(7867))) .. " " .. Pr.money(Pr.round(Pr.cost(7867))), 1, true), "not added to the price line")
+	ESH.Pricing.setOn(7867, false)
+	ESH.db.priceModifier, ESH.db.priceAfter, ESH.db.useAll = true, {}, keptUse
+	ESH.db.kindMessages.SAY, ESH.db.kindMessages.TRADE = keptKinds.SAY, keptKinds.TRADE
+	-- 0.46.0's one Settings tick becomes every row's
+	ESH.db.priceAfterLink = true
+	W.fire("ADDON_LOADED", ESH.name)
+	check(ESH.db.priceAfterLink == nil and ESH.priceAfterOn("ALL") and ESH.priceAfterOn("WHISPER"), "0.46.0's Settings tick turns on every row's")
+	ESH.db.priceAfter = {}
+	win.refresh()
 	ESH.db.matPrices, ESH.char.enchants[7418].reagents = {}, nil
 	win.refresh()
 end

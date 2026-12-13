@@ -245,7 +245,7 @@ function G.thanksFor(t)
 	for i, id in ipairs(ids) do links[i] = ESH.Enchants.link(id) end
 	local first = tostring(t.name or ""):match("^([^%-]+)") or tostring(t.name or "")
 	line = line:gsub("{[Nn][Aa][Mm][Ee]}", (first:gsub("%%", "%%%%")))
-	local msg, why = ESH.fill(line, links, ids, true) -- (0.46.0: no price after the link in a thank-you)
+	local msg, why = ESH.fill(line, links, ids) -- (0.46.0: no price after the link in a thank-you)
 	if not msg then return nil, why end
 	if #msg > ESH.MAX_CHAT then return nil, ("the thank-you line is %d characters, chat takes %d"):format(#msg, ESH.MAX_CHAT) end
 	return msg
