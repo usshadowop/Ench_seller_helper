@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.48.0
+## 0.48.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: every addon needs a pop-up options window from a cog next to its X, and an options panel under AddOns
+in the game's own Options.** This addon already had both: the cog left of the fold and X buttons opens the
+settings window, and Options > AddOns > Ench Seller Helper shows the same settings.
+
+- Fix: in the game's Options panel, the "Open Ench Seller Helper" button sat on top of the "Warn before
+  advertising..." tick since 0.45.0 added Price modifier. It is under the last setting again, and now moves down by
+  itself when settings are added.
+- Not tested in game. Saved settings: nothing changed.
+
+## 0.48.0
+
+Build: `546f101` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/546f1017c7635939904e0a86db3b3a92a375d500.zip))
 
 **Your ask: see the whole generated message before clicking; the line under the rows was cut off ("[Encha...").**
 

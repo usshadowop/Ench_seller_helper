@@ -215,6 +215,7 @@ local function Build(parent, prefix, top)
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)
 
+	set.bottom = top - 422 -- (0.48.1) under the last control (the no-materials warning): keep in step when adding one
 	return set
 end
 
@@ -278,7 +279,7 @@ do
 	pui.version = version
 
 	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
-	open:SetPoint("TOPLEFT", 16, -72 - 394) -- (0.33.0: under the window size; 0.41.0: under the thank-you; 0.42.0: the warning)
+	open:SetPoint("TOPLEFT", 16, pui.bottom) -- (0.48.1: from Build, so it stays under the last setting; 0.45.0 moved the warning onto it)
 	open:SetScript("OnClick", function() ESH.Window.show() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
 end
