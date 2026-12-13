@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.52.0
+## 0.53.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a quick write-up of how auto mode works, in the settings under "Feature explanation", and a write-up for
+every feature there.**
+
+- **Settings has a new last row, "Feature explanation", with an Open... button** (also in Escape > Options > AddOns >
+  Ench Seller Helper). It opens a window with the features down the left and the picked one's write-up on the right,
+  starting on Auto mode. `/esh help` opens it too, `/esh help pricing` (or any topic's first word) goes straight to
+  one.
+- 15 write-ups: Auto mode, the message lines, the line buttons (1 / 2 / 3 / All / Cut / Price / $), the words you
+  can put in a line ({enchant}, {bracer1}, {price}, {cut}, {matcost}, ...), enchant rows, the ticked list and bar,
+  pricing and the Price box, the AH mats scan, the whisper list, class whispers, the answers box (Find), Given and
+  the thank-you, auto invite, macros and key bindings, and windows / minimap / settings.
+- `/esh help` used to print the list of commands; that list is now `/esh ?` (any word it does not know, as before).
+- Not tested in game: watch for a write-up running past the bottom of its window (each is held to a length that
+  should fit; tell me which one if it does not). Saved settings: unchanged.
+
+## 0.52.0
+
+Build: `255ba0e` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/255ba0e34fade1fa1b0db4b96d924c9441436721.zip))
 
 **Your ask: auto invite. Watch chat for anyone mentioning an enchant you have (fuzzy matching), invite them at once,
 and whisper them "I can be of assistance, where are you? I'll come to you." Speed first.**

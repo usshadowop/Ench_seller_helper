@@ -32,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 484 -- (0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 440, 512 -- (0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -225,7 +225,19 @@ local function Build(parent, prefix, top)
 	more:SetScript("OnClick", function() if ESH.Invite then ESH.Invite.open() end end)
 	Tip(more, "Opens the Auto invite window: what it watches, the whisper line, who is waiting for it (/esh invite).")
 
-	set.bottom = top - 450 -- (0.48.1) under the last control (0.52.0: auto invite): keep in step when adding one
+	-- (0.53.0) Feature explanations (Help.lua): a write-up of each feature, Auto mode first
+	local helpLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	helpLabel:SetPoint("TOPLEFT", 16, top - 454)
+	helpLabel:SetText("Feature explanation")
+	local help = ESH.button(parent, "Open...", 70, prefix .. "Help")
+	help:SetPoint("LEFT", helpLabel, "RIGHT", 10, 0)
+	help:SetScript("OnClick", function() if ESH.Help then ESH.Help.open() end end)
+	Tip(help, "A short write-up of each feature: auto mode, the lines and their buttons, the words you can put in a line, pricing, the AH scan, the whisper list, class whispers, the answers box, auto invite, macros and more (/esh help).")
+	local helpHint = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	helpHint:SetPoint("LEFT", help, "RIGHT", 8, 0)
+	helpHint:SetText("how each feature works")
+
+	set.bottom = top - 478 -- (0.48.1) under the last control (0.53.0: feature explanations): keep in step when adding one
 	return set
 end
 

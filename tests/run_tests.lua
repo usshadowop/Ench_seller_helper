@@ -2623,8 +2623,38 @@ check(mmb:IsShown() and ESH.db.minimap.show == true, "/esh minimap shows it agai
 
 print("== slash commands")
 W.chat = {}
-W.slash("help")
-check(lastChat("/esh forget <minutes>") ~= nil and lastChat("/esh minimap [on|off]") ~= nil, "/esh help lists the commands")
+W.slash("?")
+check(lastChat("/esh forget <minutes>") ~= nil and lastChat("/esh minimap [on|off]") ~= nil, "/esh ? lists the commands")
+check(lastChat("/esh help [topic]") ~= nil, "and names /esh help")
+
+print("== feature explanations (0.53.0, Help.lua)")
+do
+	local H = ESH.Help
+	local sentBefore = #W.sent
+	check(H ~= nil and #H.TOPICS >= 15, "there is a write-up for each feature")
+	check(H.TOPICS[1].key == "auto", "Auto mode comes first")
+	local long, seen = nil, {}
+	for _, t in ipairs(H.TOPICS) do
+		if #t.text > H.MAX_CHARS then long = t.title end
+		check(not seen[t.key], "each topic has its own key: " .. t.key)
+		seen[t.key] = true
+	end
+	check(long == nil, "every write-up fits the window without scrolling" .. (long and (": " .. long .. " is too long") or ""))
+	ESH.Settings.open()
+	check(EnchSellerHelperSettingsHelp ~= nil and EnchSellerHelperOptionsHelp ~= nil, "Settings and the Options panel have a Feature explanation button")
+	W.click(EnchSellerHelperSettingsHelp)
+	check(H.frame:IsShown() and H.current == "auto", "it opens the window on Auto mode")
+	check(H.ui.text:GetText() == H.TOPICS[1].text, "showing the Auto mode write-up")
+	W.click(EnchSellerHelperHelpTopic13)
+	check(H.current == H.TOPICS[13].key and H.ui.head:GetText() == H.TOPICS[13].title, "a topic button shows that write-up")
+	W.slash("help")
+	check(not H.frame:IsShown(), "/esh help closes it again")
+	W.slash("help pricing")
+	check(H.frame:IsShown() and H.current == "pricing", "/esh help <word> opens that topic")
+	H.close()
+	ESH.Settings.close()
+	check(#W.sent == sentBefore, "nothing in it sends")
+end
 W.slash("message LF work? {enchant}")
 check(ESH.db.message == "LF work? {enchant}", "/esh message sets the default message")
 W.slash("nearby 5")

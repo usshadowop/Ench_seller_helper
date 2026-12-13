@@ -587,6 +587,7 @@ local function Help()
 	ESH.print("  /esh pricepct <+n|-n>      - the price, in percent over or under the mat cost, for enchants without their own (now %s)", ESH.Pricing.pctText(ESH.db.priceDefault))
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
 	ESH.print("  /esh scale <percent>      - the main window's size, %d to %d (now %d%%)", math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5), math.floor(ESH.scale() * 100 + 0.5))
+	ESH.print("  /esh help [topic]         - feature explanations: how each feature works")
 	ESH.print("  /esh version")
 end
 
@@ -655,6 +656,8 @@ function ESH.slash(msg)
 		if ESH.Given then ESH.Given.toggleDebug() end
 	elseif cmd == "linktest" then -- (0.37.0) TEMPORARY: LinkTest.lua
 		if ESH.LinkTest then ESH.LinkTest.toggle() end
+	elseif cmd == "help" or cmd == "features" then -- (0.53.0) Help.lua
+		if ESH.Help then ESH.Help.slash(rest) end
 	elseif cmd == "version" then
 		ESH.print("version %s", ESH.version())
 	else
