@@ -254,6 +254,13 @@ end
 -- ticked, {price} is the raw scanned mat cost, and {diff} / {pct} say "the same as" / "0%" to match.
 function Pr.modifierOn() return (ESH.db and ESH.db.priceModifier) and true or false end
 
+-- (0.46.0) the price that goes right after an enchant's link (Settings' "Price after each enchant"): {price}'s
+-- figure, so it follows Price modifier; nil when a material has no price (the link goes in alone)
+function Pr.priceAfter(recipeID)
+	local words = Pr.words(recipeID)
+	return words and words.price or nil
+end
+
 -- the words for a line: { price, matcost, diff, pct, cut }, or nil and why
 function Pr.words(recipeID)
 	local price, cost, pct = Pr.price(recipeID)

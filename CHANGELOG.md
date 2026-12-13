@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.45.0
+## 0.46.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a tick box that puts each enchant's price right after it, so the line reads better, while {price} keeps
+working as it does.**
+
+- **Settings, "Price after each enchant in every line"** (under Price modifier). Ticked, wherever an enchant goes
+  into a line (`{enchant}`, `{enchant1}`, `{bracer1}`, or in front when the line names none), its price follows it:
+  "WTS [Boots - Minor Agility] 22s / [Bracer - Minor Health] 11s".
+- The price is the same figure `{price}` gives, so **Price modifier** decides whether your cut is on it.
+- An enchant with no price for one of its materials goes in without a price; the line still goes out.
+- Not added to the thank-you whisper or the price line (it has `{price}` of its own). `{price}` still works as
+  before, so don't use both in one line unless you want the price twice.
+- **Watch for:** Trade lines get longer with several enchants ticked; the counter beside the line shows it.
+- Not tested in game. Saved settings: one new setting (`priceAfterLink`, off); nothing old changed.
+
+## 0.45.0
+
+Build: `a51c00b` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/a51c00b75b2f39e6ba46265a5dee694212ae8f6b.zip))
 
 **Your ask: a Price button in the line editor that puts in {price} (the scanned mat price), and a "Price modifier"
 tick under the universal cut: ticked, {price} takes the cut, so 20s of mats at +10% reads 22s. And -25% should read

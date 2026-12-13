@@ -81,7 +81,9 @@ part off it. Files load in `.toc` order.
   shows, else the numbered ones, else the named, else all); with several it lists each one's, `ESH.LINK_SEP`
   between ("9s / 41c"; `{cut}` the prices then the cut once; `{diff}`/`{pct}` once when all agree). (0.45.0) `{price}` is the price with
   the percent only when `db.priceModifier` (Settings' Price modifier, `Pricing.modifierOn`) is on; off, `Pricing.words`
-  gives the rounded raw cost and 0% for `{diff}`/`{pct}`. No price for a material: the line is refused with why. The
+  gives the rounded raw cost and 0% for `{diff}`/`{pct}`. (0.46.0) With `db.priceAfterLink` (Settings' "Price after each
+  enchant") `ESH.fill` puts each link in with `Pricing.priceAfter(id)` after it (none: the link alone); its fourth
+  argument `noPrice` turns that off (the thank-you whisper, the price line). No price for a material: the line is refused with why. The
   callers pass ids: `messageFor` ({recipeID}, the ticked IDs), `Classes.fill` (`Classes.ids`), the window's
   previews. `ESH.template` returns the price line (third value `"price"`) for an enchant with `priceOn`, after its own
   Msg. `"price:ID"` (`ESH.priceOf`) is the price line wherever a recipeID goes: `messageFor`, `label` ("... (price

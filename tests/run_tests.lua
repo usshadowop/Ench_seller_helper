@@ -2318,6 +2318,23 @@ do
 	ESH.db.priceAdjust[7867] = -50
 	check(ESH.fill("{price}", L(7867), { 7867 }) == L(7867) .. " " .. Pr.money(Pr.round(cost * 0.5)), "an enchant's own percent comes before the universal cut")
 	ESH.db.priceAdjust[7867], ESH.db.priceDefault = nil, 0
+
+	-- (0.46.0) Price after each enchant
+	ESH.Settings.open()
+	check(not EnchSellerHelperSettingsPriceAfterLink:GetChecked(), "Settings shows Price after each enchant not ticked")
+	W.click(EnchSellerHelperSettingsPriceAfterLink)
+	ESH.Settings.close()
+	check(ESH.db.priceAfterLink == true, "ticking Price after each enchant keeps it")
+	local p1 = Pr.words(7867).price
+	check(Pr.priceAfter(7418) == nil, "(the Bracer has no price for a material here)")
+	check(ESH.fill("WTS {enchant}", { L(7867), L(7418) }, { 7867, 7418 }) == ("WTS %s %s / %s"):format(L(7867), p1, L(7418)), "{enchant}: each link with its price after it; one with no price goes in alone")
+	check(ESH.fill("{enchant2} and {enchant1}", { L(7867), L(7418) }, { 7867, 7418 }) == ("%s and %s %s"):format(L(7418), L(7867), p1), "{enchant1}, {enchant2}: the same")
+	check(ESH.fill("cheap", L(7867), { 7867 }) == ("%s %s cheap"):format(L(7867), p1), "no {enchant}: in front, with its price")
+	check(ESH.fill("{enchant} for {price}", L(7867), { 7867 }) == ("%s %s for %s"):format(L(7867), p1, p1), "{price} still works as before")
+	check(ESH.fill("Enjoy {enchant}", L(7867), { 7867 }, true) == "Enjoy " .. L(7867), "not for a line that says so (the thank-you)")
+	ESH.db.priceModifier = false
+	check(ESH.fill("{enchant}", L(7867), { 7867 }) == ("%s %s"):format(L(7867), Pr.money(Pr.round(Pr.cost(7867)))), "it follows Price modifier")
+	ESH.db.priceModifier, ESH.db.priceAfterLink = true, false
 	ESH.db.matPrices, ESH.char.enchants[7418].reagents = {}, nil
 	win.refresh()
 end

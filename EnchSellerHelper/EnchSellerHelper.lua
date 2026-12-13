@@ -65,6 +65,7 @@ local DEFAULTS = {
 	priceLine = nil,     -- (0.26.0) the price line (Pricing.lua); nil: Pricing.DEFAULT_LINE
 	priceAdjust = {},    -- (0.26.0) [recipeID] = percent over (+) or under (-) the raw mat cost
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
+	priceAfterLink = false, -- (0.46.0) every enchant's link goes into a line with its price right after it (ESH.fill)
 	priceModifier = false, -- (0.45.0) {price} in a line takes the cut (the enchant's own percent, else the universal cut); off: the raw mat cost
 	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
@@ -245,8 +246,17 @@ end
 -- and why: a number with no link for it, or a {word} that is no enchant of yours.
 -- (0.26.0) ids: the recipeIDs of links, in the same order, for the price words ({price}, {price1} ...; Pricing.lua);
 -- with none, the enchants the line names by variable, in the order named.
-function ESH.fill(template, links, ids)
+-- (0.46.0) With Settings' "Price after each enchant" ticked (db.priceAfterLink), every link goes in with its price
+-- right after it ("[Boots] 22s / [Bracer] 11s"; Pricing.priceAfter, which follows Price modifier). noPrice: not for
+-- this line (the thank-you whisper, the price line, which has {price} of its own).
+function ESH.fill(template, links, ids, noPrice)
 	if type(links) ~= "table" then links = { links } end
+	local withPrice = not noPrice and ESH.Pricing ~= nil and ESH.db ~= nil and ESH.db.priceAfterLink
+	local function Priced(link, id)
+		if not withPrice or not id then return link end
+		local p = ESH.Pricing.priceAfter(id)
+		return p and (link .. " " .. p) or link
+	end
 	template = ESH.trim(template)
 	local used, slots, hasAll, named, namedIDs = {}, 0, false, {}, {}
 	for w in template:gmatch(ESH.NAMED) do
@@ -256,7 +266,7 @@ function ESH.fill(template, links, ids)
 				return nil, ("the line has {%s}, which is none of your enchants (the button beside each enchant puts its own in)"):format(w)
 			end
 			local link = ESH.Enchants.link(id)
-			named[w:lower()] = link
+			named[w:lower()] = Priced(link, id)
 			namedIDs[#namedIDs + 1] = id
 			for i, l in ipairs(links) do if l == link then used[i] = true end end
 		end
@@ -282,16 +292,19 @@ function ESH.fill(template, links, ids)
 			used[k] = true
 		end
 	end
+	-- (0.46.0) the links as they go in: with their prices when that is ticked (ids line up with links)
+	local shown = {}
+	for i, link in ipairs(links) do shown[i] = Priced(link, type(ids) == "table" and #ids == #links and ids[i] or nil) end
 	local rest = {}
-	for i, link in ipairs(links) do if not used[i] then rest[#rest + 1] = link end end
+	for i in ipairs(links) do if not used[i] then rest[#rest + 1] = shown[i] end end
 	if slots == 0 and next(named) == nil then
-		local all = table.concat(links, ESH.LINK_SEP)
+		local all = table.concat(shown, ESH.LINK_SEP)
 		return ESH.trim(all .. (template ~= "" and (" " .. template) or ""))
 	end
 	local out = template:gsub(ESH.NAMED, function(w) return named[w:lower()] end) -- (nil: {enchant...} stays)
 	out = out:gsub(ESH.SLOT, function(d)
 		if d == "" then return table.concat(rest, ESH.LINK_SEP) end
-		return links[tonumber(d)]
+		return shown[tonumber(d)]
 	end)
 	return ESH.trim(out), nil, hasAll and 0 or #rest
 end
@@ -358,7 +371,7 @@ function ESH.messageFor(recipeID, kind)
 	local priced = ESH.priceOf(recipeID)
 	if priced then
 		if not ESH.Enchants.get(priced) then return nil, "that enchant is not on your list" end
-		return ESH.fill(ESH.Pricing.line(), ESH.Enchants.link(priced), { priced })
+		return ESH.fill(ESH.Pricing.line(), ESH.Enchants.link(priced), { priced }, true)
 	end
 	if recipeID == ESH.LIST then
 		local ids = ESH.Enchants.tickedIDs()
