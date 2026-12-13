@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.49.0
+## 0.50.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: the cog should open our own settings window straight away, not a quick menu; the game's Options >
+AddOns keeps our options too.**
+
+- **The cog (still right beside the X) opens the settings window** again; a second click closes it. The drop-down
+  menu from 0.49.0 is gone. Its tooltip says "Options".
+- Escape > Options > AddOns > Ench Seller Helper still shows the same settings, unchanged.
+- The notes repo's OPTIONS-MENUS.md now says this for every addon.
+- Not tested in game. Saved settings: nothing changed.
+
+## 0.49.0
+
+Build: `8c27d0d` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/8c27d0d0ece13b1aea645e618d07e363ab0fa301.zip))
 
 **Your ask: follow the options-menu standard in the notes repo (OPTIONS-MENUS.md).**
 

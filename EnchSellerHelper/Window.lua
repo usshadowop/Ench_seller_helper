@@ -223,8 +223,9 @@ do -- the title, the default message and its preview
 	cog.icon = icon
 	cog:SetScript("OnMouseDown", function() icon:SetPoint("CENTER", 1, -1) end)
 	cog:SetScript("OnMouseUp", function() icon:SetPoint("CENTER", 0, 0) end)
-	cog:SetScript("OnClick", function(self) ESH.Settings.menu(self) end) -- (0.49.0: a pop-up menu, OPTIONS-MENUS.md)
-	Tip(cog, "Options\n\n|cffccccccThe quick settings in a menu, then the settings window or All options... (Escape > Options > AddOns > Ench Seller Helper) for the rest.|r")
+	-- (0.50.0, the owner's call) the addon's own settings window, straight away (0.49.0 tried a drop-down menu)
+	cog:SetScript("OnClick", function() ESH.Settings.toggle() end)
+	Tip(cog, "Options\n\n|cffccccccOpens the settings window. The same settings are in Escape > Options > AddOns > Ench Seller Helper.|r")
 	ui.cog = cog
 
 	-- (0.17.0) The lines: All (its tick box: every button sends it), then one per button. Each keeps what is typed

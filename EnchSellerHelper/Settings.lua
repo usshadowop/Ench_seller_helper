@@ -73,7 +73,7 @@ local function Build(parent, prefix, top)
 		local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 		label:SetPoint("LEFT", c, "RIGHT", 4, 0)
 		label:SetText(text)
-		c.label, c.get, c.change = label, get, change -- (0.49.0: change, for the cog's menu)
+		c.label, c.get = label, get
 		set.checks[#set.checks + 1] = c
 		return c
 	end
@@ -323,35 +323,3 @@ function S.open()
 end
 function S.close() frame:Hide() end
 function S.toggle() if frame:IsShown() then frame:Hide() else S.open() end end
-
--- (0.49.0) the page in the game's Options, AddOns tab (the owner's standard, wow_addon_notes OPTIONS-MENUS.md):
--- Settings.OpenToCategory(category:GetID()) [source, forever]. Its C_SettingsUtil call is HasRestrictions [doc], so
--- this is called from a click only. Without the page: the settings window.
-function S.openOptions()
-	if S.category and Settings and Settings.OpenToCategory then
-		local ok = pcall(Settings.OpenToCategory, S.category:GetID())
-		if ok then return end
-	end
-	S.open()
-end
-
--- (0.49.0) The cog's pop-up menu (OPTIONS-MENUS.md): the game's menu system, MenuUtil.CreateContextMenu(owner,
--- generator) with CreateTitle / CreateCheckbox / CreateDivider / CreateButton (Blizzard_Menu, forever branch)
--- [source]. Its tick boxes are the settings window's (Build's Check: the same text, get and change), read each time
--- the menu opens; then the settings window, and "All options..." for the Options page. Without MenuUtil: the window.
-function S.menu(owner)
-	if not (MenuUtil and MenuUtil.CreateContextMenu) then S.toggle() return end
-	MenuUtil.CreateContextMenu(owner, function(_, root)
-		root:CreateTitle("Ench Seller Helper")
-		for _, c in ipairs(ui.checks) do
-			if c.change and c:IsEnabled() then
-				root:CreateCheckbox(c.label:GetText(),
-					function() return c.get() and true or false end,
-					function() c.change(not c.get()); ESH.refresh() end)
-			end
-		end
-		root:CreateDivider()
-		root:CreateButton("Settings window...", function() S.open() end)
-		root:CreateButton("All options...", function() S.openOptions() end)
-	end)
-end
