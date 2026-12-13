@@ -331,7 +331,14 @@ do -- the title, the default message and its preview
 		paText:SetPoint("LEFT", pa, "RIGHT", 0, 0)
 		paText:SetText("$")
 		len:SetPoint("LEFT", pa, "RIGHT", 10, 0)
+		-- (0.48.0) the mouse over the length: the whole line as it goes out (Win.paintLines keeps it in .full)
+		local lenHover = CreateFrame("Frame", ("EnchSellerHelperLineLen%s"):format(word), body)
+		lenHover:SetPoint("TOPLEFT", len, "TOPLEFT", 0, 4)
+		lenHover:SetPoint("BOTTOMRIGHT", len, "BOTTOMRIGHT", 0, -4)
+		lenHover:EnableMouse(true)
 		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep, priceAfter = pa }
+		local lineRef = ui.lines[kind]
+		Tip(lenHover, function() return lineRef.full end)
 		if kind == "ALL" then ui.edit = edit end
 	end
 
@@ -341,6 +348,13 @@ do -- the title, the default message and its preview
 	preview:SetJustifyH("LEFT")
 	preview:SetWordWrap(false)
 	ui.preview = preview
+	-- (0.48.0, the owner's ask) the line under the rows is cut off at the window's edge: the mouse over it shows the
+	-- whole message, wrapped, in a tooltip (Win.paintLines keeps it in ui.previewFull)
+	local hover = CreateFrame("Frame", "EnchSellerHelperPreviewHover", body)
+	hover:SetPoint("TOPLEFT", preview, "TOPLEFT", 0, 3)
+	hover:SetPoint("BOTTOMRIGHT", preview, "BOTTOMRIGHT", 0, -3)
+	hover:EnableMouse(true)
+	Tip(hover, function() return ui.previewFull end)
 end
 
 do -- Find, All recipes, Open Enchanting
@@ -772,8 +786,15 @@ function Win.paintLines()
 		line.edit:SetAlpha(used and 1 or 0.45)
 		line.label:SetAlpha(used and 1 or 0.45)
 		line.hint:SetShown(kind ~= "ALL" and empty and not line.edit:HasFocus())
-		local out = used and links and Out(kind)
+		local out, why = nil, nil
+		if used and links then out, why = Out(kind) end
 		line.len:SetText((not used or not links) and "" or (out and Len(out) or "|cffff6060will not send|r"))
+		-- (0.48.0) the whole line, for the tooltip on its length
+		local word = Win.lineWord(kind)
+		if not used then line.full = ("%s is not used while every button sends the All line."):format(word)
+		elseif not links then line.full = nil
+		elseif out then line.full = ("%s goes out as (%s):\n\n|cffffffff%s|r"):format(word, Len(out), out)
+		else line.full = ("|cffff6060%s will not send: %s|r"):format(word, tostring(why)) end
 	end
 
 	local kind = ESH.db.useAll and "ALL" or ui.previewKind or "SAY"
@@ -789,12 +810,16 @@ function Win.paintLines()
 	end
 	if not links then
 		ui.preview:SetText("{enchant} is where the link goes; {enchant1}, {enchant2} ... the first, second ... ticked enchant.")
+		ui.previewFull = nil
 	elseif not out then
 		ui.preview:SetText(("|cffff6060%s will not send: %s|r"):format(word, tostring(why)))
+		ui.previewFull = ui.preview:GetText()
 	elseif many then
 		ui.preview:SetText(("%s, ticked list (%s): %s%s"):format(word, Len(out), out, leftOut))
+		ui.previewFull = ("%s, ticked list (%s):%s\n\n|cffffffff%s|r"):format(word, Len(out), leftOut, out)
 	else
 		ui.preview:SetText(("%s goes out as (%s): %s"):format(word, Len(out), out))
+		ui.previewFull = ("%s goes out as (%s):\n\n|cffffffff%s|r"):format(word, Len(out), out)
 	end
 end
 

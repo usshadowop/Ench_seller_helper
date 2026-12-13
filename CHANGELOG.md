@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.47.0
+## 0.48.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: see the whole generated message before clicking; the line under the rows was cut off ("[Encha...").**
+
+- **Hover the line under the rows** (the "Trade, ticked list (237/255): ..." line) and a tooltip shows the whole
+  message, wrapped, with its length.
+- **Hover a row's length** (the "237/255" at the end of each line row) to see that line's whole message, even when
+  it is not the one in the preview.
+- The send buttons (the bar's Say / Yell / Trade, and each enchant's) already showed the whole message on hover;
+  that is unchanged.
+- The line itself still stops at the window's edge; making it wrap would push the list down.
+- Not tested in game. Saved settings: nothing changed.
+
+## 0.47.0
+
+Build: `2281b46` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/2281b46873633a2845f0f61d41d13d2830c951f3.zip))
 
 **Your ask: a tick box beside each line (Say, Yell, Trade...) for whether that line puts the price after each
 enchant, so some lines have it and others don't.**

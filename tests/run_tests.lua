@@ -205,6 +205,12 @@ check(W.tooltipLink == BOOTS, "hover a name: the game's tooltip for its spell li
 check(win.ui.rows[1].header:GetText() == "2H Weapon" and win.ui.rows[1].header:IsShown() and not win.ui.rows[1].send.SAY:IsShown(), "slot headings are rows without buttons")
 check(win.ui.status:GetText():find("5 enchant(s) listed. Enchanting 150/225", 1, true) ~= nil, "the status line: how many, the skill")
 check(win.ui.preview:GetText():find("Say goes out as (", 1, true) == 1 and win.ui.preview:GetText():find("|Hspell:", 1, true), "under the lines: what goes out (Say's line to start with), with a link")
+W.tooltipLines = {}
+EnchSellerHelperPreviewHover._scripts.OnEnter(EnchSellerHelperPreviewHover)
+check(W.tooltipLines[1] and W.tooltipLines[1]:find("Say goes out as (", 1, true) == 1 and W.tooltipLines[1]:find("|Hspell:", 1, true) ~= nil, "(0.48.0) the mouse over that line: the whole message in a tooltip")
+W.tooltipLines = {}
+EnchSellerHelperLineLenAll._scripts.OnEnter(EnchSellerHelperLineLenAll)
+check(W.tooltipLines[1] and W.tooltipLines[1]:find("All goes out as (", 1, true) == 1 and W.tooltipLines[1]:find("|Hspell:", 1, true), "(0.48.0) the mouse over a line's length: that whole line")
 
 W.sent = {}
 check(W.click(boots.send.SAY), "click Say")
