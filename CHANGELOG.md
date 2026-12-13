@@ -3,9 +3,31 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.43.0
+## 0.44.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: the All button should always put in one {enchant}, and {enchant} should hold however many enchants are
+ticked. For different words between them, you use the 1, 2, 3 buttons.**
+
+- **All** beside every line (Say, Yell, Trade, Whisper, the All line) now always puts in a single `{enchant}`, with
+  any number ticked. `{enchant}` was already sent as every ticked enchant with " / " between them; now the button
+  matches. The Classes window's All does the same (`{enchant}` there is every enchant of that class).
+- **Prices beside a multi-enchant {enchant}:** a bare `{price}`, `{matcost}` or `{cut}` used to stop the line
+  ("use {price1}, {price2}") when two or more were ticked. Now it lists each enchant's price in the same order as
+  `{enchant}`: "Boots / Bracer for 9s / 41c". `{cut}` gives the prices, then the cut once: "9s / 41c (25% under AH mat
+  cost)". `{diff}` and `{pct}` show once when they are the same for all, else listed. `{price1}`, `{cut2}` ... still
+  give one enchant's price for your own wording.
+- If a line mixes numbers and `{enchant}` (`{enchant1} first, then {enchant}`), the bare price words are for the
+  enchants `{enchant}` shows.
+- Lines you already saved with `{enchant1} / {enchant2} / ...` in them are left as they are and still work.
+- **Watch for:** a long Trade line with several ticked enchants and `{cut}` can pass 255 letters; the line's
+  counter shows it before you send, as before.
+- Not tested in game. Saved settings: nothing changed.
+
+## 0.43.0
+
+Build: `2cde10d` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/2cde10d147a252874fbedce21783317c1902f9a0.zip))
 
 **Your ask: with the addon's window open at the auction house, pull in the prices of every material your enchants
 take, and show when the last scan ran and which prices are being used.**

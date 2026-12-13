@@ -8,7 +8,7 @@
 	  each line, its length as it would go out now (chat takes 255 characters, the links included); under them, the
 	  line last clicked into in full: with the ticked list when two or more are ticked, else the first enchant listed.
 	* (0.18.0) The 1, 2 and 3 beside each line put {enchant1}, {enchant2}, {enchant3} in it where the cursor is
-	  (Win.putSlot); (0.19.0) All puts a place for every ticked enchant, {enchant1} / {enchant2} / ... (Win.putAll). A line is kept as you type, so a button clicked straight after sends what the line shows.
+	  (Win.putSlot); All puts {enchant} (0.44.0: always; it holds every ticked enchant) (Win.putAll). A line is kept as you type, so a button clicked straight after sends what the line shows.
 	* The ticked list (0.6.0): the tick box on a row puts that enchant in it. The list bar's Say, Yell, Trade and
 	  Whisper send every ticked enchant in one line (ESH.LIST, see the core); Untick all empties it.
 	* One row per enchant, grouped by slot. Shift-click a name: its link goes into your chat box. Hover: the game's
@@ -298,14 +298,14 @@ do -- the title, the default message and its preview
 		end
 		local all = Button(body, "All", 30, ("EnchSellerHelperSlot%sAll"):format(word))
 		all:SetPoint("LEFT", prev, "RIGHT", 2, 0)
-		all:SetScript("OnClick", function() Win.putAll(edit, #ESH.Enchants.tickedIDs()); Keep(edit) end)
-		Tip(all, ("Puts a place for every ticked enchant in the %s line, where the cursor is: {enchant1} / {enchant2} / ... as many as are ticked (one or none ticked: {enchant}). Type your words between them."):format(word))
+		all:SetScript("OnClick", function() Win.putAll(edit); Keep(edit) end)
+		Tip(all, ("Puts {enchant} in the %s line, where the cursor is: every ticked enchant, however many, with \" / \" between them. {price}, {cut} ... beside it list each one's price in the same order. For your own words between them, use the 1, 2 and 3 buttons instead."):format(word))
 		-- (0.29.0) Cut: puts {cut} in, the enchant's price at the universal cut (Settings)
 		local cut = Button(body, "Cut", 34, ("EnchSellerHelperSlot%sCut"):format(word))
 		cut:SetPoint("LEFT", all, "RIGHT", 2, 0)
 		cut:SetScript("OnClick", function() Win.putText(edit, "{cut}"); Keep(edit) end)
 		Tip(cut, function()
-			return ("Puts {cut} in the %s line, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets, \"20s (%s)\". With several ticked enchants, use {cut1}, {cut2} ..."):format(word, ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
+			return ("Puts {cut} in the %s line, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets, \"20s (%s)\". With several ticked enchants, it lists each one's price in the ticked order (\"9s / 41c (...)\"); {cut1}, {cut2} ... for one each."):format(word, ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
 		end)
 		len:SetPoint("LEFT", cut, "RIGHT", 6, 0)
 		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep }
@@ -701,13 +701,9 @@ end
 
 function Win.putSlot(edit, n) Win.putText(edit, ("{enchant%d}"):format(n)) end
 
--- (0.19.0) Puts a place for each of n enchants where the cursor is, {enchant1} / {enchant2} / ... (ESH.LINK_SEP
--- between, as the ticked list went out before the numbers); n under 2: {enchant}.
-function Win.putAll(edit, n)
-	local parts = {}
-	for i = 1, n do parts[i] = ("{enchant%d}"):format(i) end
-	Win.putText(edit, n > 1 and table.concat(parts, ESH.LINK_SEP) or "{enchant}")
-end
+-- (0.19.0) All: a place for every enchant where the cursor is. (0.44.0, the owner's call) always one {enchant}, which
+-- holds however many are ticked ("A / B / C"); the 1, 2, 3 buttons are for words between them.
+function Win.putAll(edit) Win.putText(edit, "{enchant}") end
 
 -- (0.24.0) the line an enchant's variable goes into from the main window: All while it is used for every button,
 -- else the line last clicked into (All to start with)

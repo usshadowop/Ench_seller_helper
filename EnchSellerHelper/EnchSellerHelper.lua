@@ -212,6 +212,30 @@ function ESH.onlyNamed(t)
 	return ESH.hasNamed(t) and not t:find(ESH.SLOT)
 end
 
+-- (0.44.0) The enchants a bare price word ({price}, {cut} ...) stands for, in order: with {enchant} in the line,
+-- the ones it shows (every link without a number or variable of its own; none left: all); with only numbers, the
+-- numbered ones in the order they come; with only variables, those; with none of these, all (they go in front).
+-- ids: the recipeIDs in the order of the links; used: the links a variable names (by index).
+function ESH.bareIDs(template, ids, used, namedIDs)
+	local numbered, seen, hasAll = {}, {}, false
+	for d in template:gmatch(ESH.SLOT) do
+		if d == "" then hasAll = true
+		elseif not seen[d] then seen[d] = true; numbered[#numbered + 1] = tonumber(d) end
+	end
+	if hasAll then
+		local rest = {}
+		for i, id in ipairs(ids) do if not used[i] and not seen[tostring(i)] then rest[#rest + 1] = id end end
+		return #rest > 0 and rest or ids
+	end
+	if #numbered > 0 then
+		local out = {}
+		for _, k in ipairs(numbered) do if ids[k] then out[#out + 1] = ids[k] end end
+		return out
+	end
+	if #namedIDs > 0 then return namedIDs end
+	return ids
+end
+
 -- A template with the links in it (links: one link, or a list of them). {enchant1}, {enchant2}, ... (0.17.0) is
 -- the first, second, ... link; {enchant} is every link without a number of its own, ESH.LINK_SEP between them.
 -- (0.24.0) {bracer1}, {boots2} ... is that enchant of yours, wherever it is (Enchants.var); one of the links
@@ -238,7 +262,8 @@ function ESH.fill(template, links, ids)
 	end
 	if ESH.Pricing then
 		local why
-		template, why = ESH.Pricing.fillWords(template, (type(ids) == "table" and #ids > 0) and ids or namedIDs)
+		local all = (type(ids) == "table" and #ids > 0) and ids or namedIDs
+		template, why = ESH.Pricing.fillWords(template, all, ESH.bareIDs(template, all, used, namedIDs))
 		if not template then return nil, why end
 	end
 	for d in template:gmatch(ESH.SLOT) do

@@ -70,13 +70,16 @@ part off it. Files load in `.toc` order.
   The window's lines show each line's length as typed (`Window.paintLines`, on every keystroke). (0.18.0) A line is
   kept as typed (`OnTextChanged` with `userInput`), not only on Enter, since a click on a button leaves the box
   focused; the 1, 2, 3 beside each line insert `{enchantN}` at the cursor (`Window.putSlot`) and keep it; (0.19.0)
-  All inserts one per ticked enchant (`Window.putAll`).
+  All inserts `{enchant}` (`Window.putAll`; 0.44.0, the owner's call: always one, it holds every ticked enchant;
+  before, one `{enchantN}` per ticked enchant).
 - **Pricing** (0.26.0). `ESH.fill(template, links, ids)` gathers the enchants a line names by variable, then
-  `Pricing.fillWords(template, ids or those)` puts in `{price}` (one enchant) or `{priceN}` (the Nth of `ids`), and
+  `Pricing.fillWords(template, ids or those, bare)` puts in `{price}` or `{priceN}` (the Nth of `ids`), and
   `{matcost}`, `{diff}`, `{pct}`: `Pricing.words(id)` from `Pricing.price` (cost from the kept reagents, each slot's
   cheapest priced item, times your percent, rounded). (0.29.0) `[cut]` (any case) is first made `{cut}`; `{cut}` / `{cutN}`
   is `Pricing.cutWords(cost)`: the price at `db.priceDefault` (the universal cut, not the enchant's own percent) and
-  `Pricing.cutNote()`, "9s (25% under AH mat cost)". No price for a material: the line is refused with why. The
+  `Pricing.cutNote()`, "9s (25% under AH mat cost)". (0.44.0) A word without a number is for `bare` (`ESH.bareIDs`: what `{enchant}`
+  shows, else the numbered ones, else the named, else all); with several it lists each one's, `ESH.LINK_SEP`
+  between ("9s / 41c"; `{cut}` the prices then the cut once; `{diff}`/`{pct}` once when all agree). No price for a material: the line is refused with why. The
   callers pass ids: `messageFor` ({recipeID}, the ticked IDs), `Classes.fill` (`Classes.ids`), the window's
   previews. `ESH.template` returns the price line (third value `"price"`) for an enchant with `priceOn`, after its own
   Msg. `"price:ID"` (`ESH.priceOf`) is the price line wherever a recipeID goes: `messageFor`, `label` ("... (price

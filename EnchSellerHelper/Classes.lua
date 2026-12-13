@@ -374,15 +374,15 @@ do
 	all:SetScript("OnClick", function()
 		local set = C.selected and C.get(C.selected)
 		if not set then return end
-		ESH.Window.putAll(edit, #set.enchants)
+		ESH.Window.putAll(edit)
 		Keep(edit)
 	end)
-	Tip(all, "Puts a place for each of this class's enchants in the message, where the cursor is: {enchant1} / {enchant2} / ...")
+	Tip(all, "Puts {enchant} in the message, where the cursor is: every one of this class's enchants below, with \" / \" between them. For your own words between them, use the 1, 2 and 3 buttons.")
 	-- (0.29.0) Cut: puts {cut} in (the enchant's price at the universal cut)
 	local cut = Button(body, "Cut", 34, "EnchSellerHelperClassSlotCut")
 	cut:SetPoint("LEFT", all, "RIGHT", 2, 0)
 	cut:SetScript("OnClick", function() if C.selected then ESH.Window.putText(edit, "{cut}"); Keep(edit) end end)
-	Tip(cut, "Puts {cut} in the message, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets. With several enchants, {cut1}, {cut2} ...")
+	Tip(cut, "Puts {cut} in the message, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets. With several enchants, it lists each one's price in order; {cut1}, {cut2} ... for one each.")
 
 	-- the class's enchants, in order
 	local elabel = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

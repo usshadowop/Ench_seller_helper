@@ -28,8 +28,8 @@
 	  /esh pricepct), rounded to the silver from 1 silver up, to the copper below it.
 	* The words, in any line (the price line, the lines at the top, an enchant's own message, a class whisper):
 	  {price} your price, {matcost} the raw mat cost, {diff} "25% less than" / "10% more than" / "the same as",
-	  {pct} "-25%". With several enchants in a line, {price1}, {price2} ... (the order of {enchant1} ...); with one,
-	  {price}. ESH.fill puts them in (Pricing.fillWords).
+	  {pct} "-25%". With several enchants in a line, {price1}, {price2} ... (the order of {enchant1} ...); (0.44.0) a
+	  bare {price} lists each one's price, " / " between, in the order {enchant} shows them. ESH.fill puts them in (Pricing.fillWords).
 	* The price line (db.priceLine; Pricing.DEFAULT_LINE, the owner's own words, to start with) goes out from the
 	  Price box's Say, Yell, Trade and Whisper ("price:ID", see the core), and from the enchant's own buttons and the
 	  macros when its "send the price line" box is ticked (db.priceOn[recipeID]; ESH.template).
@@ -255,7 +255,8 @@ function Pr.words(recipeID)
 		local e = ESH.Enchants.get(recipeID)
 		return nil, ("no price for %s: %s"):format(e and e.name or "that enchant", tostring(cost))
 	end
-	return { price = Pr.money(price), matcost = Pr.money(cost), diff = Pr.diffText(pct), pct = Pr.pctText(pct), cut = Pr.cutWords(cost) }
+	return { price = Pr.money(price), matcost = Pr.money(cost), diff = Pr.diffText(pct), pct = Pr.pctText(pct), cut = Pr.cutWords(cost),
+		cutMoney = Pr.money(Pr.round(cost * (1 + Pr.cut() / 100))) }
 end
 
 -- true when w is one of the price words ({price}, {price2}, {matcost}, {cut} ...)
@@ -285,9 +286,26 @@ function Pr.cutWords(cost)
 	return ("%s (%s)"):format(Pr.money(Pr.round(cost * (1 + n / 100))), Pr.cutNote(n))
 end
 
+-- (0.44.0) a bare word for several enchants: each one's, ESH.LINK_SEP between, in the order of {enchant};
+-- {diff} and {pct} once when they are the same for all; {cut} lists the prices, then the cut once:
+-- "9s / 41c (25% under AH mat cost)".
+local function ListWords(base, list)
+	local parts, same = {}, true
+	for i, words in ipairs(list) do
+		parts[i] = base == "cut" and words.cutMoney or words[base]
+		if parts[i] ~= parts[1] then same = false end
+	end
+	if base == "cut" then return ("%s (%s)"):format(table.concat(parts, ESH.LINK_SEP), Pr.cutNote()) end
+	if same and (base == "diff" or base == "pct") then return parts[1] end
+	return table.concat(parts, ESH.LINK_SEP)
+end
+
 -- A template with the price words filled in for the enchants ids (in the order of {enchant1} ...), or nil and why.
-function Pr.fillWords(template, ids)
+-- (0.44.0) bare: the enchants a word without a number stands for (ESH.bareIDs; default ids). One: its words;
+-- several: each one's in turn (ListWords), so {enchant} for {price} reads "A / B for 9s / 41c".
+function Pr.fillWords(template, ids, bare)
 	ids = ids or {}
+	bare = bare or ids
 	local err
 	-- [cut], [cut2] (any case) are {cut}, {cut2}
 	template = template:gsub("%[([Cc][Uu][Tt])(%d*)%]", "{%1%2}")
@@ -302,14 +320,19 @@ function Pr.fillWords(template, ids)
 				err = ("the line has {%s%s}, but there is no enchant %s in it"):format(w, d, d)
 				return nil
 			end
-		elseif #ids == 1 then
-			id = ids[1]
-		elseif #ids == 0 then
+		elseif #bare == 1 then
+			id = bare[1]
+		elseif #bare == 0 then
 			err = ("the line has {%s}, but no enchant to price"):format(w)
 			return nil
 		else
-			err = ("the line has {%s}, but %d enchants: use {%s1}, {%s2} ... for each"):format(w, #ids, base, base)
-			return nil
+			local list = {}
+			for i, b in ipairs(bare) do
+				local words, why = Pr.words(b)
+				if not words then err = why return nil end
+				list[i] = words
+			end
+			return ListWords(base, list)
 		end
 		local words, why = Pr.words(id)
 		if not words then err = why return nil end

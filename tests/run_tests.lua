@@ -1154,7 +1154,8 @@ do
 	for _, id in ipairs({ 7867, 7418, 13935 }) do W.click(rowFor(id).tick) end
 	W.keys(trade, "WTS")
 	W.click(EnchSellerHelperSlotTradeAll)
-	check(trade:GetText() == "WTS {enchant1} / {enchant2} / {enchant3}" and ESH.db.kindMessages.TRADE == trade:GetText(), "three ticked: {enchant1} / {enchant2} / {enchant3} at the cursor, kept")
+	check(trade:GetText() == "WTS {enchant}" and ESH.db.kindMessages.TRADE == trade:GetText(), "(0.44.0) three ticked: still one {enchant} at the cursor, kept")
+	check(ESH.buildMessage(ESH.LIST, "TRADE") == "WTS " .. table.concat(ESH.tickedLinks(), " / "), "{enchant} holds all three ticked enchants")
 	trade:SetText("")
 	trade:ClearFocus()
 	W.click(EnchSellerHelperUntickButton)
@@ -1190,7 +1191,7 @@ do
 	check(EnchSellerHelperClassPALADIN.check:IsShown() and not EnchSellerHelperClassMAGE.check:IsShown(), "Paladin has a check in the list")
 	W.keys(EnchSellerHelperClassMessage, "Light be with you! ")
 	W.click(EnchSellerHelperClassSlotAll)
-	check(set.message == "Light be with you! {enchant1} / {enchant2}", "the message, kept as typed; All puts a place for each of its enchants")
+	check(set.message == "Light be with you! {enchant}", "the message, kept as typed; All puts {enchant}, which holds all its enchants")
 	W.keys(EnchSellerHelperClassMessage, ", your mats")
 	EnchSellerHelperClassMessage:ClearFocus()
 	local BOOTS4, BRACER4 = W.spellLink(7867, "Enchant Boots - Minor Agility"), W.spellLink(7418, "Enchant Bracer - Minor Health")
@@ -1235,6 +1236,7 @@ do
 	W.units.target = nil
 
 	W.click(EnchSellerHelperClassPALADIN)
+	set.message = "Light be with you! {enchant1} / {enchant2}, your mats" -- (0.44.0: All puts {enchant}; numbers typed)
 	W.click(EnchSellerHelperClassRemove1)
 	check(#set.enchants == 1 and set.enchants[1] == 7418, "x takes an enchant off; the next moves up")
 	check(Cl.ui.preview:GetText():find("the message has {enchant2}, but Paladin has 1 enchant: add more with Use ticked", 1, true)
@@ -2099,7 +2101,11 @@ do
 	ESH.Enchants.tick(7418, true)
 	ESH.Enchants.tick(7867, true)
 	local out, why2 = ESH.buildMessage(ESH.LIST, "SAY")
-	check(out == nil and why2:find("use {price1}, {price2}", 1, true) ~= nil, "two ticked and a bare {price}: not sent, it says to number them")
+	check(out == ("%s / %s only 41c / 4s"):format(L(7418), L(7867)), "(0.44.0) two ticked and a bare {price}: each one's price, in the order {enchant} shows them: " .. tostring(out or why2))
+	ESH.db.kindMessages.SAY = "{enchant} for {price} ({pct})"
+	check(ESH.buildMessage(ESH.LIST, "SAY") == ("%s / %s for 41c / 4s (-10%% / %s)"):format(L(7418), L(7867), Pr.pctText(Pr.pct(7867))), "{pct} differs between them: listed too")
+	ESH.db.kindMessages.SAY = "{enchant1} first, then {enchant} at {price}"
+	check(ESH.buildMessage(ESH.LIST, "SAY") == ("%s first, then %s at 4s"):format(L(7418), L(7867)), "{enchant1} and {enchant}: a bare {price} is for what {enchant} shows")
 	ESH.db.kindMessages.SAY = "{enchant1} {price1}, {enchant2} {price2}"
 	check(ESH.buildMessage(ESH.LIST, "SAY") == ("%s 41c, %s 4s"):format(L(7418), L(7867)), "{price1}, {price2}: each ticked enchant's price")
 	ESH.Enchants.untickAll()
@@ -2260,8 +2266,8 @@ do
 	ESH.db.priceAdjust = {}
 	out, why = ESH.fill("{enchant1} {cut1}, {enchant2} {cut2}", { L(7867), L(7867) }, { 7867, 7867 })
 	check(out ~= nil and select(2, out:gsub("9s %(25%% under", "")) == 2, "{cut1}, {cut2} for several enchants")
-	out, why = ESH.fill("{cut}", { L(7867), L(7418) }, { 7867, 7418 })
-	check(out == nil and why:find("{cut1}", 1, true) ~= nil, "a bare {cut} with several enchants says to number it")
+	out, why = ESH.fill("{enchant} for {cut}", { L(7867), L(7418) }, { 7867, 7418 })
+	check(out ~= nil and out:find("^" .. L(7867):gsub("%p", "%%%0") .. " / ") and out:match(" for %S+ / %S+ %(25%% under AH mat cost%)$") ~= nil, "(0.44.0) a bare {cut} with several enchants: each price in order, then the cut once: " .. tostring(out or why))
 	ESH.char.enchants[7418].reagents = { { items = { 99999 }, need = 1 } }
 	out, why = ESH.fill("{cut}", L(7418), { 7418 })
 	check(out == nil and why:find("no price", 1, true) ~= nil, "no price for a material: the line is refused, with why")
