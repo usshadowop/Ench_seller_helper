@@ -32,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 456 -- (0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 440, 484 -- (0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -215,7 +215,17 @@ local function Build(parent, prefix, top)
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)
 
-	set.bottom = top - 422 -- (0.48.1) under the last control (the no-materials warning): keep in step when adding one
+	-- (0.52.0) auto invite (Invite.lua); the rest of its settings are in its own window
+	local invite = Check("AutoInvite", top - 422, "Auto invite people who ask in chat for my enchants",
+		"Watches chat for someone asking for one of your enchants (near spellings and short forms count) and invites them at once. The whisper (\"I can be of assistance...\") goes with one key press or click: bind \"Whisper the newest auto-invited buyer\" in Options, Keybindings, AddOns. More in the Auto invite window (/esh invite).",
+		function() return ESH.db.inviteOn end,
+		function(on) if ESH.Invite then ESH.Invite.setOn(on) else ESH.db.inviteOn = on end end)
+	local more = ESH.button(parent, "More...", 64, prefix .. "AutoInviteMore")
+	more:SetPoint("LEFT", invite.label, "RIGHT", 8, 0)
+	more:SetScript("OnClick", function() if ESH.Invite then ESH.Invite.open() end end)
+	Tip(more, "Opens the Auto invite window: what it watches, the whisper line, who is waiting for it (/esh invite).")
+
+	set.bottom = top - 450 -- (0.48.1) under the last control (0.52.0: auto invite): keep in step when adding one
 	return set
 end
 

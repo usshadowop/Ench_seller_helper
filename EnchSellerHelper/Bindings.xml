@@ -1,6 +1,6 @@
 <!-- (0.33.0) Key bindings: Options, Keybindings, AddOns, "Ench Seller Helper". The client loads this file by itself;
-     it is not listed in the .toc. The texts are BINDING_HEADER_ / BINDING_NAME_ in EnchSellerHelper.lua. None of them
-     sends anything: they open and close windows. -->
+     it is not listed in the .toc. The texts are BINDING_HEADER_ / BINDING_NAME_ in EnchSellerHelper.lua. They open and close windows; only
+     (0.52.0) INVITE_WHISPER sends, one whisper per press. -->
 <Bindings>
 	<Binding name="ENCHSELLERHELPER_TOGGLE" header="ENCHSELLERHELPER" category="ADDONS">
 		EnchSellerHelper.Window.toggle()
@@ -10,5 +10,12 @@
 	</Binding>
 	<Binding name="ENCHSELLERHELPER_FIND" category="ADDONS">
 		EnchSellerHelper.Find.toggle()
+	</Binding>
+	<!-- (0.52.0) Auto invite (Invite.lua): the key press is the hardware event the whisper needs; one press, one whisper -->
+	<Binding name="ENCHSELLERHELPER_INVITE_WHISPER" category="ADDONS">
+		EnchSellerHelper.Invite.whisperNewest()
+	</Binding>
+	<Binding name="ENCHSELLERHELPER_INVITE_TOGGLE" category="ADDONS">
+		EnchSellerHelper.Invite.toggleOn()
 	</Binding>
 </Bindings>

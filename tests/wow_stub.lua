@@ -618,4 +618,26 @@ function W.answerAH()
 end
 Enum.AuctionHouseSortOrder = { Price = 0, Name = 1 }
 
+-------------------------------------------------------------------------------
+-- (0.51.0) groups and invites
+-------------------------------------------------------------------------------
+
+-- [doc] PartyInfoDocumentation (forever branch): C_PartyInfo.InviteUnit(targetName), no HasRestrictions, so an event
+-- handler may call it; it is logged anyway, with whether a hardware event was on (W.invites[i].hw).
+-- W.group = { raid, lead, assist, members = { [lower-case name] = true }, n }: nil = not in a group.
+W.invites = {}
+C_PartyInfo = {
+	InviteUnit = function(name) W.invites[#W.invites + 1] = { name = name, t = W.now, hw = W.hw } end,
+}
+function IsInGroup() return W.group ~= nil end
+function IsInRaid() return W.group ~= nil and W.group.raid or false end
+function GetNumGroupMembers() return W.group and (W.group.n or 2) or 0 end
+function UnitIsGroupLeader(u) return u == "player" and W.group ~= nil and W.group.lead or false end
+function UnitIsGroupAssistant(u) return u == "player" and W.group ~= nil and W.group.assist or false end
+function UnitInParty(n) return W.group ~= nil and not W.group.raid and W.group.members[tostring(n):lower()] or false end
+function UnitInRaid(n) if W.group and W.group.raid and W.group.members[tostring(n):lower()] then return 1 end end
+W.bindingKeys = {} -- [binding name] = "F5"
+function GetBindingKey(name) return W.bindingKeys[name] end
+ERR_ALREADY_IN_GROUP_S = "%s is already in a group." -- GlobalStrings
+
 return W

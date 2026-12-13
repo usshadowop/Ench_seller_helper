@@ -1691,7 +1691,8 @@ do
 	ESH.setScale(1)
 	ESH.Settings.close()
 
-	-- Bindings.xml: loaded by the game by itself (not in the .toc); each binding only opens or closes a window
+	-- Bindings.xml: loaded by the game by itself (not in the .toc); each binding opens or closes a window or (0.52.0)
+	-- toggles auto invite; INVITE_WHISPER whispers only someone auto invited (nobody here yet)
 	local f = io.open(ADDON .. "/Bindings.xml")
 	check(f ~= nil, "Bindings.xml is there")
 	local xml = f and f:read("*a") or ""
@@ -1706,7 +1707,7 @@ do
 		check(fn ~= nil and pcall(fn) and pcall(fn), name .. " runs (twice: open and close)")
 		check(#W.sent == sent, name .. " sends nothing")
 	end
-	check(n == 3 and type(BINDING_HEADER_ENCHSELLERHELPER) == "string", "three bindings under the addon's header")
+	check(n == 5 and type(BINDING_HEADER_ENCHSELLERHELPER) == "string", "five bindings under the addon's header (0.52.0: two for auto invite)")
 end
 
 print("== the class code beside each name (0.35.0)")
@@ -2471,6 +2472,117 @@ do
 	for _, id in ipairs(oldTicked) do E.tick(id, true) end
 	ESH.db.useAll, ESH.db.kindMessages.WHISPER = oldAll, oldWhisper
 	ESH.refresh()
+end
+
+print("== auto invite (0.52.0)")
+do
+	local I = ESH.Invite
+	local saved = ESH.char.enchants
+	ESH.char.enchants = {
+		[7779] = { name = "Enchant Bracer - Minor Agility", slot = "Bracer", enchant = true },
+		[7457] = { name = "Enchant Bracer - Minor Stamina", slot = "Bracer", enchant = true },
+		[13644] = { name = "Enchant Boots - Lesser Stamina", slot = "Boots", enchant = true },
+		[20034] = { name = "Enchant Weapon - Crusader", slot = "Weapon", enchant = true },
+		[13529] = { name = "Enchant 2H Weapon - Lesser Impact", slot = "2H Weapon", enchant = true },
+		[7421] = { name = "Runed Copper Rod", enchant = false },
+	}
+	I.build()
+	local function m(text) local id = I.match(text) return id end
+	check(m("LF enchanter bracer stam") == 7457, "\"bracer stam\" is Minor Stamina on bracers")
+	check(m("anyone do +3 agi on wrist?") == 7779, "\"agi on wrist\": aliases for the stat and the slot")
+	check(m("WTB stamnia on my bracre pls") == 7457, "misspellings one letter off still match")
+	check(m("need crusadr") == 20034, "an effect word no other slot has needs no slot (Crusader)")
+	check(m("LF enchant two-hand impact") == 13529, "two-hand is the 2H weapon")
+	check(m("anyone got stamina?") == nil, "a common stat with no slot is not enough")
+	check(m("boots greater stamina") == nil, "a grade that is not the enchant's own does not match")
+	check(m("lesser stam boots") == 13644, "the grade it has matches")
+	check(m("WTS bracer stam, your mats, tips") == nil, "another seller's line never matches")
+	check(m("anyone selling crusader") == nil, "\"selling\" reads as a seller")
+	check(m("LF |cff71d5ff|Hspell:20034:0|h[Enchant Weapon - Crusader]|h|r") == 20034, "a link to one of your enchants matches")
+	check(m("I'll be back with my hands full") == nil, "slot words alone are not a request")
+	check(m("Runed Copper Rod") == nil, "rods and oils are not watched")
+
+	-- off to start with
+	W.invites, W.chat = {}, {}
+	check(ESH.db.inviteOn == false and ESH.db.inviteFrom.SAY == true and ESH.db.inviteFrom.GUILD == false and ESH.db.inviteGap == 5,
+		"defaults: off; Say, Yell, channels and whispers watched, guild not; 5 min between invites")
+	check(ESH.db.inviteLine == "I can be of assistance, where are you? I'll come to you.", "the whisper line is the owner's wording")
+	W.fire("CHAT_MSG_SAY", "LF bracer stam", "Buyer", "", "", "Buyer")
+	check(#W.invites == 0, "off: nobody is invited")
+
+	W.click(EnchSellerHelperSettingsAutoInvite) -- the Settings tick (the window is shown?)
+	if not ESH.db.inviteOn then ESH.Settings.open(); W.click(EnchSellerHelperSettingsAutoInvite); ESH.Settings.close() end
+	check(ESH.db.inviteOn == true, "Settings' tick turns it on")
+	local sends = #W.sent
+	W.fire("CHAT_MSG_CHANNEL", "LF enchanter bracer stam", "Buyer", "", "2. Trade - City", "Buyer")
+	check(#W.invites == 1 and W.invites[1].name == "Buyer" and not W.invites[1].hw, "a Trade request: invited at once, from the chat event (no click)")
+	check(#W.sent == sends, "nothing is said: the whisper waits for a key press or a click")
+	check(I.frame:IsShown() and EnchSellerHelperInviteWhisper1:IsVisible(), "the Auto invite window opens with them waiting")
+	check(lastChat("Buyer") ~= nil and lastChat("Click Whisper") ~= nil, "a line in chat says who and how to whisper")
+	W.fire("CHAT_MSG_SAY", "bracer stam anyone??", "Buyer", "", "", "Buyer")
+	check(#W.invites == 1, "the same person again within 5 min: not invited twice")
+	W.run(301, 1)
+	W.fire("CHAT_MSG_SAY", "bracer stam anyone??", "Buyer", "", "", "Buyer")
+	check(#W.invites == 2, "after 5 min they can be invited again")
+
+	W.fire("CHAT_MSG_GUILD", "need crusader", "Guildie", "", "", "Guildie")
+	check(#W.invites == 2, "guild chat is not watched to start with")
+	W.fire("CHAT_MSG_SAY", "need crusader", UnitName("player"), "", "", UnitName("player"))
+	check(#W.invites == 2, "never yourself")
+	W.group = { lead = true, members = { pal = true }, n = 2 }
+	W.fire("CHAT_MSG_SAY", "need crusader", "Pal", "", "", "Pal")
+	check(#W.invites == 2, "not someone already in your group")
+	W.group = { lead = false, members = {}, n = 2 }
+	W.fire("CHAT_MSG_SAY", "need crusader", "Other", "", "", "Other")
+	check(#W.invites == 2 and lastChat("not its leader") ~= nil, "in someone else's group: not invited, and it says why")
+	W.group = { lead = true, members = {}, n = 5 }
+	W.fire("CHAT_MSG_YELL", "need crusader", "Other2", "", "", "Other2")
+	check(#W.invites == 2, "a full party: not invited (the game would ask to make a raid)")
+	W.group = nil
+	W.fire("CHAT_MSG_WHISPER", "can you do crusader?", "Whisperer", "", "", "Whisperer", "", 0, 0, "", 0, 1, nil)
+	check(#W.invites == 3 and I.waiting[1].name == "Whisperer", "a whisper asking: invited, newest on top")
+
+	-- the whisper: one key press (the binding) or a click, one person
+	check(W.whisperSounds == nil and W.sounds and W.sounds > 0, "a sound, never the whisper sound")
+	W.press(function() I.whisperNewest() end)
+	local s = lastSent()
+	check(s and s.chatType == "WHISPER" and s.target == "Whisperer" and s.msg == "I can be of assistance, where are you? I'll come to you.",
+		"the binding whispers the newest one the owner's line")
+	check(ESH.Whisper.checked("whisperer") ~= nil, "and makes a whisper check")
+	check(I.waiting[1] and I.waiting[1].name == "Buyer", "they leave the list; the next one moves up")
+	ESH.db.inviteLine = "Hi {name}, I can do {enchant}, where are you?"
+	W.click(EnchSellerHelperInviteWhisper1)
+	s = lastSent()
+	check(s and s.target == "Buyer" and s.msg:find("Hi Buyer, I can do ", 1, true) and s.msg:find("Minor Stamina", 1, true), "{name} and {enchant} in the line; the row's Whisper sends it")
+	check(#I.waiting == 0 and not EnchSellerHelperInviteWhisper1:IsVisible(), "nobody left waiting")
+	sends = #W.sent
+	W.press(function() I.whisperNewest() end)
+	check(#W.sent == sends, "the binding with nobody waiting sends nothing")
+
+	-- someone with a check: the button reads Again
+	I.recent = {}
+	W.fire("CHAT_MSG_SAY", "bracer stam", "Buyer", "", "", "Buyer")
+	check(EnchSellerHelperInviteWhisper1:GetText() == "Again", "someone already whispered: the button says Again (the click is the asking)")
+	W.fire("CHAT_MSG_SYSTEM", "Buyer is already in a group.")
+	check(I.waiting[1].note == "already in a group", "the game's \"already in a group\" is noted on the row")
+	W.click(EnchSellerHelperInviteDismiss1)
+	check(#I.waiting == 0, "the X takes a row away without a whisper")
+
+	W.slash("invite off")
+	check(ESH.db.inviteOn == false, "/esh invite off")
+	W.slash("invite on")
+	check(ESH.db.inviteOn == true, "/esh invite on")
+	ESH.db.inviteFrom.CHANNEL = false
+	W.fire("CHAT_MSG_CHANNEL", "need crusader", "Chan", "", "2. Trade - City", "Chan")
+	check(#W.invites == 4, "an unticked kind of chat is not watched")
+	ESH.db.inviteFrom.CHANNEL = true
+	ESH.db.inviteOn = false
+	ESH.db.inviteLine = I.DEFAULT_LINE
+	I.frame:Hide()
+	I.waiting, I.recent = {}, {}
+	ESH.char.enchants = saved
+	I.build()
+	check(#W.invites == 4, "(count so far)")
 end
 
 print("== closing")

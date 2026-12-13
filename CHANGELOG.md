@@ -3,9 +3,39 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.51.0
+## 0.52.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: auto invite. Watch chat for anyone mentioning an enchant you have (fuzzy matching), invite them at once,
+and whisper them "I can be of assistance, where are you? I'll come to you." Speed first.**
+
+- **Off to start with.** Turn it on with the new tick at the bottom of Settings ("Auto invite people who ask in chat
+  for my enchants"), `/esh invite on`, or a key binding ("Turn auto invite on or off").
+- **The invite is automatic and instant**: it goes out the moment the line arrives, no click. It watches Say, Yell,
+  every channel (Trade, General, LFG...), and whispers to you; guild chat is a tick, off to start with.
+- **Fuzzy matching**: short forms and misspellings count ("bracer stam", "agi on wrist", "stamnia on my bracre",
+  "crusadr", "two-hand impact"), and so does a link to one of your enchants. A bare stat with no slot ("anyone got
+  stamina?") does not, nor does a grade you do not have ("greater stam" when you have Lesser). Lines that read like
+  another seller (WTS, selling, LF work, your mats, tips) are skipped.
+- **Not invited**: anyone invited in the last 5 minutes (a box in the window), anyone already in your group, nobody
+  when you are in someone else's group or your party is full (it says why in chat once).
+- **The whisper needs one key press.** The game only lets addons send chat from a click or key press, and your rule
+  is chat only from a click, so the whisper cannot go by itself. Fastest way: **bind a key to "Whisper the newest
+  auto-invited buyer"** (Escape > Options > Keybindings > AddOns > Ench Seller Helper). One press whispers the newest
+  person; press again for the next. The Auto invite window that pops up also has a Whisper button per person, and
+  `/esh invite whisper` works in a macro. Someone you already whispered shows **Again** on the button.
+- The whisper line is editable in the Auto invite window (`/esh invite`, or More... beside the Settings tick):
+  `{name}` is their first name, `{enchant}` the link of what they asked for. A sound plays on each invite (the ready
+  check sound, never the whisper sound; tick to turn off).
+- `/esh invite test <line>` says whether a line would match, to try the matching safely.
+- **Not tested in game.** Watch for: whether the invite really goes out from a chat line (the game's API files say
+  it is allowed, not seen yet), whether players with surnames get the invite, and false matches in Trade.
+- Saved settings: new `inviteOn`, `inviteLine`, `inviteGap`, `inviteSound`, `inviteFrom`; nothing old changed.
+
+## 0.51.0
+
+Build: `e82d9fb` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e82d9fb3fafc729f3641af38b058adf980982604.zip))
 
 **Your ask: an auto mode tick that fills the whispers and messages in by itself, plus include price / include cut
 ticks, filling enchants in up to the character limit.**
