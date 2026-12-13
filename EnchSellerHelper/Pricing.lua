@@ -28,7 +28,8 @@
 	  /esh pricepct), rounded to the silver from 1 silver up, to the copper below it.
 	* The words, in any line (the price line, the lines at the top, an enchant's own message, a class whisper):
 	  {price} your price, {matcost} the raw mat cost, {diff} "25% less than" / "10% more than" / "the same as",
-	  {pct} "-25%". With several enchants in a line, {price1}, {price2} ... (the order of {enchant1} ...); (0.44.0) a
+	  {pct} "-25%". (0.45.0) {price} has the percent on it only with Settings' Price modifier ticked
+	  (db.priceModifier); off, it is the raw mat cost (Pr.words). With several enchants in a line, {price1}, {price2} ... (the order of {enchant1} ...); (0.44.0) a
 	  bare {price} lists each one's price, " / " between, in the order {enchant} shows them. ESH.fill puts them in (Pricing.fillWords).
 	* The price line (db.priceLine; Pricing.DEFAULT_LINE, the owner's own words, to start with) goes out from the
 	  Price box's Say, Yell, Trade and Whisper ("price:ID", see the core), and from the enchant's own buttons and the
@@ -248,9 +249,15 @@ function Pr.price(recipeID)
 	return Pr.round(cost * (1 + pct / 100)), cost, pct, parts
 end
 
--- the words for a line: { price, matcost, diff, pct }, or nil and why
+-- (0.45.0, the owner's call) Settings' "Price modifier" tick (db.priceModifier): ticked, {price} in a line is the
+-- mat cost with the cut (the enchant's own percent in its Price box, else the universal cut), as before 0.45.0; not
+-- ticked, {price} is the raw scanned mat cost, and {diff} / {pct} say "the same as" / "0%" to match.
+function Pr.modifierOn() return (ESH.db and ESH.db.priceModifier) and true or false end
+
+-- the words for a line: { price, matcost, diff, pct, cut }, or nil and why
 function Pr.words(recipeID)
 	local price, cost, pct = Pr.price(recipeID)
+	if price and not Pr.modifierOn() then price, pct = Pr.round(cost), 0 end
 	if not price then
 		local e = ESH.Enchants.get(recipeID)
 		return nil, ("no price for %s: %s"):format(e and e.name or "that enchant", tostring(cost))

@@ -65,6 +65,7 @@ local DEFAULTS = {
 	priceLine = nil,     -- (0.26.0) the price line (Pricing.lua); nil: Pricing.DEFAULT_LINE
 	priceAdjust = {},    -- (0.26.0) [recipeID] = percent over (+) or under (-) the raw mat cost
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
+	priceModifier = false, -- (0.45.0) {price} in a line takes the cut (the enchant's own percent, else the universal cut); off: the raw mat cost
 	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
 	ahScan = {},         -- (0.43.0) ["realm-faction"] = { at, asked, found, none, unloaded, prices = { [itemID] = { p, n, t } }, levels = { [itemID] = level } } (Scan.lua)

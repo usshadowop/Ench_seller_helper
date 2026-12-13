@@ -32,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 428 -- (0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 440, 456 -- (0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -175,7 +175,13 @@ local function Build(parent, prefix, top)
 
 	-- (0.33.0) the main window's size: - and + in steps of 5%, a click on the number puts it back to 100%
 	local sizeLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	sizeLabel:SetPoint("TOPLEFT", 16, top - 282)
+	-- (0.45.0) Price modifier: {price} takes the cut (Pricing.modifierOn)
+	Check("PriceModifier", top - 278, "Price modifier: {price} takes your cut",
+		"Ticked: {price} in a line (the Price button beside each line puts it in) is the auction house mat cost with your cut on it: 20s of mats at +10% reads 22s. An enchant with its own percent in its Price box uses that instead of the universal cut. Not ticked: {price} is the raw mat cost, 20s. {matcost} is always the raw cost, {cut} always the universal cut with its note.",
+		function() return ESH.db.priceModifier end,
+		function(on) ESH.db.priceModifier = on end)
+
+	sizeLabel:SetPoint("TOPLEFT", 16, top - 310)
 	sizeLabel:SetText("Window size")
 	local smaller = ESH.button(parent, "-", 24, prefix .. "ScaleDown")
 	smaller:SetPoint("LEFT", sizeLabel, "RIGHT", 10, 0)
@@ -195,16 +201,16 @@ local function Build(parent, prefix, top)
 	set.scale = { down = smaller, text = size, up = bigger }
 
 	-- (0.41.0) the thank-you whisper (Given.lua)
-	Check("Thanks", top - 310, "Whisper a thank-you when you click Trade after enchanting",
+	Check("Thanks", top - 338, "Whisper a thank-you when you click Trade after enchanting",
 		"When you click Trade (accept) in a trade where you cast one of your enchants, the person gets the line below as a whisper, once per trade. It goes with that click because the game lets addons send chat only from a click. They get it even if they then cancel the trade.",
 		function() return ESH.db.thanksOn end,
 		function(on) ESH.db.thanksOn = on end)
 	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)
-	Check("WarnNoMats", top - 366, "Warn before advertising an enchant you have no materials for",
+	Check("WarnNoMats", top - 394, "Warn before advertising an enchant you have no materials for",
 		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
 		function() return ESH.db.warnNoMats end,
 		function(on) ESH.db.warnNoMats = on end)
-	Box("ThanksLine", top - 338, "Line", 330, "",
+	Box("ThanksLine", top - 366, "Line", 330, "",
 		"The thank-you whisper. {enchant} is the enchant's link, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)

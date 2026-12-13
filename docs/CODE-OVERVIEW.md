@@ -79,7 +79,9 @@ part off it. Files load in `.toc` order.
   is `Pricing.cutWords(cost)`: the price at `db.priceDefault` (the universal cut, not the enchant's own percent) and
   `Pricing.cutNote()`, "9s (25% under AH mat cost)". (0.44.0) A word without a number is for `bare` (`ESH.bareIDs`: what `{enchant}`
   shows, else the numbered ones, else the named, else all); with several it lists each one's, `ESH.LINK_SEP`
-  between ("9s / 41c"; `{cut}` the prices then the cut once; `{diff}`/`{pct}` once when all agree). No price for a material: the line is refused with why. The
+  between ("9s / 41c"; `{cut}` the prices then the cut once; `{diff}`/`{pct}` once when all agree). (0.45.0) `{price}` is the price with
+  the percent only when `db.priceModifier` (Settings' Price modifier, `Pricing.modifierOn`) is on; off, `Pricing.words`
+  gives the rounded raw cost and 0% for `{diff}`/`{pct}`. No price for a material: the line is refused with why. The
   callers pass ids: `messageFor` ({recipeID}, the ticked IDs), `Classes.fill` (`Classes.ids`), the window's
   previews. `ESH.template` returns the price line (third value `"price"`) for an enchant with `priceOn`, after its own
   Msg. `"price:ID"` (`ESH.priceOf`) is the price line wherever a recipeID goes: `messageFor`, `label` ("... (price

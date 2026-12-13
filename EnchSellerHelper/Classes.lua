@@ -332,7 +332,7 @@ do
 	label:SetPoint("TOPLEFT", RIGHT_X, -92)
 	label:SetText("Message:")
 	local edit = CreateFrame("EditBox", "EnchSellerHelperClassMessage", body, "InputBoxTemplate")
-	edit:SetSize(MAIN_W - RIGHT_X - 60 - 144, 20) -- (0.29.0: 36 less, for Cut)
+	edit:SetSize(MAIN_W - RIGHT_X - 60 - 188, 20) -- (0.29.0: 36 less, for Cut; 0.45.0: 44 less, for Price)
 	edit:SetPoint("TOPLEFT", RIGHT_X + 58, -87)
 	edit:SetAutoFocus(false)
 	edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -383,6 +383,11 @@ do
 	cut:SetPoint("LEFT", all, "RIGHT", 2, 0)
 	cut:SetScript("OnClick", function() if C.selected then ESH.Window.putText(edit, "{cut}"); Keep(edit) end end)
 	Tip(cut, "Puts {cut} in the message, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets. With several enchants, it lists each one's price in order; {cut1}, {cut2} ... for one each.")
+	-- (0.45.0) Price: puts {price} in (the scanned mat cost; with the cut when Settings' Price modifier is ticked)
+	local price = Button(body, "Price", 42, "EnchSellerHelperClassSlotPrice")
+	price:SetPoint("LEFT", cut, "RIGHT", 2, 0)
+	price:SetScript("OnClick", function() if C.selected then ESH.Window.putText(edit, "{price}"); Keep(edit) end end)
+	Tip(price, "Puts {price} in the message, where the cursor is: the enchant's price from the auction house mat scan; with Price modifier ticked in Settings, with your cut on it. With several enchants, it lists each one's price in order; {price1}, {price2} ... for one each.")
 
 	-- the class's enchants, in order
 	local elabel = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

@@ -1971,6 +1971,7 @@ print("== pricing from the auction house: the Price box and {price} (0.26.0)")
 do
 	local Pr = ESH.Pricing
 	local L = function(id) return ESH.Enchants.link(id) end
+	ESH.db.priceModifier = true -- (0.45.0) these tests are of {price} with the cut on it
 	if not win.isShown() then W.slash("") end
 	ESH.db.showAll, win.ui.find = false, ""
 	ESH.Enchants.untickAll()
@@ -2294,6 +2295,29 @@ do
 	check(ESH.db.kindMessages.SAY == "Get {enchant} now for {cut}", "Cut puts {cut} in the Say line and keeps it: " .. tostring(ESH.db.kindMessages.SAY))
 	ESH.db.kindMessages.SAY = keptSay
 	check(EnchSellerHelperSlotAllCut ~= nil and EnchSellerHelperClassSlotCut ~= nil, "every line has one, and so has the class whisper message")
+
+	-- (0.45.0) the Price button and Settings' Price modifier
+	check(EnchSellerHelperSlotSayPrice ~= nil and EnchSellerHelperSlotAllPrice ~= nil and EnchSellerHelperClassSlotPrice ~= nil, "every line has a Price button, and so has the class whisper message")
+	say:SetText("Only ")
+	say:SetCursorPosition(#say:GetText())
+	W.click(EnchSellerHelperSlotSayPrice)
+	check(ESH.db.kindMessages.SAY == "Only {price}", "Price puts {price} in the Say line and keeps it: " .. tostring(ESH.db.kindMessages.SAY))
+	ESH.db.kindMessages.SAY = keptSay
+	ESH.db.priceAdjust[7867] = nil
+	ESH.db.priceDefault = 10
+	local cost = Pr.cost(7867)
+	ESH.db.priceModifier = false
+	check(ESH.fill("{price} ({pct})", L(7867), { 7867 }) == ("%s %s (0%%)"):format(L(7867), Pr.money(Pr.round(cost))), "Price modifier off: {price} is the raw mat cost, {pct} 0%")
+	ESH.Settings.open()
+	check(not EnchSellerHelperSettingsPriceModifier:GetChecked(), "Settings shows Price modifier not ticked")
+	W.click(EnchSellerHelperSettingsPriceModifier)
+	ESH.Settings.close()
+	check(ESH.db.priceModifier == true, "ticking Price modifier keeps it")
+	check(ESH.fill("{price} ({pct})", L(7867), { 7867 }) == ("%s %s (+10%%)"):format(L(7867), Pr.money(Pr.round(cost * 1.1))), "Price modifier on, +10% cut: {price} is 10% over the mat cost")
+	check(ESH.fill("{matcost}", L(7867), { 7867 }) == L(7867) .. " " .. Pr.money(cost), "{matcost} stays the raw cost")
+	ESH.db.priceAdjust[7867] = -50
+	check(ESH.fill("{price}", L(7867), { 7867 }) == L(7867) .. " " .. Pr.money(Pr.round(cost * 0.5)), "an enchant's own percent comes before the universal cut")
+	ESH.db.priceAdjust[7867], ESH.db.priceDefault = nil, 0
 	ESH.db.matPrices, ESH.char.enchants[7418].reagents = {}, nil
 	win.refresh()
 end

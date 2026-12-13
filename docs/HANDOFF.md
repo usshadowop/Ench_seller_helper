@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.44.0, 13 December 2026; 0.44.0 All always puts one {enchant}, bare {price}/{cut} list each ticked enchant's price, installed; 0.43.0 AH scan of every material, the AH mats window; 0.42.0 no-materials warning; 0.41.0 thank-you whisper on the Trade click; 0.40.0 sturdier trade detection and /esh tradedebug; 0.39.0 took the Gave button off, detection from trades only; 0.37.1 fixed Druid in the class filter, 0.38.0 short names in the main window; 0.37.0: class codes on enchants and a temporary link test, see its Shipped; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
+## Start here (left off at 0.45.0, 13 December 2026; 0.45.0 Price button and Settings' Price modifier ({price} raw unless ticked), installed; 0.44.0 All always puts one {enchant}, bare {price}/{cut} list each ticked enchant's price, installed; 0.43.0 AH scan of every material, the AH mats window; 0.42.0 no-materials warning; 0.41.0 thank-you whisper on the Trade click; 0.40.0 sturdier trade detection and /esh tradedebug; 0.39.0 took the Gave button off, detection from trades only; 0.37.1 fixed Druid in the class filter, 0.38.0 short names in the main window; 0.37.0: class codes on enchants and a temporary link test, see its Shipped; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
 
 0.34.0 answered three asks in a row (details in Shipped: 0.34.0): mark which enchant was given to whom in the answers
 box (by hand with Gave, and by itself after a trade), Cast buttons in the answers box for the enchants the last

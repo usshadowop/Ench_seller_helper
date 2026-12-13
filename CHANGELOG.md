@@ -3,9 +3,31 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.44.0
+## 0.45.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a Price button in the line editor that puts in {price} (the scanned mat price), and a "Price modifier"
+tick under the universal cut: ticked, {price} takes the cut, so 20s of mats at +10% reads 22s. And -25% should read
+"25% under AH", +25% "25% over AH".**
+
+- **Price** button beside 1, 2, 3, All, Cut on every line (and in the Classes window): puts `{price}` in at the
+  cursor. The line boxes are a little narrower to fit it.
+- **Settings, "Price modifier: {price} takes your cut"** (under Universal cut). **Not ticked (the default):**
+  `{price}` is the raw mat cost from the scan, 20s. **Ticked:** the cut is put on, 20s at +10% is 22s, at -25% is
+  15s. An enchant with its own percent in its Price box uses that instead of the universal cut.
+- **This changes what {price} meant before**: until now it always had your percent on it. If you had lines with
+  `{price}` and want them as before, tick Price modifier.
+- `{matcost}` is always the raw cost, `{cut}` always the price at the universal cut with its note. With the tick off,
+  `{diff}` and `{pct}` read "the same as" and "0%" so they agree with `{price}`. The Price box's own figures (the
+  price beside each enchant, its tooltip) still show the price with your percent.
+- **Over / under:** this already worked: `{cut}` with -25 in the box reads "(25% under AH mat cost)", with +25
+  "(25% over AH mat cost)", and the line under the box shows which. Nothing changed there.
+- Not tested in game. Saved settings: one new setting (`priceModifier`, off); nothing old changed.
+
+## 0.44.0
+
+Build: `95b602b` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/95b602b0985d426f7560598467d7fd2c2026ebb9.zip))
 
 **Your ask: the All button should always put in one {enchant}, and {enchant} should hold however many enchants are
 ticked. For different words between them, you use the 1, 2, 3 buttons.**

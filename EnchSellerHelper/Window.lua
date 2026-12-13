@@ -254,7 +254,7 @@ do -- the title, the default message and its preview
 		label:SetPoint("TOPLEFT", 34, y - 5)
 		label:SetText(word .. ":")
 		local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit" .. (kind == "ALL" and "" or word), body, "InputBoxTemplate")
-		edit:SetSize(WIDTH - 88 - 234, 20) -- (0.29.0: 36 less, for Cut)
+		edit:SetSize(WIDTH - 88 - 278, 20) -- (0.29.0: 36 less, for Cut; 0.45.0: 44 less, for Price)
 		edit:SetPoint("TOPLEFT", 88, y)
 		edit:SetAutoFocus(false)
 		edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -307,7 +307,17 @@ do -- the title, the default message and its preview
 		Tip(cut, function()
 			return ("Puts {cut} in the %s line, where the cursor is: the enchant's price at your universal cut (Settings), with the cut in brackets, \"20s (%s)\". With several ticked enchants, it lists each one's price in the ticked order (\"9s / 41c (...)\"); {cut1}, {cut2} ... for one each."):format(word, ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
 		end)
-		len:SetPoint("LEFT", cut, "RIGHT", 6, 0)
+		-- (0.45.0) Price: puts {price} in, the scanned mat cost (with the cut when Settings' Price modifier is ticked)
+		local price = Button(body, "Price", 42, ("EnchSellerHelperSlot%sPrice"):format(word))
+		price:SetPoint("LEFT", cut, "RIGHT", 2, 0)
+		price:SetScript("OnClick", function() Win.putText(edit, "{price}"); Keep(edit) end)
+		Tip(price, function()
+			local on = ESH.Pricing and ESH.Pricing.modifierOn()
+			return ("Puts {price} in the %s line, where the cursor is: the enchant's price from the auction house mat scan. %s With several ticked enchants, it lists each one's price in the ticked order; {price1}, {price2} ... for one each."):format(word,
+				on and ("Price modifier is ticked in Settings, so your cut is taken off or put on (now %s; an enchant's own percent in its Price box comes first)."):format(ESH.Pricing.pctText(ESH.Pricing.cut()))
+				or "Price modifier is not ticked in Settings, so it is the raw mat cost; tick it to put your cut on.")
+		end)
+		len:SetPoint("LEFT", price, "RIGHT", 6, 0)
 		ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep }
 		if kind == "ALL" then ui.edit = edit end
 	end
