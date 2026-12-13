@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.48.1
+## 0.49.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: follow the options-menu standard in the notes repo (OPTIONS-MENUS.md).**
+
+- **The cog now sits right beside the X** (the fold - / + moved to its left), and its tooltip says "Options".
+- **Clicking the cog opens a pop-up menu** (the game's own menu style) instead of the settings window: every tick
+  setting (minimap button, whisper list with the window, answers box pop-up and star, Price modifier, thank-you
+  whisper, no-materials warning), then **Settings window...** for the boxes (cut, minutes, channel, size, thank-you
+  line), and **All options...**, which opens Escape > Options > AddOns > Ench Seller Helper.
+- A tick changed in the menu shows in the settings window and the Options page at once, and the other way round.
+- `/esh settings` and the Settings button in the window still open the settings window.
+- **Watch for:** All options... opening the game's Options. The notes say that call may be blocked in combat; if it
+  does nothing, try it out of combat and tell me.
+- Not tested in game. Saved settings: nothing changed.
+
+## 0.48.1
+
+Build: `85c0712` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/85c0712581210f0cdaa1eacf08da441f305ce26a.zip))
 
 **Your ask: every addon needs a pop-up options window from a cog next to its X, and an options panel under AddOns
 in the game's own Options.** This addon already had both: the cog left of the fold and X buttons opens the

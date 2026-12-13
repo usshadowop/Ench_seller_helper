@@ -317,6 +317,31 @@ Settings = {
 	end,
 	RegisterAddOnCategory = function(category) W.addonCategories[#W.addonCategories + 1] = category end,
 }
+-- Settings.OpenToCategory(categoryID) opens the Options window on that page (Blizzard_Settings.lua, forever) [source]
+function Settings.OpenToCategory(id) W.openedCategory = id end
+
+-- The game's menu system [source: Blizzard_Menu, forever branch, 11_0_0_MenuImplementationGuide.lua]:
+-- MenuUtil.CreateContextMenu(owner, generator) opens a menu at the owner and calls generator(owner, root); root has
+-- CreateTitle(text), CreateCheckbox(text, isSelected, setSelected), CreateButton(text, onClick), CreateDivider().
+-- Here: W.menu is the last menu's items, { kind, text, isSelected, set } in order; W.menuPick(text) clicks one.
+MenuUtil = {
+	CreateContextMenu = function(owner, generator)
+		local items = {}
+		local root = {
+			CreateTitle = function(_, text) items[#items + 1] = { kind = "title", text = text } end,
+			CreateCheckbox = function(_, text, isSelected, setSelected) items[#items + 1] = { kind = "checkbox", text = text, isSelected = isSelected, set = setSelected } end,
+			CreateButton = function(_, text, onClick) items[#items + 1] = { kind = "button", text = text, set = onClick } end,
+			CreateDivider = function() items[#items + 1] = { kind = "divider" } end,
+		}
+		generator(owner, root)
+		W.menu, W.menuOwner = items, owner
+	end,
+}
+function W.menuItem(text)
+	for _, it in ipairs(W.menu or {}) do if it.text == text then return it end end
+end
+function W.menuPick(text) local it = W.menuItem(text); it.set() end
+
 function W.showOptions(category)
 	category.frame:Show()
 	if rawget(category.frame, "OnRefresh") then category.frame:OnRefresh() end

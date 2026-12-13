@@ -197,13 +197,14 @@ do -- the title, the default message and its preview
 	close:SetScript("OnClick", function() win:Hide() end)
 	ESH.collapsible(win, body, HEIGHT)
 
-	-- (0.12.0) The settings cog, in the title bar left of the - / + (so it is there when the window is folded). The
+	-- (0.12.0) The settings cog, in the title bar (0.49.0: right beside the X, the - / + left of it; there when folded). The
 	-- game's own settings icon: the forever branch's UIPanelIconDropdownButtonTemplate (SharedUIPanelTemplates.xml)
 	-- is the atlas questlog-icon-setting at 15 x 16, with the same atlas added at 0.4 alpha as its highlight. Should
 	-- the atlas be missing, the gear item icon stands in.
 	local cog = CreateFrame("Button", "EnchSellerHelperSettingsCog", win)
 	cog:SetSize(16, 16)
-	cog:SetPoint("TOPRIGHT", -46, -7)
+	cog:SetPoint("TOPRIGHT", -26, -7) -- (0.49.0: right beside the X, the owner's standard; the - / + moves left of it)
+	win.collapseButton:SetPoint("TOPRIGHT", -46, -7)
 	local icon = cog:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(15, 16)
 	icon:SetPoint("CENTER")
@@ -222,8 +223,8 @@ do -- the title, the default message and its preview
 	cog.icon = icon
 	cog:SetScript("OnMouseDown", function() icon:SetPoint("CENTER", 1, -1) end)
 	cog:SetScript("OnMouseUp", function() icon:SetPoint("CENTER", 0, 0) end)
-	cog:SetScript("OnClick", function() ESH.Settings.toggle() end)
-	Tip(cog, "Settings: the window's size, open the whisper list with this window, the answers box, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel, the universal cut.")
+	cog:SetScript("OnClick", function(self) ESH.Settings.menu(self) end) -- (0.49.0: a pop-up menu, OPTIONS-MENUS.md)
+	Tip(cog, "Options\n\n|cffccccccThe quick settings in a menu, then the settings window or All options... (Escape > Options > AddOns > Ench Seller Helper) for the rest.|r")
 	ui.cog = cog
 
 	-- (0.17.0) The lines: All (its tick box: every button sends it), then one per button. Each keeps what is typed
