@@ -2,7 +2,7 @@
 ## Title: Ench Seller Helper
 ## Notes: Lists your enchants and announces them with a click: say, yell, Trade chat, or whisper the people around you (with a check so nobody is whispered twice).
 ## Author: usshadowop
-## Version: 0.50.0
+## Version: 0.51.0
 ## SavedVariables: EnchSellerHelperDB
 ## SavedVariablesPerCharacter: EnchSellerHelperCharDB
 ## IconTexture: Interface\Icons\Trade_Engraving
@@ -15,6 +15,7 @@ Whisper.lua
 Classes.lua
 Pricing.lua
 Scan.lua
+Auto.lua
 Macros.lua
 Minimap.lua
 Find.lua

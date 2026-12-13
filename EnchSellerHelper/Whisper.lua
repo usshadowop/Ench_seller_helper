@@ -115,7 +115,7 @@ function Wh.whisper(target, recipeID, force)
 	if not key then return false, "no name" end
 	local msg, why = ESH.buildMessage(recipeID, "WHISPER")
 	if not msg then
-		if asked == ESH.LIST and ESH.Classes and ESH.Classes.any() then why = why .. " (and their class has no class whisper)" end
+		if asked == ESH.LIST and ESH.Classes and ESH.Classes.any() and not ESH.autoOf(recipeID) then why = why .. " (and their class has no class whisper)" end
 		ESH.print("Not sent: %s", why)
 		return false, why
 	end
@@ -139,6 +139,11 @@ end
 -- (0.20.0) What someone is whispered: their class's whisper ("class:PALADIN") when it is on and nothing more
 -- particular was picked (the ticked list, or nothing), else what was picked.
 function Wh.idFor(key, recipeID)
+	-- (0.51.0) auto mode: the auto line, fitted to their class when it is known (Auto.lua); wins over class whispers
+	if (recipeID == nil or recipeID == ESH.LIST) and ESH.Auto and ESH.Auto.on() then
+		local p = key and ESH.Nearby.people[key]
+		return ESH.Auto.idFor(p and p.class)
+	end
 	if key and (recipeID == nil or recipeID == ESH.LIST) and ESH.Classes then
 		local p = ESH.Nearby.people[key]
 		return ESH.Classes.whisperFor(p and p.class) or recipeID
@@ -493,7 +498,7 @@ local function RowTip(row)
 	else
 		local id = Wh.idFor(p.key, Wh.recipeID)
 		local msg, why = id and ESH.buildMessage(id, "WHISPER")
-		GameTooltip:AddLine(ESH.classOf(id) and ("Click to whisper them " .. ESH.label(id) .. ":") or (id == ESH.LIST and "Click to whisper them the ticked list:")
+		GameTooltip:AddLine((ESH.classOf(id) or ESH.autoOf(id)) and ("Click to whisper them " .. ESH.label(id) .. ":") or (id == ESH.LIST and "Click to whisper them the ticked list:")
 			or (ESH.priceOf(id) and "Click to whisper them the price line:") or "Click to whisper them this enchant's message:", 0.6, 1, 0.6, true)
 		if msg then
 			GameTooltip:AddLine(msg, 1, 1, 1, true)
@@ -657,6 +662,9 @@ function Wh.refresh()
 	local classes = {}
 	if (id == nil or id == ESH.LIST) and ESH.Classes then
 		for _, c in ipairs(ESH.Classes.list()) do if ESH.Classes.whisperFor(c.file) then classes[#classes + 1] = c.name end end
+	end
+	if (id == nil or id == ESH.LIST) and ESH.Auto and ESH.Auto.on() then
+		sends, classes = "your auto line (auto mode: fitted to each person's class)", {} -- (0.51.0)
 	end
 	if #classes > 0 then
 		local own = table.concat(classes, ", ") .. ": their own"

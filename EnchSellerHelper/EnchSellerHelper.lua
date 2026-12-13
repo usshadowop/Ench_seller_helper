@@ -73,6 +73,9 @@ local DEFAULTS = {
 	warnNoMats = true,   -- (0.42.0) ask before sending a line with an enchant you have no materials for (Settings)
 	thanksOn = false,    -- (0.41.0) whisper a thank-you when you click Trade in a trade you enchanted in (Given.lua)
 	thanksLine = "Thanks! Enjoy your {enchant}.",
+	autoOn = false,      -- (0.51.0) auto mode: the list bar, the macros and the whisper list pick the enchants themselves (Auto.lua)
+	autoPrice = false,   -- (0.51.0) auto mode puts each enchant's price after it
+	autoCut = false,     -- (0.51.0) auto mode puts each enchant's price at the universal cut after it, and the cut once
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {} } -- (0.34.0) given: Given.lua
@@ -332,12 +335,17 @@ end
 function ESH.classOf(id)
 	return type(id) == "string" and id:match("^class:(.+)$") or nil
 end
+-- (0.51.0) "auto" / "auto:MAGE" stands for the auto line (Auto.lua, which fills this in): true and the class
+function ESH.autoOf(id) return false end
 -- (0.26.0) "price:7418" stands for that enchant's price line (Pricing.lua, the Price box's buttons): its recipeID, or nil
 function ESH.priceOf(id)
 	return type(id) == "string" and tonumber(id:match("^price:(%d+)$")) or nil
 end
 
 function ESH.label(recipeID)
+	local isAuto, autoClass = ESH.autoOf(recipeID) -- (0.51.0)
+	if isAuto then return ESH.Auto.label(autoClass) end
+	if recipeID == ESH.LIST and ESH.Auto and ESH.Auto.on() then return ESH.Auto.label() end
 	local class = ESH.classOf(recipeID)
 	if class then return ("your %s whisper"):format(ESH.Classes.name(class)) end
 	local priced = ESH.priceOf(recipeID)
@@ -384,6 +392,10 @@ function ESH.linkIDs(text)
 end
 
 function ESH.messageFor(recipeID, kind)
+	-- (0.51.0) the auto line (Auto.lua): "auto" / "auto:MAGE", and the ticked list while auto mode is on
+	local isAuto, autoClass = ESH.autoOf(recipeID)
+	if isAuto then return ESH.Auto.messageFor(kind, autoClass) end
+	if recipeID == ESH.LIST and ESH.Auto and ESH.Auto.on() then return ESH.Auto.messageFor(kind, nil) end
 	local class = ESH.classOf(recipeID)
 	if class then return ESH.Classes.messageFor(class) end
 	local priced = ESH.priceOf(recipeID)

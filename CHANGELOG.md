@@ -3,9 +3,36 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.50.0
+## 0.51.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: an auto mode tick that fills the whispers and messages in by itself, plus include price / include cut
+ticks, filling enchants in up to the character limit.**
+
+- **New ticks at the left of the bar above the enchants: Auto, Price, Cut.** With Auto ticked you need not tick
+  anything: the bar's Say, Yell, Trade and Whisper, the macros, Whisper next and clicks on the whisper list all send
+  an automatic line.
+- **What goes in:** only enchants you have the materials for right now (the [n] count beside each enchant), best
+  skill-up first (orange, then yellow, then green, more skill points first, then the ones that give none), and as
+  many as fit in 255 characters (one that does not fit is skipped and a shorter one tried).
+- **Whispers are fitted to the class** when the addon knows it (nameplate, target, /who): only the enchants that
+  class wants, from the same stat table as the Classes window (Intellect for mages and priests, Agility for rogues
+  ...). Unknown class: everything, like Say. Say, Yell and Trade: everything.
+- **Price** puts each enchant's price after it (the same figure as {price}, so Settings' Price modifier counts).
+  **Cut** puts each enchant's price at your universal cut after it, and the cut once after the list:
+  "... 16s (25% under AH mat cost)".
+- The words around the enchants are still the button's line: {enchant} is where they go.
+- Auto mode wins over class whispers while it is on. An enchant's own row buttons still send just that enchant.
+  Untick Auto and the ticked list works as before.
+- Watch for: the skill-up colours only change when your Enchanting window is read (open it once after levelling);
+  the material counts come from your bags (not the bank).
+- Not tested in game. Saved settings: three new ticks (autoOn, autoPrice, autoCut), all off to start with; older
+  builds ignore them.
+
+## 0.50.0
+
+Build: `bf51c08` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/bf51c089b68422df55fd25134a390ce41a894643.zip))
 
 **Your ask: the cog should open our own settings window straight away, not a quick menu; the game's Options >
 AddOns keeps our options too.**

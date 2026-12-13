@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.50.0, 13 December 2026; 0.50.0 cog beside the X opens the settings window (owner's call; 0.49.0's menu removed), installed; 0.48.1 Options panel's Open button no longer covers the last tick, installed; 0.48.0 whole-message tooltips on the preview line and each row's length, installed; 0.47.0 price-after-enchant tick per line row (replaces 0.46.0's Settings tick), installed; 0.46.0 Settings' Price after each enchant, installed; 0.45.0 Price button and Settings' Price modifier ({price} raw unless ticked), installed; 0.44.0 All always puts one {enchant}, bare {price}/{cut} list each ticked enchant's price, installed; 0.43.0 AH scan of every material, the AH mats window; 0.42.0 no-materials warning; 0.41.0 thank-you whisper on the Trade click; 0.40.0 sturdier trade detection and /esh tradedebug; 0.39.0 took the Gave button off, detection from trades only; 0.37.1 fixed Druid in the class filter, 0.38.0 short names in the main window; 0.37.0: class codes on enchants and a temporary link test, see its Shipped; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
+## Start here (left off at 0.51.0, 13 December 2026; 0.51.0 auto mode (Auto / Price / Cut ticks in the list bar, Auto.lua; see Shipped: 0.51.0), installed; 0.50.0 cog beside the X opens the settings window (owner's call; 0.49.0's menu removed), installed; 0.48.1 Options panel's Open button no longer covers the last tick, installed; 0.48.0 whole-message tooltips on the preview line and each row's length, installed; 0.47.0 price-after-enchant tick per line row (replaces 0.46.0's Settings tick), installed; 0.46.0 Settings' Price after each enchant, installed; 0.45.0 Price button and Settings' Price modifier ({price} raw unless ticked), installed; 0.44.0 All always puts one {enchant}, bare {price}/{cut} list each ticked enchant's price, installed; 0.43.0 AH scan of every material, the AH mats window; 0.42.0 no-materials warning; 0.41.0 thank-you whisper on the Trade click; 0.40.0 sturdier trade detection and /esh tradedebug; 0.39.0 took the Gave button off, detection from trades only; 0.37.1 fixed Druid in the class filter, 0.38.0 short names in the main window; 0.37.0: class codes on enchants and a temporary link test, see its Shipped; 0.35.0 added class codes to the whisper list, 0.36.0 a class filter there and arrows and counts in the Classes window)
 
 0.34.0 answered three asks in a row (details in Shipped: 0.34.0): mark which enchant was given to whom in the answers
 box (by hand with Gave, and by itself after a trade), Cast buttons in the answers box for the enchants the last
@@ -30,6 +30,15 @@ its own, never secure buttons inside the main window); `SetRaidTarget("nameplate
 from the 0.33.0 pass not built: folding the five lines away to make the main window shorter (the rows, the whisper
 list's height and the fold would all move; worth it only if the owner finds the window too tall); removing the
 Settings text button now the cog is there.
+
+## Shipped: 0.51.0
+
+Owner's ask: an auto mode that builds class-fitted whispers and general lines by itself: only enchants with mats,
+best skill-up first, class's wanted stats for whispers, filled to 255, with include price / include cut ticks.
+`Auto.lua` (see CODE-OVERVIEW). Readings taken (tell the owner if wrong): one global tick, not per line row; Cut =
+the price at the universal cut after each enchant plus the cut note once; enchants with no stat (speed,
+resistance) are left out of class-fitted whispers; bags only, not the bank. **Waiting on the owner:** how it reads
+in game, and whether the list bar's left side (three ticks, then the count) fits.
 
 ## Shipped: 0.43.0
 

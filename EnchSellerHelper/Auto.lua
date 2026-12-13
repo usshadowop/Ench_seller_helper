@@ -1,0 +1,202 @@
+--[[
+	Ench Seller Helper  -  (0.51.0) auto mode: the line picks its own enchants.
+
+	The owner's ask: one tick, and every whisper or message fills itself in, with no ticking:
+
+	* Only enchants you have the materials for right now (Enchants.count > 0: the Enchanting window's own number
+	  while it is open, else your bags and the materials kept from the last read).
+	* Best skill-up first: orange, then yellow, then green (the arrow the main window shows, Enchants.skillUp), more
+	  skill points first within a colour, then the ones that give none; then by name.
+	* A whisper to someone whose class is known: only the enchants that class wants (Classes.wants, the stats in
+	  Classes.WANTS: Intellect for a mage or a priest, Agility for a rogue ...). Say, Yell and Trade (and a whisper to
+	  someone of unknown class): every enchant, by the two rules above.
+	* As many as fit: each enchant in turn goes in when the whole line still fits in chat's 255 characters, else it
+	  is skipped and the next is tried.
+	* Two ticks of its own: Price (each enchant's price right after it, Pricing.priceAfter: {price}'s figure, so
+	  Settings' Price modifier counts) and Cut (each enchant's price at the universal cut, and the cut once after
+	  the list: "(25% under AH mat cost)"). An enchant with no price for a material goes in without one.
+
+	The words around the enchants are the line of the button sent (ESH.lineFor), {enchant} being where they go, as
+	with the ticked list. With auto mode on, the ticked list is not used: the list bar's Say, Yell, Trade and
+	Whisper, the macros and the whisper list send the auto line ("auto", or "auto:MAGE" for a whisper to a mage,
+	wherever a recipeID goes; ESH.autoOf). An enchant's own row buttons still send that enchant. Auto mode wins over
+	class whispers. Nothing here sends by itself: the send is still the click (ESH.send).
+
+	The controls sit at the left of the list bar, above the enchants (A.build).
+]]
+
+local ESH = _G.EnchSellerHelper
+local A = {}
+ESH.Auto = A
+
+ESH.AUTO = "auto" -- stands for the auto line wherever a recipeID goes; "auto:MAGE" for a whisper to a mage
+
+-- true and the class (or nil) when id is the auto line
+function ESH.autoOf(id)
+	if id == ESH.AUTO then return true, nil end
+	local class = type(id) == "string" and id:match("^auto:(.+)$")
+	if class then return true, class end
+	return false
+end
+
+function A.on() return (ESH.db and ESH.db.autoOn) and true or false end
+function A.priceOn() return (ESH.db and ESH.db.autoPrice) and true or false end
+function A.cutOn() return (ESH.db and ESH.db.autoCut) and true or false end
+function A.set(key, on)
+	ESH.db[key] = on and true or false
+	ESH.refresh()
+end
+
+-- the id a whisper to someone of this class goes out with
+function A.idFor(class)
+	return class and (ESH.AUTO .. ":" .. class) or ESH.AUTO
+end
+
+-- true when a class has a table of wanted stats (an unknown class is not filtered)
+local function Filters(class)
+	return class ~= nil and ESH.Classes ~= nil and ESH.Classes.WANTS[class] ~= nil
+end
+
+-- The enchants that may go in, best first: enchants (not rods or oils) you have the materials for, that the class
+-- wants when one is given. Second value: why there are none.
+function A.candidates(class)
+	local E = ESH.Enchants
+	local list, have, info = {}, 0, {}
+	for id, e in pairs(ESH.char and ESH.char.enchants or {}) do
+		if e.enchant then
+			local n = E.count(id)
+			if n and n > 0 then
+				have = have + 1
+				if not Filters(class) or ESH.Classes.wants(class, id) then
+					local d, pts = E.skillUp(id)
+					info[id] = { rank = d or 3, pts = pts or 0, name = tostring(e.name or "") }
+					list[#list + 1] = id
+				end
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		local x, y = info[a], info[b]
+		if x.rank ~= y.rank then return x.rank < y.rank end
+		if x.pts ~= y.pts then return x.pts > y.pts end
+		if x.name ~= y.name then return x.name < y.name end
+		return a < b
+	end)
+	if #list > 0 then return list end
+	if have == 0 then
+		return list, "auto mode found no enchant you have the materials for (the count beside each enchant)"
+	end
+	return list, ("auto mode found no enchant a %s wants that you have the materials for"):format(ESH.Classes.name(class) or class)
+end
+
+-- the figure after an enchant: its price at the cut with Cut ticked, else {price}'s with Price ticked; nil: none
+local function Figure(id)
+	if not ESH.Pricing or not (A.priceOn() or A.cutOn()) then return nil end
+	local words = ESH.Pricing.words(id)
+	if not words then return nil end
+	return A.cutOn() and words.cutMoney or words.price
+end
+
+-- the template filled with these enchants, or nil and why
+local function Fill(template, ids, figures)
+	local links = {}
+	for i, id in ipairs(ids) do
+		local link = ESH.Enchants.link(id)
+		if figures[id] then link = link .. " " .. figures[id] end
+		links[i] = link
+	end
+	local note = (A.cutOn() and ESH.Pricing) and (" (" .. ESH.Pricing.cutNote() .. ")") or ""
+	if template:find("{[Ee][Nn][Cc][Hh][Aa][Nn][Tt]%d+}") then
+		-- {enchant1}, {enchant2} ... in the line: each in its place, the cut at the end
+		local out, why = ESH.fill(template, links, ids)
+		if not out then return nil, why end
+		return out .. note
+	end
+	-- the usual: every one of them where {enchant} is (else in front), the cut right after the last
+	return ESH.fill(template, { table.concat(links, ESH.LINK_SEP) .. note }, ids)
+end
+
+-- The auto line on a template: msg, nil, ids; or nil and why.
+function A.build(template, class)
+	local list, why = A.candidates(class)
+	if #list == 0 then return nil, why end
+	template = ESH.trim(template)
+	local figures = {}
+	for _, id in ipairs(list) do figures[id] = Figure(id) end
+	local chosen, best, lastWhy = {}, nil, nil
+	for _, id in ipairs(list) do
+		local try = { unpack(chosen) }
+		try[#try + 1] = id
+		local msg, w = Fill(template, try, figures)
+		if msg and #msg <= ESH.MAX_CHAT then
+			chosen, best = try, msg
+		elseif not msg then
+			lastWhy = w
+		end
+	end
+	if not best then
+		return nil, lastWhy or ("the line is too long for even one enchant in %d characters: shorten it"):format(ESH.MAX_CHAT)
+	end
+	return best, nil, chosen
+end
+
+-- The auto line a button (kind) sends, for a class (a whisper) or none.
+function A.messageFor(kind, class)
+	local msg, why, ids = A.build((ESH.lineFor(kind)), class)
+	return msg, why, ids
+end
+
+-- "your auto line", "your auto line for a Mage"
+function A.label(class)
+	if class and ESH.Classes then return ("your auto line for a %s"):format(ESH.Classes.name(class) or class) end
+	return "your auto line"
+end
+
+-------------------------------------------------------------------------------
+-- The controls, at the left of the main window's list bar
+-------------------------------------------------------------------------------
+
+function A.buildUI()
+	local Win = ESH.Window
+	local body, ui = Win.body, Win.ui
+	local function Tick(name, x, text, tip, key)
+		local b = CreateFrame("CheckButton", name, body, "UICheckButtonTemplate")
+		b:SetSize(20, 20)
+		b:SetPoint("TOPLEFT", x, -190)
+		b:SetScript("OnClick", function(self) A.set(key, self:GetChecked()) end)
+		local label = body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		label:SetPoint("LEFT", b, "RIGHT", 0, 0)
+		label:SetText(text)
+		ESH.tip(b, tip)
+		b.label = label
+		return b
+	end
+	local auto = Tick("EnchSellerHelperAutoCheck", 8, "Auto",
+		"Auto mode: the bar's Say, Yell, Trade and Whisper (and the macros and the whisper list) pick the enchants themselves, nothing need be ticked:\n\n" ..
+		"|cffffffff1.|r only enchants you have the materials for now,\n|cffffffff2.|r best skill-up first (orange, yellow, green, then none),\n" ..
+		"|cffffffff3.|r a whisper to someone whose class is known: only the enchants their class wants.\n\n" ..
+		"As many go in as fit in 255 characters. The words around them are the button's line, {enchant} being where they go. Auto mode wins over class whispers.", "autoOn")
+	local price = Tick("EnchSellerHelperAutoPrice", 62, "Price", function()
+		return ("Auto mode puts each enchant's price right after it: \"[Boots - Minor Agility] 22s / ...\". It is {price}'s figure, so Settings' Price modifier decides whether your cut is on it (now %s). An enchant with no price for a material goes in without one."):format(A.cutOn() and "Cut is ticked, so the price at the cut goes in" or ((ESH.Pricing and ESH.Pricing.modifierOn()) and "on" or "off"))
+	end, "autoPrice")
+	local cut = Tick("EnchSellerHelperAutoCut", 118, "Cut", function()
+		return ("Auto mode puts each enchant's price at your universal cut (Settings) right after it, and the cut once after the list: \"... 16s (%s)\". With Cut ticked, Price's figure is the one at the cut."):format(ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
+	end, "autoCut")
+	ui.auto = { on = auto, price = price, cut = cut }
+	ui.tickCount:SetPoint("TOPLEFT", 168, -194)
+end
+
+function A.paint()
+	local ui = ESH.Window and ESH.Window.ui
+	if not (ui and ui.auto and ESH.db) then return end
+	ui.auto.on:SetChecked(A.on())
+	ui.auto.price:SetChecked(A.priceOn())
+	ui.auto.cut:SetChecked(A.cutOn())
+	local alpha = A.on() and 1 or 0.5
+	for _, k in ipairs({ "price", "cut" }) do
+		ui.auto[k]:SetAlpha(alpha)
+		ui.auto[k].label:SetAlpha(alpha)
+	end
+end
+
+A.buildUI()

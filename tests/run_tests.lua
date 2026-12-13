@@ -2408,6 +2408,71 @@ do
 	C.close()
 end
 
+print("== auto mode: the line picks its own enchants (0.51.0)")
+do
+	local E, A = ESH.Enchants, ESH.Auto
+	local oldSkill, oldCount, oldWords = E.skillUp, E.count, ESH.Pricing.words
+	local oldTicked, oldAll, oldWhisper = { unpack(ESH.char.ticked) }, ESH.db.useAll, ESH.db.kindMessages.WHISPER
+	ESH.db.useAll = false
+	ESH.db.message = "WTS {enchant} - your mats"
+	ESH.db.kindMessages.WHISPER = nil
+	-- Minor Agility orange 2, Lesser Intellect orange 1, Minor Health yellow, Minor Impact none; no mats for Resistance
+	local SKILL = { [7867] = { 0, 2 }, [13622] = { 0, 1 }, [7418] = { 1, 1 } }
+	local COUNT = { [7867] = 3, [13622] = 1, [7418] = 5, [7745] = 2, [7454] = 0 }
+	E.skillUp = function(id) local s = SKILL[id] if s then return s[1], s[2] end end
+	E.count = function(id) return COUNT[id] or 0, "bags" end
+	ESH.Pricing.words = function(id) return { price = "2" .. id .. "c", cutMoney = "1" .. id .. "c" } end
+	local L = function(id) return E.link(id) end
+
+	check(ESH.db.autoOn == false and ESH.db.autoPrice == false and ESH.db.autoCut == false, "auto mode, Price and Cut are off to start with")
+	check(EnchSellerHelperAutoCheck and EnchSellerHelperAutoPrice and EnchSellerHelperAutoCut, "the three ticks are in the list bar")
+	E.untickAll()
+	W.click(EnchSellerHelperAutoCheck)
+	check(ESH.db.autoOn == true and EnchSellerHelperAutoCheck:GetChecked(), "a click turns auto mode on")
+	local order = L(7867) .. " / " .. L(13622) .. " / " .. L(7418)
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "WTS " .. order .. " - your mats", "Say: what you have mats for, best skill-up first (orange 2, orange 1, yellow), none without mats; Minor Impact (no skill-up) would go past 255")
+	check(EnchSellerHelperListSay:IsEnabled() and EnchSellerHelperListWhisper:IsEnabled(), "nothing ticked, yet the bar's buttons work")
+	check(win.ui.tickCount:GetText():find("Auto: 3 enchants", 1, true) ~= nil and win.ui.preview:GetText():find(L(7418), 1, true) ~= nil, "the bar and the preview show the auto line")
+	W.sent = {}
+	W.click(EnchSellerHelperListYell)
+	check(lastSent() and lastSent().chatType == "YELL" and lastSent().msg == "WTS " .. order .. " - your mats", "the bar's Yell sends it, from the click")
+	check(ESH.label(ESH.LIST) == "your auto line", "it is called your auto line")
+
+	-- a whisper keeps what the class wants
+	check(ESH.buildMessage("auto:MAGE", "WHISPER") == "WTS " .. L(13622) .. " - your mats", "a mage: only Intellect")
+	check(ESH.buildMessage("auto:ROGUE", "WHISPER") == "WTS " .. L(7867) .. " / " .. L(7745) .. " - your mats", "a rogue: Agility and the weapon enchant, best skill-up first")
+	ESH.Nearby.see("Lightbringer", nil, "near", { class = "PALADIN" })
+	check(ESH.Whisper.idFor("lightbringer", ESH.LIST) == "auto:PALADIN" and ESH.Whisper.idFor("nobody-known", nil) == "auto", "the whisper list asks for their class's auto line (unknown: all of it)")
+	COUNT[13622] = 0
+	local none, why = ESH.buildMessage("auto:MAGE", "WHISPER")
+	check(none == nil and why:find("a Mage wants", 1, true) ~= nil, "no Intellect mats: a mage gets nothing, and why: " .. tostring(why))
+	COUNT[13622] = 1
+
+	-- Price and Cut
+	W.click(EnchSellerHelperAutoPrice)
+	check(ESH.buildMessage("auto:MAGE", "WHISPER") == "WTS " .. L(13622) .. " 213622c - your mats", "Price: the price right after each enchant")
+	W.click(EnchSellerHelperAutoCut)
+	check(ESH.buildMessage("auto:MAGE", "WHISPER") == "WTS " .. L(13622) .. " 113622c (" .. ESH.Pricing.cutNote() .. ") - your mats", "Cut: the price at the cut, and the cut once after the list")
+	W.click(EnchSellerHelperAutoPrice)
+	W.click(EnchSellerHelperAutoCut)
+
+	-- as many as fit in 255
+	ESH.db.message = string.rep("x", 255 - 20 - #L(7867) - #L(7745)) .. " {enchant}"
+	local msg, _, ids = A.build(ESH.db.message, nil)
+	check(msg and #msg <= 255 and #ids >= 1 and ids[1] == 7867, "a long line: as many as fit, the best first (" .. tostring(ids and #ids) .. ", " .. tostring(msg and #msg) .. " chars)")
+	ESH.db.message = string.rep("x", 254)
+	local long, why2 = ESH.buildMessage(ESH.LIST, "SAY")
+	check(long == nil and why2:find("too long", 1, true) ~= nil, "a line with no room for even one: refused, and why")
+	ESH.db.message = "WTS {enchant} - your mats"
+
+	W.click(EnchSellerHelperAutoCheck)
+	check(ESH.db.autoOn == false and ESH.Whisper.idFor("nobody-known", ESH.LIST) == ESH.LIST, "off again: the ticked list as before")
+	E.skillUp, E.count, ESH.Pricing.words = oldSkill, oldCount, oldWords
+	for _, id in ipairs(oldTicked) do E.tick(id, true) end
+	ESH.db.useAll, ESH.db.kindMessages.WHISPER = oldAll, oldWhisper
+	ESH.refresh()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

@@ -773,7 +773,10 @@ function Win.paintLines()
 		if not id then for _, r in ipairs(ui.list) do if r.id then id = r.id break end end end
 		links, ids = id and ESH.Enchants.link(id), { id }
 	end
+	local auto = ESH.Auto and ESH.Auto.on() -- (0.51.0) the lines as auto mode fills them
+	if auto then links, many = true, true end
 	local function Out(kind)
+		if auto then return ESH.Auto.build(Effective(kind), nil) end
 		if not links then return nil end
 		local key = (kind == "ALL" or ESH.db.useAll or Typed(kind) == "") and "ALL" or kind
 		return ESH.fill(Effective(kind), links, ids, ESH.priceAfterOn(key))
@@ -802,6 +805,18 @@ function Win.paintLines()
 	local kind = ESH.db.useAll and "ALL" or ui.previewKind or "SAY"
 	local word = (ESH.db.useAll and "Every button") or (kind == "ALL" and "All") or ESH.KINDS[kind]
 	local out, why, left = Out(kind)
+	if auto then
+		local n = type(left) == "table" and #left or 0
+		ui.tickCount:SetText(out and ("Auto: %d enchant%s |cff888888(%d/%d)|r"):format(n, n == 1 and "" or "s", #out, ESH.MAX_CHAT) or "Auto: |cffff6060nothing to send|r")
+		if out then
+			ui.preview:SetText(("%s, auto (%s): %s"):format(word, Len(out), out))
+			ui.previewFull = ("%s, auto mode (%s); a whisper keeps only what their class wants:\n\n|cffffffff%s|r"):format(word, Len(out), out)
+		else
+			ui.preview:SetText(("|cffff6060%s will not send: %s|r"):format(word, tostring(why)))
+			ui.previewFull = ui.preview:GetText()
+		end
+		return
+	end
 	local leftOut = (many and left and left > 0) and ("  |cff888888(leaves out %d of the ticked)|r"):format(left) or ""
 	if #ticked == 0 then
 		ui.tickCount:SetText("|cff888888Tick enchants to send several in one line.|r")
@@ -856,6 +871,11 @@ function Win.refresh()
 	for kind, b in pairs(ui.listSend) do b:SetEnabled(#ticked > 0 or ESH.onlyNamed((ESH.lineFor(kind)))) end
 	-- (0.20.0) the whisper list is of use with nothing ticked when a class has a whisper of its own
 	if ESH.Classes and ESH.Classes.any() then ui.listSend.WHISPER:SetEnabled(true) end
+	-- (0.51.0) auto mode picks its own enchants: the bar is always on (Auto.lua)
+	if ESH.Auto then
+		ESH.Auto.paint()
+		if ESH.Auto.on() then for _, b in pairs(ui.listSend) do b:SetEnabled(true) end end
+	end
 	Win.paintLines()
 
 	for i, row in ipairs(ui.rows) do
