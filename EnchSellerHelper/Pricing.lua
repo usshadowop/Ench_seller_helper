@@ -16,6 +16,8 @@
 	     shards only, so a vial, a fang or an orb has no price from it.
 	  3. "last": Disenchant Flips' newest reading, however old (its age goes with it).
 	  4. "tsm": TradeSkillMaster's DBMarket, when TSM is installed.
+	  (0.43.0) "ah": this addon's own auction house scan of every material (Scan.lua), the lowest price listed. A
+	  scan up to Scan.FRESH_HOURS (24) old comes right after "yours"; an older one after Disenchant Flips, before TSM.
 	  A material slot the game lets you fill with one of several items takes the cheapest priced one.
 	  Another addon's saved prices load only while that addon is enabled, so with Disenchant Flips off, only your
 	  own prices and TSM's are there.
@@ -132,6 +134,10 @@ end
 function Pr.matPrice(itemID)
 	local own = ESH.db and ESH.db.matPrices and tonumber(ESH.db.matPrices[itemID])
 	if own and own > 0 then return own, "yours", {} end
+	-- (0.43.0) this addon's own auction house scan (Scan.lua): up to a day old first, older after Disenchant Flips
+	local scanned, sinfo
+	if ESH.Scan then scanned, sinfo = ESH.Scan.price(itemID) end
+	if scanned and sinfo.age < ESH.Scan.FRESH_HOURS * 3600 then return scanned, "ah", sinfo end
 	local df = Pr.flips()
 	if df then
 		local found = {}
@@ -147,6 +153,7 @@ function Pr.matPrice(itemID)
 			end
 		end
 	end
+	if scanned then return scanned, "ah", sinfo end
 	local tsm = _G.TSM_API and _G.TSM_API.GetCustomPriceValue
 	if tsm then
 		local ok, v = pcall(tsm, "DBMarket", "i:" .. itemID)
@@ -160,6 +167,7 @@ function Pr.sourceText(kind, info)
 	info = info or {}
 	if kind == "yours" then return "your price" end
 	if kind == "tsm" then return "TSM market" end
+	if kind == "ah" then return ("AH scan %s, %d up"):format(ESH.ago(info.age or 0), info.n or 0) end
 	local where = info.other and (" at the " .. Pr.houseName(info.house)) or ""
 	if kind == "live" then
 		return ("live%s, %d reading%s"):format(where, info.n or 0, info.n == 1 and "" or "s")
@@ -209,7 +217,7 @@ function Pr.cost(recipeID)
 		parts[#parts + 1] = part
 	end
 	if #missing > 0 then
-		return nil, ("no price for %s (open the auction house with Disenchant Flips on, or type a price for it in the Price box)"):format(table.concat(missing, ", ")), parts
+		return nil, ("no price for %s (open the auction house with this addon's window open to scan it, or type a price for it in the Price box)"):format(table.concat(missing, ", ")), parts
 	end
 	return total, nil, parts
 end
@@ -541,13 +549,9 @@ function Pr.paint()
 	local e = ESH.Enchants.get(id)
 	if not e then box:Hide() return end
 	ui.title:SetText("Price: " .. tostring(e.name))
+	-- (0.43.0) the last AH scan, and where the other prices come from
 	local df = Pr.flips()
-	if df then
-		local ok, house = pcall(function() return df.House.current() end)
-		ui.source:SetText(("Market prices: Disenchant Flips' scans (%s here), else TSM. A price you type beside a material is used instead."):format(Pr.houseName(ok and house or "faction")))
-	else
-		ui.source:SetText("|cffff9933Disenchant Flips is not loaded|r: market prices come from TSM only (if installed). Type a price beside a material to use yours.")
-	end
+	ui.source:SetText(ESH.Scan.summary() .. (df and " Then Disenchant Flips, then TSM." or " Then TSM (Disenchant Flips is not loaded).") .. " A price you type beside a material wins.")
 
 	local price, cost, pct, parts = Pr.price(id)
 	local why
@@ -564,7 +568,8 @@ function Pr.paint()
 		if p then
 			m.name:SetText(("%d x %s"):format(p.need, p.name))
 			if p.each then
-				local color = (p.kind == "live" or p.kind == "yours") and "" or "|cffffd100"
+				local fresh = p.kind == "ah" and p.info and (p.info.age or 0) < ESH.Scan.FRESH_HOURS * 3600
+				local color = (p.kind == "live" or p.kind == "yours" or fresh) and "" or "|cffffd100"
 				m.value:SetText(("%s%s = %s|r  |cff999999%s|r"):format(color, Pr.money(p.each), Pr.money(p.sum), Pr.sourceText(p.kind, p.info)))
 			else
 				m.value:SetText("|cffff6060no price|r")

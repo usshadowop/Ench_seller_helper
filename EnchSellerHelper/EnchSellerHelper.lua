@@ -67,6 +67,7 @@ local DEFAULTS = {
 	priceDefault = 0,    -- (0.26.0) the percent for an enchant without one of its own
 	priceOn = {},        -- (0.26.0) [recipeID] = true: that enchant's own buttons send the price line
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
+	ahScan = {},         -- (0.43.0) ["realm-faction"] = { at, asked, found, none, unloaded, prices = { [itemID] = { p, n, t } }, levels = { [itemID] = level } } (Scan.lua)
 	warnNoMats = true,   -- (0.42.0) ask before sending a line with an enchant you have no materials for (Settings)
 	thanksOn = false,    -- (0.41.0) whisper a thank-you when you click Trade in a trade you enchanted in (Given.lua)
 	thanksLine = "Thanks! Enjoy your {enchant}.",
@@ -511,6 +512,7 @@ local function Help()
 	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
 	ESH.print("  /esh price <enchant name>  - the Price box: what an enchant's materials cost, your price, the price line")
+	ESH.print("  /esh mats | scan          - material prices and the last AH scan; scan: scan the auction house now")
 	ESH.print("  /esh pricepct <+n|-n>      - the price, in percent over or under the mat cost, for enchants without their own (now %s)", ESH.Pricing.pctText(ESH.db.priceDefault))
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
 	ESH.print("  /esh scale <percent>      - the main window's size, %d to %d (now %d%%)", math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5), math.floor(ESH.scale() * 100 + 0.5))
@@ -563,6 +565,9 @@ function ESH.slash(msg)
 		if ESH.Find then ESH.Find.toggle() end
 	elseif cmd == "price" or cmd == "prices" then
 		ESH.Pricing.slash(rest)
+	elseif cmd == "mats" or cmd == "scan" then -- (0.43.0) Scan.lua
+		if cmd == "scan" then local ok, why = ESH.Scan.start(); if not ok and why then ESH.print("AH scan: %s.", why) end end
+		ESH.Scan.open()
 	elseif cmd == "pricepct" then
 		local n = ESH.Pricing.parsePct(rest)
 		if n then ESH.db.priceDefault = n; ESH.refresh() end

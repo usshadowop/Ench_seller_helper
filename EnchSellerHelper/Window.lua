@@ -363,6 +363,11 @@ do -- Find, All recipes, Open Enchanting
 	classes:SetPoint("RIGHT", settings, "LEFT", -6, 0)
 	classes:SetScript("OnClick", function() ESH.Classes.toggle() end)
 	Tip(classes, "Class whispers: give a class a whisper of its own, with its own enchants. Someone of that class on the whisper list (or your target, with the Whisper target macro) is whispered that instead of the ticked list.")
+	-- (0.43.0) the auction house scan of your materials (Scan.lua)
+	local mats = Button(body, "AH mats", 70, "EnchSellerHelperMatsButton")
+	mats:SetPoint("RIGHT", classes, "LEFT", -6, 0)
+	mats:SetScript("OnClick", function() ESH.Scan.toggle() end)
+	Tip(mats, "Every material your recipes take, with its price and where the price comes from, and when the auction house was last scanned. With this window open at the auction house, the addon scans the materials' prices by itself.")
 	Tip(settings, "The settings (the cog in the title bar opens them too): the window's size, open the whisper list with this window, the answers box, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel, the universal cut.")
 end
 
@@ -887,7 +892,7 @@ function Win.refresh()
 	end
 	local skill = ESH.char.skill and ("Enchanting " .. ESH.char.skill .. "/" .. tostring(ESH.char.maxSkill or "?")) or "Enchanting"
 	local read = ESH.char.readAt and (", read " .. ESH.ago(time() - ESH.char.readAt)) or ""
-	ui.status:SetText(("%d enchant(s) listed. %s%s. Shift-click a name to link it in chat; Cast casts it."):format(count, skill, read))
+	ui.status:SetText(("%d enchant(s) listed. %s%s; %s. Shift-click a name to link it in chat; Cast casts it."):format(count, skill, read, ESH.Scan and ESH.Scan.short() or ""))
 	ui.drawing = false
 end
 table.insert(ESH.refreshers, Win.refresh)

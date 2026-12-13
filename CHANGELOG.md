@@ -3,9 +3,34 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.42.0
+## 0.43.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: with the addon's window open at the auction house, pull in the prices of every material your enchants
+take, and show when the last scan ran and which prices are being used.**
+
+- **Open the auction house with the Ench Seller Helper window open** and it asks the auction house for the lowest
+  price of every material your known recipes take (dusts, essences, shards, vials, orbs, everything): one quick
+  request for up to 100 materials. It does this once per visit, when the last scan is over 10 minutes old.
+- New **AH mats** button in the main window (left of Classes), also `/esh mats`: a window listing every material,
+  its price, where that price comes from, and how many of your recipes use it. At the top: when the last scan ran
+  and how many materials were listed. **Scan now** scans again at once (`/esh scan` does too).
+- **Which price is used**, in order: a price you typed in the Price box; this scan (up to a day old); Disenchant
+  Flips; an older scan; TSM. The Price box now says when the last scan ran, and each material there shows "AH scan
+  5 min ago, 120 up" when its price comes from the scan. The main window's bottom line says how old the scan is.
+- The scan's answer also shows up in the game's own Browse tab (the game shows any search there), so you will see
+  your materials listed there after a scan. That is expected.
+- Prices are kept per realm and faction. The neutral auction houses (Booty Bay and the like) are not told apart
+  from your faction's.
+- **Watch for:** "x of y materials listed" in the AH mats window. If a material you know is up shows "none listed",
+  tell me which one: the scan builds each item's search key from its item level, which is how Forever files
+  materials as far as Item Sniper found, but this addon has not tried it in game yet.
+- Not tested in game. Saved settings: one new table (`ahScan`, the scanned prices); nothing old changed.
+
+## 0.42.0
+
+Build: `f0a7ec38` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/f0a7ec38ca15d7cb522060c5196f226f9ab37c86.zip))
 
 **Your asks: a warning before advertising an enchant you have no materials for, with an option to turn it off.**
 

@@ -557,4 +557,40 @@ C_Spell = { GetSpellLink = function(id)
 	return W.spellLink(id, W.spellNames[id])
 end }
 
+-- (0.43.0) Item info and the auction house, as far as Scan.lua uses them.
+-- GetItemInfo(id): name, link, quality, itemLevel, ... ; nil until the client has the item [doc: ItemDocumentation,
+-- forever branch]. W.itemLevels[id] = level (nil: not loaded yet; RequestLoadItemDataByID lands it in W.loadRequests).
+W.itemLevels, W.loadRequests = {}, {}
+C_Item.GetItemInfo = function(id)
+	local level = W.itemLevels[id]
+	if level then return W.itemNames[id] or ("item " .. id), nil, 1, level end
+end
+C_Item.RequestLoadItemDataByID = function(id) W.loadRequests[#W.loadRequests + 1] = id end
+-- C_AuctionHouse [doc: AuctionHouseDocumentation.lua, forever branch]: MakeItemKey(itemID, itemLevel, suffix) ->
+-- { itemID, itemLevel, itemSuffix, battlePetSpeciesID }; SearchForItemKeys(keys, sorts), not restricted, answered by
+-- AUCTION_HOUSE_BROWSE_RESULTS_UPDATED and read with GetBrowseResults() -> { itemKey, totalQuantity, minPrice, ... };
+-- HasFullBrowseResults(); IsThrottledMessageSystemReady(). Forever files commodities under the key with the item's
+-- level [game: wow_addon_notes quick start, section 5]: W.ah.listed[id] = { level, minPrice, totalQuantity } answers
+-- only a key with that level. W.ah.searches: every SearchForItemKeys, { keys, hw }. W.answerAH() answers the last.
+W.ah = { listed = {}, searches = {}, ready = true, results = {}, full = true }
+C_AuctionHouse = {
+	MakeItemKey = function(id, level, suffix) return { itemID = id, itemLevel = level or 0, itemSuffix = suffix or 0, battlePetSpeciesID = 0 } end,
+	SearchForItemKeys = function(keys, sorts) W.ah.searches[#W.ah.searches + 1] = { keys = keys, sorts = sorts, hw = W.hw } end,
+	GetBrowseResults = function() return W.ah.results end,
+	HasFullBrowseResults = function() return W.ah.full end,
+	IsThrottledMessageSystemReady = function() return W.ah.ready end,
+}
+function W.answerAH()
+	local q = W.ah.searches[#W.ah.searches]
+	W.ah.results = {}
+	for _, key in ipairs(q and q.keys or {}) do
+		local l = W.ah.listed[key.itemID]
+		if l and l.level == key.itemLevel then
+			W.ah.results[#W.ah.results + 1] = { itemKey = key, minPrice = l.minPrice, totalQuantity = l.totalQuantity, containsOwnerItem = false }
+		end
+	end
+	W.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+end
+Enum.AuctionHouseSortOrder = { Price = 0, Name = 1 }
+
 return W

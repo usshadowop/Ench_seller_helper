@@ -2134,6 +2134,108 @@ do
 	win.refresh()
 end
 
+print("== the auction house scan of every material (0.43.0)")
+do
+	local Pr, S = ESH.Pricing, ESH.Scan
+	if not win.isShown() then W.slash("") end
+	ESH.db.matPrices, ESH.db.ahScan = {}, {}
+	ESH.char.enchants[7418].reagents = { { items = { 10940 }, need = 1 } }
+	ESH.char.enchants[7867].reagents = { { items = { 10940 }, need = 6 }, { items = { 10938 }, need = 2 } }
+	ESH.char.enchants[7454].reagents = { { items = { 3371 }, need = 1 }, { items = { 10938 }, need = 1 } } -- an empty vial: Disenchant Flips never prices it
+	for id, e in pairs(ESH.char.enchants) do if id ~= 7418 and id ~= 7867 and id ~= 7454 then e.reagents = nil end end
+	W.itemNames[3371] = "Empty Vial"
+	local ids, uses = S.mats()
+	check(#ids == 3 and uses[10940] == 2 and uses[10938] == 2 and uses[3371] == 1, "the materials of every recipe on the list, each once, with how many recipes use it")
+
+	W.ah.searches = {}
+	W.run(1)
+	check(#W.ah.searches == 0, "no scan while the auction house is closed")
+	S.open()
+	check(S.ui.summary:GetText():find("No AH scan yet", 1, true) ~= nil and not EnchSellerHelperMatsScan:IsEnabled(), "the AH mats window: no scan yet, Scan now off away from the auction house")
+
+	-- the auction house opens with the window open; the vial's item data is not loaded yet
+	W.itemLevels = { [10940] = 15, [10938] = 20 }
+	W.ah.listed = { [10940] = { level = 15, minPrice = 40, totalQuantity = 300 }, [3371] = { level = 5, minPrice = 4, totalQuantity = 80 } }
+	W.fire("AUCTION_HOUSE_SHOW")
+	W.run(1)
+	check(#W.ah.searches == 0 and S.busy() and S.state == "loading" and #W.loadRequests > 0, "first the item data the game has not loaded is asked for and waited for")
+	W.itemLevels[3371] = 5
+	W.run(1)
+	local q = W.ah.searches[1]
+	check(#W.ah.searches == 1 and q and #q.keys == 3 and not q.hw, "then one SearchForItemKeys for all three, from no click (it is not restricted)")
+	local levels = {}
+	for _, k in ipairs(q and q.keys or {}) do levels[k.itemID] = k.itemLevel end
+	check(levels[10940] == 15 and levels[3371] == 5, "each key carries the item's level (Forever files commodities so)")
+	check(S.ui.summary:GetText():find("asked for 3 materials", 1, true) ~= nil, "the window says it is asking")
+	W.answerAH()
+	check(not S.busy(), "the answer ends the scan")
+	local each, kind, info = Pr.matPrice(3371)
+	check(each == 4 and kind == "ah" and info.n == 80 and Pr.sourceText(kind, info) == "AH scan 0 s ago, 80 up", "the vial now has a price: the lowest listed, from the scan")
+	check(Pr.matPrice(10938) == nil, "the essence is not listed: still no price")
+	local h = S.house()
+	check(h.at and h.found == 2 and h.asked == 3 and h.prices[10938].n == 0, "kept: when, 2 of 3 listed, the essence as none listed")
+	check(S.ui.summary:GetText():find("Last AH scan 0 s ago: 2 of 3 materials listed", 1, true) ~= nil, "the window: when the last scan ran, and how many were listed")
+	local seen = {}
+	for _, r in ipairs(S.ui.rows) do if r.name:IsShown() then seen[r.name:GetText()] = r end end
+	check(seen["Empty Vial"] and seen["Empty Vial"].each:GetText() == "4c" and seen["Empty Vial"].from:GetText():find("AH scan", 1, true)
+		and seen["Lesser Magic Essence"] and seen["Lesser Magic Essence"].from:GetText():find("none listed at the last scan", 1, true),
+		"each material's row: its price and where it comes from, or none listed")
+	check(win.ui.status:GetText():find("AH scan 0 s ago", 1, true) ~= nil, "the main window's status line names the last scan")
+
+	-- once per visit, and not again within ten minutes
+	W.run(5)
+	check(#W.ah.searches == 1, "one scan per visit")
+	W.fire("AUCTION_HOUSE_CLOSED")
+	W.fire("AUCTION_HOUSE_SHOW")
+	W.run(1)
+	check(#W.ah.searches == 1, "back at the auction house within 10 minutes: no new scan by itself")
+	-- Scan now: asks again; a closed gate waits for it
+	W.ah.ready = false
+	check(EnchSellerHelperMatsScan:IsEnabled(), "Scan now is on at the auction house")
+	W.click(EnchSellerHelperMatsScan)
+	W.run(1)
+	check(#W.ah.searches == 1 and S.state == "waiting", "Scan now waits while the auction house's gate is closed")
+	W.ah.ready = true
+	W.fire("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+	check(#W.ah.searches == 2, "and asks when it opens")
+	W.ah.listed[10938] = { level = 20, minPrice = 130, totalQuantity = 12 }
+	W.answerAH()
+	each, kind = Pr.matPrice(10938)
+	check(each == 130 and kind == "ah", "a material listed since is priced")
+
+	-- the Price box names the scan and uses it; a typed price still wins; Disenchant Flips comes after a fresh scan
+	Pr.open(7454)
+	check(Pr.ui.source:GetText():find("Last AH scan", 1, true) ~= nil, "the Price box says when the last scan ran")
+	check(Pr.ui.mats[1].value:GetText():find("4c = 4c", 1, true) and Pr.ui.mats[1].value:GetText():find("AH scan", 1, true), "and shows each material's scanned price and its source")
+	local cost = Pr.cost(7454)
+	check(cost == 134, "the enchant's mat cost comes from the scan: 4c + 1s 30c")
+	ESH.db.matPrices[3371] = 10
+	check(select(2, Pr.matPrice(3371)) == "yours", "a typed price still comes first")
+	ESH.db.matPrices = {}
+	_G.DisenchantFlips = { House = { current = function() return "faction" end, name = function() return "auction house" end },
+		Prices = { price = function(id) if id == 10938 then return 150, "live", 5, 3 end end } }
+	check(select(2, Pr.matPrice(10938)) == "ah", "a scan less than a day old comes before Disenchant Flips")
+	W.now = W.now + 25 * 3600
+	check(select(2, Pr.matPrice(10938)) == "live" and select(2, Pr.matPrice(3371)) == "ah", "a day later Disenchant Flips comes first; the old scan still prices what it does not read")
+	_G.DisenchantFlips = nil
+
+	-- the auction house closing mid-scan gives up quietly
+	W.click(EnchSellerHelperMatsScan)
+	W.fire("AUCTION_HOUSE_CLOSED")
+	check(not S.busy() and S.ui.summary:GetText():find("closed before the scan finished", 1, true) ~= nil, "closing the auction house mid-scan stops it, and says so")
+	W.run(1)
+	-- /esh mats
+	S.close()
+	W.slash("mats")
+	check(S.isOpen(), "/esh mats opens the window")
+	W.click(EnchSellerHelperMatsCloseButton)
+	check(not S.isOpen(), "Close closes it")
+	check(#W.violations == 0, "no restricted call along the way")
+	Pr.close()
+	ESH.char.enchants[7454].reagents = nil
+	ESH.db.ahScan = {}
+end
+
 print("== the universal cut in Settings, {cut} / [cut] and the Cut button (0.27.0, 0.29.0)")
 do
 	local Pr = ESH.Pricing
