@@ -3,9 +3,20 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.56.2
+## 0.56.3
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your report: hovering Loc showed no tooltip.**
+
+- Hovering the word beside a bar tick (Auto, Price, Cut, Loc) now shows its tooltip; before, only the little box
+  itself did. A click on the word ticks it too. Loc's tooltip also explains `{loc}` and says which code you would
+  get where you stand.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.56.2
+
+Build: `7e4e5a3` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/7e4e5a33d41fe205bc895cebcde105e88a8a8b5d.zip))
 
 **Your ask: make the words yellow, each with its explanation, one per line.**
 

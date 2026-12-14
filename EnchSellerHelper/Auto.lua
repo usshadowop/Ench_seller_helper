@@ -179,6 +179,12 @@ function A.buildUI()
 		label:SetPoint("LEFT", b, "RIGHT", 0, 0)
 		label:SetText(text)
 		ESH.tip(b, tip)
+		-- (0.56.2, the owner: hovering "Loc" showed nothing) the word beside the tick is part of it: its tooltip and
+		-- a click on the word work too (the game's own option ticks do the same)
+		if b.SetHitRectInsets then
+			local w = (label.GetStringWidth and label:GetStringWidth()) or 0
+			b:SetHitRectInsets(0, -((w > 0 and w or #text * 6) + 4), 0, 0)
+		end
 		b.label = label
 		return b
 	end
@@ -197,7 +203,8 @@ function A.buildUI()
 	local loc = Tick("EnchSellerHelperLocCheck", 168, "Loc", function()
 		local code = ESH.locCode()
 		return ("Loc: every line you send (Say, Yell, Trade, whispers, auto, class whispers, the price line) starts with the city you are in, so buyers know where to come:\n\n" ..
-			"|cffffffffUC-|r Undercity, |cffffffffTB-|r Thunder Bluff, |cffffffffOrg-|r Orgrimmar.\n\nAnywhere else nothing is put in front. Now: %s"):format(
+			"|cffffffffUC-|r Undercity, |cffffffffTB-|r Thunder Bluff, |cffffffffOrg-|r Orgrimmar.\n\nAnywhere else nothing is put in front.\n\n" ..
+			"|cffffd100{loc}|r in a line (the Auto line's Loc button puts it in) puts the code there instead of in front.\n\nWhere you are now: %s"):format(
 			code and ("|cff40ff40" .. code .. "-|r") or "|cff888888not in one of those cities|r")
 	end, "locOn")
 	ui.auto = { on = auto, price = price, cut = cut, loc = loc }
