@@ -39,8 +39,9 @@
 local ESH = _G.EnchSellerHelper
 local Win = {}
 ESH.Window = Win
+function Win.lineWord(kind) return (kind == "ALL" and "All") or (kind == "AUTO" and "Auto") or ESH.KINDS[kind] end
 
-local WIDTH, ROW_H, ROWS, ROWS_Y = 818, 22, 15, -216
+local WIDTH, ROW_H, ROWS, ROWS_Y = 818, 22, 15, -238 -- (0.55.0: 22 lower, for the Auto line)
 -- (0.16.0) the room a name has when the game has not laid the row out yet: the row (WIDTH - 40) less the tick box,
 -- icon and skill-up arrow (70; 0.24.0: Cast before them, 48 more) and the buttons (270; 0.24.0: the variable, 70
 -- more; 0.26.0: the price, 62 more) and a gap
@@ -247,11 +248,15 @@ do -- the title, the default message and its preview
 		YELL = "What Yell sends. Empty: the All line.",
 		TRADE = "What Trade sends. Empty: the All line.",
 		WHISPER = "What a whisper sends (the whisper list, the Whisper target macro). Empty: the All line.",
+		AUTO = "The Auto line (0.55.0): while Auto is ticked on the bar below, the bar's Say, Yell, Trade and Whisper, the macros and the whisper list all send this line, whichever button. Auto off: each button sends its own line above, as before. Empty: each button's own line in auto mode too.\n\n" ..
+			"{enchant} is where the auto list goes (each enchant's price after it when Price is ticked), {loc} the city code (Loc ticked), {cutnote} the cut in brackets (Cut ticked). Ticking Loc or Cut puts its word in, unticking takes it out; type your own words in between.",
 	}
 	local KEYS = { "ALL", unpack(ESH.LINE_KINDS) }
+	KEYS[#KEYS + 1] = "AUTO" -- (0.55.0) under Whisper
 	for i, kind in ipairs(KEYS) do
 		local y = -33 - (i - 1) * 22
-		local word = kind == "ALL" and "All" or ESH.KINDS[kind]
+		local word = Win.lineWord(kind)
+		local isAuto = kind == "AUTO"
 		local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		label:SetPoint("TOPLEFT", 34, y - 5)
 		label:SetText(word .. ":")
@@ -262,17 +267,21 @@ do -- the title, the default message and its preview
 		edit:SetMaxLetters(ESH.MAX_CHAT)
 		local hint = edit:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 		hint:SetPoint("LEFT", 2, 0)
-		hint:SetText("empty: sends the All line")
+		hint:SetText(isAuto and "empty: each button's own line" or "empty: sends the All line")
 		hint:Hide()
 		local len = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 		len:SetWidth(72)
 		len:SetJustifyH("LEFT")
 		len:SetWordWrap(false)
-		local function Kept() return kind == "ALL" and ESH.db.message or (ESH.db.kindMessages[kind] or "") end
+		local function Kept()
+			if isAuto then return ESH.db.autoLine or "" end
+			return kind == "ALL" and ESH.db.message or (ESH.db.kindMessages[kind] or "")
+		end
 		-- (0.18.0) kept as typed: clicking a button does not take the focus off a box in this game, so a line kept
 		-- only on Enter would send the old text from a click straight after typing
 		local function Keep(self)
-			if kind == "ALL" then ESH.setDefaultTemplate(self:GetText()) else ESH.setLine(kind, self:GetText()) end
+			if isAuto then ESH.setAutoLine(self:GetText())
+			elseif kind == "ALL" then ESH.setDefaultTemplate(self:GetText()) else ESH.setLine(kind, self:GetText()) end
 		end
 		local function Save(self) Keep(self); self:SetText(Kept()) end
 		local before -- the line when you clicked into it: Escape puts it back
@@ -287,6 +296,29 @@ do -- the title, the default message and its preview
 		edit:SetScript("OnTextChanged", function(self, userInput)
 			if userInput and ESH.db then Keep(self) else Win.paintLines() end
 		end)
+		if isAuto then
+			-- (0.55.0) the Auto line's own buttons: {loc}, {enchant}, {cutnote} at the cursor; no 1/2/3, Price or $ (auto
+			-- mode picks the enchants; Price on the bar puts each one's price after it)
+			Tip(edit, LINE_TIP.AUTO .. "\n\nKept as you type; Escape puts back what was there.")
+			local prev = edit
+			for n, spec in ipairs({ { "Loc", "{loc}", 34, "Puts {loc} in the Auto line, where the cursor is: the city code (UC-, TB-, Org-) while Loc is ticked, nothing otherwise. With {loc} in the line the code goes there instead of in front." },
+				{ "All", "{enchant}", 30, "Puts {enchant} in the Auto line, where the cursor is: the enchants auto mode picks, \" / \" between them, each with its price after it when Price is ticked." },
+				{ "Cut", "{cutnote}", 34, "Puts {cutnote} in the Auto line, where the cursor is: the cut in brackets, \"(25% under AH mat cost)\", while Cut is ticked, nothing otherwise. Without it the cut goes right after the list." } }) do
+				local b = Button(body, spec[1], spec[3], ("EnchSellerHelperSlotAuto%s"):format(spec[1]))
+				b:SetPoint("LEFT", prev, "RIGHT", n == 1 and 6 or 2, 0)
+				b:SetScript("OnClick", function() Win.putText(edit, spec[2]); Keep(edit) end)
+				Tip(b, spec[4])
+				prev = b
+			end
+			len:SetPoint("LEFT", prev, "RIGHT", 10, 0)
+			local lenHover = CreateFrame("Frame", "EnchSellerHelperLineLenAuto", body)
+			lenHover:SetPoint("TOPLEFT", len, "TOPLEFT", 0, 4)
+			lenHover:SetPoint("BOTTOMRIGHT", len, "BOTTOMRIGHT", 0, -4)
+			lenHover:EnableMouse(true)
+			ui.lines[kind] = { edit = edit, label = label, len = len, hint = hint, kept = Kept, keep = Keep }
+			local lineRef = ui.lines[kind]
+			Tip(lenHover, function() return lineRef.full end)
+		else
 		Tip(edit, LINE_TIP[kind] .. "\n\n{enchant} is where the link goes (without it, in front). {enchant1}, {enchant2} ... are the first, second ... ticked enchant (the number on its icon), so you can put words between them: the 1, 2 and 3 buttons put them in. {bracer1}, {boots2} ... (the button beside each enchant) is that enchant, ticked or not. Kept as you type; Escape puts back what was there.")
 
 		-- (0.18.0) 1, 2, 3: put {enchant1}, {enchant2}, {enchant3} in the line where the cursor is
@@ -342,10 +374,11 @@ do -- the title, the default message and its preview
 		local lineRef = ui.lines[kind]
 		Tip(lenHover, function() return lineRef.full end)
 		if kind == "ALL" then ui.edit = edit end
+		end
 	end
 
 	local preview = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	preview:SetPoint("TOPLEFT", 14, -146)
+	preview:SetPoint("TOPLEFT", 14, -168)
 	preview:SetPoint("RIGHT", win, "RIGHT", -14, 0)
 	preview:SetJustifyH("LEFT")
 	preview:SetWordWrap(false)
@@ -361,11 +394,11 @@ end
 
 do -- Find, All recipes, Open Enchanting
 	local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	label:SetPoint("TOPLEFT", 12, -168)
+	label:SetPoint("TOPLEFT", 12, -190)
 	label:SetText("Find:")
 	local find = CreateFrame("EditBox", "EnchSellerHelperFindEdit", body, "InputBoxTemplate")
 	find:SetSize(120, 20)
-	find:SetPoint("TOPLEFT", 50, -163)
+	find:SetPoint("TOPLEFT", 50, -185)
 	find:SetAutoFocus(false)
 	find:SetScript("OnTextChanged", function(self) ui.find = self:GetText() or ""; ui.offset = 0; Win.refresh() end)
 	find:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -375,7 +408,7 @@ do -- Find, All recipes, Open Enchanting
 
 	local all = CreateFrame("CheckButton", "EnchSellerHelperAllCheck", body, "UICheckButtonTemplate")
 	all:SetSize(22, 22)
-	all:SetPoint("TOPLEFT", 182, -162)
+	all:SetPoint("TOPLEFT", 182, -184)
 	all:SetScript("OnClick", function(self) ESH.db.showAll = self:GetChecked() and true or false; ui.offset = 0; Win.refresh() end)
 	Tip(all, "Show every Enchanting recipe you know, rods, wands and oils too, not only the enchants.")
 	local allText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -384,7 +417,7 @@ do -- Find, All recipes, Open Enchanting
 	ui.all = all
 
 	local open = Button(body, "Open Enchanting", 120, "EnchSellerHelperOpenButton")
-	open:SetPoint("TOPRIGHT", -14, -163)
+	open:SetPoint("TOPRIGHT", -14, -185)
 	open:SetScript("OnClick", function() ESH.Enchants.open() end)
 	Tip(open, "Opens your Enchanting window. Your enchants are read each time it opens, so new ones you learn show up here.")
 
@@ -443,13 +476,13 @@ end
 
 do -- the list bar: what is ticked, and the buttons that send it all in one line
 	local count = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	count:SetPoint("TOPLEFT", 14, -194)
+	count:SetPoint("TOPLEFT", 14, -216)
 	count:SetJustifyH("LEFT")
 	count:SetWordWrap(false)
 	ui.tickCount = count
 
 	local untick = Button(body, "Untick all", 80, "EnchSellerHelperUntickButton")
-	untick:SetPoint("TOPRIGHT", -14, -189)
+	untick:SetPoint("TOPRIGHT", -14, -211)
 	untick:SetScript("OnClick", function() ESH.Enchants.untickAll() end)
 	Tip(untick, "Empty the ticked list.")
 	local whisper = Button(body, "Whisper", 66, "EnchSellerHelperListWhisper")
@@ -747,7 +780,7 @@ function Win.putAll(edit) Win.putText(edit, "{enchant}") end
 -- (0.24.0) the line an enchant's variable goes into from the main window: All while it is used for every button,
 -- else the line last clicked into (All to start with)
 function Win.lastLine() return (ESH.db and ESH.db.useAll) and "ALL" or ui.previewKind or "ALL" end
-function Win.lineWord(kind) return kind == "ALL" and "All" or ESH.KINDS[kind] end
+-- Win.lineWord: near the top (the line rows need it)
 
 -- (0.17.0) The lines as typed, each as it would go out now, with the ticked list when two or more are ticked, else
 -- the first enchant listed (or the one ticked): its length right of it, and the line last clicked into in full under
@@ -758,6 +791,12 @@ local function Typed(kind)
 	return t
 end
 local function Effective(kind)
+	-- (0.55.0) in auto mode the Auto line, when it has anything in it, is every button's
+	if ESH.Auto and ESH.Auto.on() and ui.lines.AUTO then
+		local a = ESH.trim(ui.lines.AUTO.edit:GetText() or "")
+		if a ~= "" then return a end
+	end
+	if kind == "AUTO" then return Typed("ALL") end
 	if kind == "ALL" or ESH.db.useAll then return Typed("ALL") end
 	local t = Typed(kind)
 	return t ~= "" and t or Typed("ALL")
@@ -792,6 +831,9 @@ function Win.paintLines()
 	end
 	for kind, line in pairs(ui.lines) do
 		local used = kind == "ALL" or not ESH.db.useAll
+		-- (0.55.0) auto mode with an Auto line: that line is every button's, the others rest
+		local autoLine = auto and ui.lines.AUTO and ESH.trim(ui.lines.AUTO.edit:GetText() or "") ~= ""
+		if kind == "AUTO" then used = auto and true or false elseif autoLine then used = false end
 		local empty = (line.edit:GetText() or "") == ""
 		line.edit:SetAlpha(used and 1 or 0.45)
 		line.label:SetAlpha(used and 1 or 0.45)
@@ -801,14 +843,17 @@ function Win.paintLines()
 		line.len:SetText((not used or not links) and "" or (out and Len(out) or "|cffff6060will not send|r"))
 		-- (0.48.0) the whole line, for the tooltip on its length
 		local word = Win.lineWord(kind)
-		if not used then line.full = ("%s is not used while every button sends the All line."):format(word)
+		if not used then
+			line.full = (kind == "AUTO" and "The Auto line is used only while Auto is ticked on the bar.")
+				or (autoLine and ("%s is not used while Auto is ticked: every button sends the Auto line."):format(word))
+				or ("%s is not used while every button sends the All line."):format(word)
 		elseif not links then line.full = nil
 		elseif out then line.full = ("%s goes out as (%s):\n\n|cffffffff%s|r"):format(word, Len(out), out)
 		else line.full = ("|cffff6060%s will not send: %s|r"):format(word, tostring(why)) end
 	end
 
 	local kind = ESH.db.useAll and "ALL" or ui.previewKind or "SAY"
-	local word = (ESH.db.useAll and "Every button") or (kind == "ALL" and "All") or ESH.KINDS[kind]
+	local word = (ESH.db.useAll and "Every button") or Win.lineWord(kind)
 	local out, why, left = Out(kind)
 	if auto then
 		local n = type(left) == "table" and #left or 0
@@ -859,7 +904,7 @@ function Win.refresh()
 		if not line.edit:HasFocus() then line.edit:SetText(line.kept()) end
 	end
 	ui.useAll:SetChecked(ESH.db.useAll and true or false)
-	for key, line in pairs(ui.lines) do line.priceAfter:SetChecked(ESH.priceAfterOn(key)) end -- (0.47.0)
+	for key, line in pairs(ui.lines) do if line.priceAfter then line.priceAfter:SetChecked(ESH.priceAfterOn(key)) end end -- (0.47.0)
 	ui.all:SetChecked(ESH.db.showAll and true or false)
 
 	local list, count = ESH.Enchants.rows(ESH.db.showAll, ui.find)

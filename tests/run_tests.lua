@@ -2426,6 +2426,8 @@ do
 	local L = function(id) return E.link(id) end
 
 	check(ESH.db.autoOn == false and ESH.db.autoPrice == false and ESH.db.autoCut == false, "auto mode, Price and Cut are off to start with")
+	check(ESH.db.autoLine == "{enchant}" and EnchSellerHelperMessageEditAuto, "(0.55.0) the Auto line is there, {enchant} to start with")
+	ESH.db.autoLine = "" -- blank: auto mode fills each button's own line (0.51.0), as the tests below expect
 	check(EnchSellerHelperAutoCheck and EnchSellerHelperAutoPrice and EnchSellerHelperAutoCut, "the three ticks are in the list bar")
 	E.untickAll()
 	W.click(EnchSellerHelperAutoCheck)
@@ -2489,6 +2491,25 @@ do
 	W.zone = "Durotar"
 	check(ESH.buildMessage(ESH.LIST, "SAY") == "WTS " .. order .. " - your mats", "another zone: nothing in front")
 	W.click(EnchSellerHelperLocCheck)
+	W.zone = "Stormwind City"
+
+	-- (0.55.0) the Auto line: every button's while Auto is ticked; Loc and Cut put their words in
+	ESH.db.autoLine = "{enchant}"
+	check(ESH.buildMessage(ESH.LIST, "SAY") == order and ESH.buildMessage(ESH.LIST, "TRADE") == order, "the Auto line is every button's")
+	W.zone = "Undercity"
+	W.click(EnchSellerHelperLocCheck)
+	check(ESH.db.autoLine == "{loc}{enchant}", "ticking Loc puts {loc} in front: " .. ESH.db.autoLine)
+	ESH.db.autoLine = "WTS {enchant} {loc} come see me"
+	check(ESH.buildMessage(ESH.LIST, "YELL") == "WTS " .. order .. " UC- come see me", "{loc} where you put it, and not again in front")
+	W.click(EnchSellerHelperAutoCut)
+	check(ESH.db.autoLine == "WTS {enchant} {loc} come see me {cutnote}", "ticking Cut puts {cutnote} at the end: " .. ESH.db.autoLine)
+	ESH.db.autoLine = "WTS {enchant} {cutnote} {loc}"
+	local cm = ESH.buildMessage("auto:MAGE", "WHISPER")
+	check(cm == "WTS " .. L(13622) .. " 113622c (" .. ESH.Pricing.cutNote() .. ") UC-", "the cut where {cutnote} is: " .. tostring(cm))
+	W.click(EnchSellerHelperAutoCut)
+	W.click(EnchSellerHelperLocCheck)
+	check(ESH.db.autoLine == "WTS {enchant}", "unticking takes the words out: " .. ESH.db.autoLine)
+	ESH.db.autoLine = ""
 	W.zone = "Stormwind City"
 
 	W.click(EnchSellerHelperAutoCheck)

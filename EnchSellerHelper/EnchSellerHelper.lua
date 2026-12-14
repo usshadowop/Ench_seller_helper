@@ -76,6 +76,7 @@ local DEFAULTS = {
 	autoOn = false,      -- (0.51.0) auto mode: the list bar, the macros and the whisper list pick the enchants themselves (Auto.lua)
 	autoPrice = false,   -- (0.51.0) auto mode puts each enchant's price after it
 	autoCut = false,     -- (0.51.0) auto mode puts each enchant's price at the universal cut after it, and the cut once
+	autoLine = nil,      -- (0.55.0) the Auto line: every button's while Auto is ticked ({loc}, {enchant}, {cutnote}); set at load (ESH.defaultAutoLine)
 	locOn = false,       -- (0.54.0) the list bar's Loc tick: every line sent starts with the city you are in ("UC-"; ESH.locPrefix)
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
@@ -145,6 +146,7 @@ ESH.on("ADDON_LOADED", function(name)
 	Fill(ESH.db, DEFAULTS)
 	Fill(ESH.char, CHAR_DEFAULTS)
 	if type(ESH.db.message) ~= "string" then ESH.db.message = ESH.DEFAULT_MESSAGE end
+	if type(ESH.db.autoLine) ~= "string" then ESH.db.autoLine = ESH.defaultAutoLine() end -- (0.55.0)
 	-- (0.47.0) 0.46.0's one Settings tick: every line had prices after the links, so every line's tick is on
 	if ESH.db.priceAfterLink then
 		for _, k in ipairs({ "ALL", "SAY", "YELL", "TRADE", "WHISPER" }) do ESH.db.priceAfter[k] = true end
@@ -184,6 +186,39 @@ function ESH.priceAfterFor(kind)
 	return ESH.priceAfterOn(select(2, ESH.lineFor(kind)))
 end
 
+-- (0.55.0) The Auto line, or nil when it is blank (then auto mode fills each button's own line, as in 0.51.0).
+function ESH.autoLine()
+	local t = ESH.db and ESH.db.autoLine
+	if type(t) == "string" and t:match("%S") then return t end
+	return nil
+end
+function ESH.setAutoLine(text)
+	ESH.db.autoLine = ESH.trim(text)
+	ESH.refresh()
+end
+-- the Auto line a first load starts with: the words for what is ticked (the owner's ask: "already have the Loc,
+-- enchant and price / cut fields populated when those are checked"; he types his own words between them)
+function ESH.defaultAutoLine()
+	local t = "{enchant}"
+	if ESH.db and ESH.db.locOn then t = "{loc}" .. t end
+	if ESH.db and ESH.db.autoCut then t = t .. " {cutnote}" end
+	return t
+end
+-- a tick turned on puts its word in the Auto line (Loc in front, Cut at the end) unless it is there; off takes it out.
+-- A blank Auto line stays blank.
+function ESH.autoLineWord(word, on)
+	if not ESH.autoLine() then return end -- blank: the buttons' own lines are used, nothing to put in
+	local t = ESH.db.autoLine
+	local pat = "{" .. word:gsub("%a", function(c) return "[" .. c:upper() .. c:lower() .. "]" end) .. "}"
+	local has = t:find(pat) ~= nil
+	if on and not has then
+		t = (word == "loc") and ("{loc}" .. t) or (ESH.trim(t) .. " {" .. word .. "}")
+	elseif not on and has then
+		t = t:gsub(" ?" .. pat, "")
+	end
+	ESH.db.autoLine = ESH.trim(t)
+end
+
 -- Sets a button's own line; nil or blank: it sends the All line.
 function ESH.setLine(kind, text)
 	text = ESH.trim(text)
@@ -220,7 +255,9 @@ ESH.SLOT = "{[Ee][Nn][Cc][Hh][Aa][Nn][Tt](%d*)}"
 ESH.NAMED = "{(%w+)}"
 -- {enchant...}, and (0.26.0) the price words ({price}, {matcost}, {diff}, {pct}, Pricing.lua): not an enchant's name
 local function IsSlotWord(w)
-	return w:lower():match("^enchant%d*$") ~= nil or (ESH.Pricing ~= nil and ESH.Pricing.isWord(w))
+	local l = w:lower()
+	if l == "loc" or l == "cutnote" then return true end -- (0.55.0) put in by ESH.fill itself
+	return l:match("^enchant%d*$") ~= nil or (ESH.Pricing ~= nil and ESH.Pricing.isWord(w))
 end
 
 -- (0.24.0) true when a line names an enchant by its variable ({bracer1}, or a word that is none: fill says so)
@@ -280,6 +317,17 @@ function ESH.fill(template, links, ids, withPrice)
 		return p and (link .. " " .. p) or link
 	end
 	template = ESH.trim(template)
+	-- (0.55.0) {loc}: the Loc tick's city code there ("UC-", nothing when off or elsewhere; ESH.withLoc then puts
+	-- none in front). {cutnote}: the cut in brackets (Auto's own Fill puts it in only with Cut ticked).
+	local LOC, NOTE = "{[Ll][Oo][Cc]}", "{[Cc][Uu][Tt][Nn][Oo][Tt][Ee]}"
+	if template:find(LOC) then
+		local pre = ESH.locPrefix()
+		template = ESH.trim(template:gsub(LOC, function() return pre end))
+	end
+	if template:find(NOTE) then
+		local note = ESH.Pricing and ("(" .. ESH.Pricing.cutNote() .. ")") or ""
+		template = ESH.trim(template:gsub(NOTE, function() return note end))
+	end
 	local used, slots, hasAll, named, namedIDs = {}, 0, false, {}, {}
 	for w in template:gmatch(ESH.NAMED) do
 		if not IsSlotWord(w) and not named[w:lower()] then
@@ -418,7 +466,8 @@ end
 function ESH.withLoc(msg)
 	if type(msg) ~= "string" then return msg end
 	local pre = ESH.locPrefix()
-	if pre == "" or msg:sub(1, #pre):lower() == pre:lower() then return msg end
+	-- (0.55.0) nor where {loc} put it already, anywhere in the line
+	if pre == "" or msg:sub(1, #pre):lower() == pre:lower() or msg:find(pre, 1, true) then return msg end
 	return pre .. msg
 end
 

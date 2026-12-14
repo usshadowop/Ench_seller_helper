@@ -28,9 +28,10 @@ H.TOPICS = {
 		"3. A whisper to someone whose class is known lists only the enchants their class wants (the same stats that turn enchants gold in the Classes window). " ..
 		"Say, Yell, Trade, and a whisper to someone of unknown class, get every enchant.\n\n" ..
 		"As many go in as fit in chat's 255 characters: each enchant in turn goes in if the whole line still fits, otherwise it is skipped and the next one is tried.\n\n" ..
-		"The words around the enchants are that button's line at the top of the window; {enchant} is where the list goes (without it, in front).\n\n" ..
+		"The words around the enchants are the " .. G .. "Auto" .. W .. " line (under Whisper), for every button; {enchant} is where the list goes, {loc} the city code, {cutnote} the cut. " ..
+		"Ticking Loc or Cut puts its word in, unticking takes it out; type your words between. Auto line empty: each button's own line.\n\n" ..
 		G .. "Price" .. W .. " (beside Auto): each enchant's price right after it, \"[Boots - Minor Agility] 22s\". Settings' Price modifier decides whether your cut is on it.\n" ..
-		G .. "Cut" .. W .. ": each enchant's price at your universal cut, and the cut once after the list, \"(25% under AH mat cost)\".\n" ..
+		G .. "Cut" .. W .. ": each enchant's price at your universal cut, and the cut once, \"(25% under AH mat cost)\", where {cutnote} is (else after the list).\n" ..
 		"An enchant missing a material price goes in without one.\n\n" ..
 		"The bar then reads \"Auto: 4 enchants (180/255)\", and the preview under the lines shows the line Say would send.\n\n" ..
 		"Auto mode wins over class whispers. An enchant's own Say, Yell, Trade and Whisper still send just that enchant. " ..

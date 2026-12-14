@@ -3,9 +3,34 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.54.1
+## 0.55.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a new Auto line under Whisper, used for everything when Auto is ticked (each button's own line when it
+is not), already holding the Loc, enchant and price / cut fields when those are ticked, so you put your words in
+between.**
+
+- **A sixth line, "Auto:", under Whisper.** While Auto is ticked on the bar, the bar's Say, Yell, Trade and Whisper,
+  the macros and the whisper list all send it, and the other lines are greyed. Auto off: each button sends its own
+  line, as before. If you empty it, auto mode goes back to each button's own line.
+- **Its fields:** `{enchant}` the enchants auto mode picks, `{loc}` the city code (UC-, TB-, Org-), `{cutnote}` the
+  cut in brackets. The Loc, All and Cut buttons beside the line put them in at the cursor. It starts as
+  `{enchant}` (with `{loc}` in front if Loc is ticked, `{cutnote}` after if Cut is). Ticking Loc puts `{loc}` in
+  front, ticking Cut puts `{cutnote}` at the end; unticking takes them out. Move them and type your own words
+  between, e.g. `{loc}WTS {enchant} {cutnote} come to me`.
+- **Price** has no field of its own: auto mode's prices go right after each enchant ("[Boots] 22s / ..."), as
+  before.
+- `{loc}` works in the other lines too: where it is, the code goes there instead of in front.
+- An enchant's own row buttons still send that enchant with the button's line, not the Auto line.
+- Everything under the lines (preview, Find, the bar, the enchants) is one line lower, so the window is a little
+  taller.
+- Not tested in game: how the new line and its buttons look. Saved settings: one new one, `autoLine`; older builds
+  ignore it.
+
+## 0.54.1
+
+Build: `dba31eb` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/dba31ebe0bf03862702eb0d6889932493e1315bd.zip))
 
 **Your ask: put the code straight onto the line, "UC-restofline".**
 

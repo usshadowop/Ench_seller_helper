@@ -44,6 +44,8 @@ function A.priceOn() return (ESH.db and ESH.db.autoPrice) and true or false end
 function A.cutOn() return (ESH.db and ESH.db.autoCut) and true or false end
 function A.set(key, on)
 	ESH.db[key] = on and true or false
+	-- (0.55.0) Loc and Cut put their word in the Auto line (or take it out)
+	if key == "locOn" then ESH.autoLineWord("loc", on) elseif key == "autoCut" then ESH.autoLineWord("cutnote", on) end
 	ESH.refresh()
 end
 
@@ -106,6 +108,13 @@ local function Fill(template, ids, figures)
 		links[i] = link
 	end
 	local note = (A.cutOn() and ESH.Pricing) and (" (" .. ESH.Pricing.cutNote() .. ")") or ""
+	-- (0.55.0) {cutnote} in the line: the cut goes there (nothing with Cut off), not after the list
+	local NOTE = "{[Cc][Uu][Tt][Nn][Oo][Tt][Ee]}"
+	if template:find(NOTE) then
+		local here = note ~= "" and ESH.trim(note) or ""
+		template = template:gsub(here == "" and (" ?" .. NOTE) or NOTE, function() return here end)
+		note = ""
+	end
 	if template:find("{[Ee][Nn][Cc][Hh][Aa][Nn][Tt]%d+}") then
 		-- {enchant1}, {enchant2} ... in the line: each in its place, the cut at the end
 		local out, why = ESH.fill(template, links, ids)
@@ -143,7 +152,8 @@ end
 
 -- The auto line a button (kind) sends, for a class (a whisper) or none.
 function A.messageFor(kind, class)
-	local msg, why, ids = A.build((ESH.lineFor(kind)), class)
+	-- (0.55.0) the Auto line, when it has anything in it, for every button; else the button's own (0.51.0)
+	local msg, why, ids = A.build(ESH.autoLine() or (ESH.lineFor(kind)), class)
 	return msg, why, ids
 end
 
