@@ -2466,6 +2466,31 @@ do
 	check(long == nil and why2:find("too long", 1, true) ~= nil, "a line with no room for even one: refused, and why")
 	ESH.db.message = "WTS {enchant} - your mats"
 
+	-- (0.54.0) Loc: the city code in front, and auto mode leaves room for it
+	check(ESH.db.locOn == false and EnchSellerHelperLocCheck, "the Loc tick is on the bar, off to start with")
+	W.zone = "Undercity"
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "WTS " .. order .. " - your mats", "Loc off: nothing in front")
+	W.click(EnchSellerHelperLocCheck)
+	check(ESH.db.locOn == true and EnchSellerHelperLocCheck:GetChecked(), "a click turns Loc on")
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "UC- WTS " .. order .. " - your mats", "Undercity: UC- in front")
+	check(win.ui.preview:GetText():find("UC- WTS", 1, true) ~= nil, "the preview shows it")
+	W.zone = "Thunder Bluff"
+	check(ESH.buildMessage("auto:MAGE", "WHISPER") == "TB- WTS " .. L(13622) .. " - your mats", "Thunder Bluff: TB-, whispers too")
+	W.zone = "Orgrimmar"
+	W.sent = {}
+	W.click(EnchSellerHelperListYell)
+	check(lastSent() and lastSent().msg == "Org- WTS " .. order .. " - your mats", "Orgrimmar: Org-, on what is sent")
+	ESH.db.message = "Org- WTS {enchant} - your mats"
+	check(ESH.buildMessage("auto:MAGE", "WHISPER") == "Org- WTS " .. L(13622) .. " - your mats", "a line already starting with the code does not get it twice")
+	ESH.db.message = string.rep("x", 255 - 20 - #L(7867) - #L(7745)) .. " {enchant}"
+	local lm = ESH.buildMessage(ESH.LIST, "SAY")
+	check(lm and #lm <= 255 and lm:sub(1, 5) == "Org- ", "auto mode leaves room for the code (" .. tostring(lm and #lm) .. " chars)")
+	ESH.db.message = "WTS {enchant} - your mats"
+	W.zone = "Durotar"
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "WTS " .. order .. " - your mats", "another zone: nothing in front")
+	W.click(EnchSellerHelperLocCheck)
+	W.zone = "Stormwind City"
+
 	W.click(EnchSellerHelperAutoCheck)
 	check(ESH.db.autoOn == false and ESH.Whisper.idFor("nobody-known", ESH.LIST) == ESH.LIST, "off again: the ticked list as before")
 	E.skillUp, E.count, ESH.Pricing.words = oldSkill, oldCount, oldWords

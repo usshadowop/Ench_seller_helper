@@ -76,6 +76,7 @@ local DEFAULTS = {
 	autoOn = false,      -- (0.51.0) auto mode: the list bar, the macros and the whisper list pick the enchants themselves (Auto.lua)
 	autoPrice = false,   -- (0.51.0) auto mode puts each enchant's price after it
 	autoCut = false,     -- (0.51.0) auto mode puts each enchant's price at the universal cut after it, and the cut once
+	locOn = false,       -- (0.54.0) the list bar's Loc tick: every line sent starts with the city you are in ("UC- "; ESH.locPrefix)
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {} } -- (0.34.0) given: Given.lua
@@ -391,7 +392,49 @@ function ESH.linkIDs(text)
 	return ids
 end
 
+-- (0.54.0) The Loc tick, the owner's ask: every line the addon sends for you (ESH.messageFor: the buttons, the bar,
+-- auto, class whispers, the whisper list, the price line) starts with a short code for the city you are in, so
+-- buyers know where to come. Not in another zone. The thank-you and auto invite's whisper are replies and keep none.
+-- The zone is GetRealZoneText(), the English names [unverified on Forever: the client is English, Nearby.lua reads it
+-- too]; the map IDs are the usual ones (Orgrimmar 1454, Thunder Bluff 1456, Undercity 1458) [unverified for Forever],
+-- a second way in.
+ESH.LOC_CODES = { ["Undercity"] = "UC", ["Thunder Bluff"] = "TB", ["Orgrimmar"] = "Org" }
+ESH.LOC_MAPS = { [1458] = "UC", [1456] = "TB", [1454] = "Org" }
+function ESH.locOn() return (ESH.db and ESH.db.locOn) and true or false end
+-- the code for where you are ("UC"), or nil outside those cities
+function ESH.locCode()
+	local zone = (GetRealZoneText and GetRealZoneText()) or ""
+	if ESH.LOC_CODES[zone] then return ESH.LOC_CODES[zone] end
+	local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	return map and ESH.LOC_MAPS[map] or nil
+end
+-- what goes in front of a line now: "UC- ", or "" (Loc off, or not in one of the cities)
+function ESH.locPrefix()
+	if not ESH.locOn() then return "" end
+	local code = ESH.locCode()
+	return code and (code .. "- ") or ""
+end
+-- msg with the prefix in front (not twice: a line you typed starting "UC-" keeps its own)
+function ESH.withLoc(msg)
+	if type(msg) ~= "string" then return msg end
+	local pre = ESH.locPrefix()
+	if pre == "" or msg:sub(1, #pre - 1):lower() == pre:sub(1, -2):lower() then return msg end
+	return pre .. msg
+end
+
+-- the window's preview and lengths follow you from city to city
+for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
+	ESH.on(ev, function() if ESH.locOn() and ESH.loaded then ESH.refresh() end end)
+end
+
 function ESH.messageFor(recipeID, kind)
+	local msg, why, extra = ESH.rawMessageFor(recipeID, kind)
+	if msg then msg = ESH.withLoc(msg) end
+	return msg, why, extra
+end
+
+-- the line before the Loc prefix
+function ESH.rawMessageFor(recipeID, kind)
 	-- (0.51.0) the auto line (Auto.lua): "auto" / "auto:MAGE", and the ticked list while auto mode is on
 	local isAuto, autoClass = ESH.autoOf(recipeID)
 	if isAuto then return ESH.Auto.messageFor(kind, autoClass) end
@@ -411,7 +454,7 @@ function ESH.messageFor(recipeID, kind)
 			if ESH.onlyNamed(line) then return ESH.fill(line, {}, nil, ESH.priceAfterFor(kind)) end
 			return nil, "nothing is ticked: tick the enchants you want in the line first, or put them in by name (the button beside each enchant)"
 		end
-		if #ids == 1 then return ESH.messageFor(ids[1], kind) end
+		if #ids == 1 then return ESH.rawMessageFor(ids[1], kind) end
 		return ESH.fill((ESH.lineFor(kind)), ESH.tickedLinks(), ids, ESH.priceAfterFor(kind))
 	end
 	local e = ESH.Enchants and ESH.Enchants.get(recipeID)

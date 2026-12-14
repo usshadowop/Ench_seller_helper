@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.53.0
+## 0.54.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a tickbox that says Loc; when it is on, messages start with a code for where you are: UC- / TB- / Org-.**
+
+- **A new "Loc" tick on the list bar, right of Cut.** With it ticked, every line the addon sends for you starts with
+  the city you are in: `UC- ` in Undercity, `TB- ` in Thunder Bluff, `Org- ` in Orgrimmar (a space after the dash).
+  That is the row buttons, the bar's Say / Yell / Trade / Whisper, auto mode, class whispers, the whisper list and
+  the price line. Anywhere else nothing is put in front.
+- The code counts toward the 255 characters: the lengths and the preview show it, and auto mode leaves room for it.
+  A line you typed that already starts with the code does not get it twice.
+- Not added: the thank-you whisper and auto invite's whisper (they are replies to one person). Off to start with.
+- Not tested in game: that the zone names the game gives are exactly "Undercity", "Thunder Bluff" and "Orgrimmar"
+  (hover the tick: it says which code it would use where you stand). Saved settings: one new setting, `locOn`;
+  older builds ignore it.
+
+## 0.53.0
+
+Build: `9631d9b` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/9631d9b79ee538fdda8a6955abd4466ddbdf9c3a.zip))
 
 **Your ask: a quick write-up of how auto mode works, in the settings under "Feature explanation", and a write-up for
 every feature there.**

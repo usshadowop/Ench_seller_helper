@@ -124,18 +124,19 @@ function A.build(template, class)
 	local figures = {}
 	for _, id in ipairs(list) do figures[id] = Figure(id) end
 	local chosen, best, lastWhy = {}, nil, nil
+	local room = ESH.MAX_CHAT - #ESH.locPrefix() -- (0.54.0) the Loc tick's "UC- " goes in front afterwards
 	for _, id in ipairs(list) do
 		local try = { unpack(chosen) }
 		try[#try + 1] = id
 		local msg, w = Fill(template, try, figures)
-		if msg and #msg <= ESH.MAX_CHAT then
+		if msg and #msg <= room then
 			chosen, best = try, msg
 		elseif not msg then
 			lastWhy = w
 		end
 	end
 	if not best then
-		return nil, lastWhy or ("the line is too long for even one enchant in %d characters: shorten it"):format(ESH.MAX_CHAT)
+		return nil, lastWhy or ("the line is too long for even one enchant in %d characters: shorten it"):format(room)
 	end
 	return best, nil, chosen
 end
@@ -182,8 +183,15 @@ function A.buildUI()
 	local cut = Tick("EnchSellerHelperAutoCut", 118, "Cut", function()
 		return ("Auto mode puts each enchant's price at your universal cut (Settings) right after it, and the cut once after the list: \"... 16s (%s)\". With Cut ticked, Price's figure is the one at the cut."):format(ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
 	end, "autoCut")
-	ui.auto = { on = auto, price = price, cut = cut }
-	ui.tickCount:SetPoint("TOPLEFT", 168, -194)
+	-- (0.54.0) Loc: not auto mode's, but it sits with these ticks (ESH.locPrefix, EnchSellerHelper.lua)
+	local loc = Tick("EnchSellerHelperLocCheck", 168, "Loc", function()
+		local code = ESH.locCode()
+		return ("Loc: every line you send (Say, Yell, Trade, whispers, auto, class whispers, the price line) starts with the city you are in, so buyers know where to come:\n\n" ..
+			"|cffffffffUC-|r Undercity, |cffffffffTB-|r Thunder Bluff, |cffffffffOrg-|r Orgrimmar.\n\nAnywhere else nothing is put in front. Now: %s"):format(
+			code and ("|cff40ff40" .. code .. "-|r") or "|cff888888not in one of those cities|r")
+	end, "locOn")
+	ui.auto = { on = auto, price = price, cut = cut, loc = loc }
+	ui.tickCount:SetPoint("TOPLEFT", 214, -194)
 end
 
 function A.paint()
@@ -192,6 +200,7 @@ function A.paint()
 	ui.auto.on:SetChecked(A.on())
 	ui.auto.price:SetChecked(A.priceOn())
 	ui.auto.cut:SetChecked(A.cutOn())
+	ui.auto.loc:SetChecked(ESH.locOn())
 	local alpha = A.on() and 1 or 0.5
 	for _, k in ipairs({ "price", "cut" }) do
 		ui.auto[k]:SetAlpha(alpha)

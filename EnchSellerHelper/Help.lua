@@ -94,7 +94,9 @@ H.TOPICS = {
 		G .. "Untick all" .. W .. ": empties the list.\n\n" ..
 		"One ticked enchant goes out with its own message if it has one (Msg). Enchants' own messages are not used for two or more.\n\n" ..
 		"The count on the bar says how many are ticked and whether the line fits.\n\n" ..
-		"With Auto ticked, the ticked list is set aside and the bar sends the auto line instead (see Auto mode)." },
+		"With Auto ticked, the ticked list is set aside and the bar sends the auto line instead (see Auto mode).\n\n" ..
+		G .. "Loc" .. W .. " (beside Cut): every line you send starts with the city you are in, " .. G .. "UC-" .. W .. ", " .. G .. "TB-" .. W .. " or " .. G .. "Org-" .. W .. ", so buyers know where to come. " ..
+		"It counts in the 255 characters. Anywhere else nothing goes in front. The thank-you and auto invite's whisper never get it." },
 
 	{ key = "pricing", title = "Pricing and the Price box", text =
 		"Each enchant is priced from its materials. A material's price is the first of these there is:\n\n" ..

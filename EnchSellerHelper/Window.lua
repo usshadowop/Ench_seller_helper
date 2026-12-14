@@ -775,11 +775,16 @@ function Win.paintLines()
 	end
 	local auto = ESH.Auto and ESH.Auto.on() -- (0.51.0) the lines as auto mode fills them
 	if auto then links, many = true, true end
-	local function Out(kind)
+	local function Raw(kind)
 		if auto then return ESH.Auto.build(Effective(kind), nil) end
 		if not links then return nil end
 		local key = (kind == "ALL" or ESH.db.useAll or Typed(kind) == "") and "ALL" or kind
 		return ESH.fill(Effective(kind), links, ids, ESH.priceAfterOn(key))
+	end
+	-- (0.54.0) with the Loc tick's city code in front, as it goes out
+	local function Out(kind)
+		local out, why, extra = Raw(kind)
+		return ESH.withLoc(out), why, extra
 	end
 	local function Len(out)
 		local len = ("%d/%d"):format(#out, ESH.MAX_CHAT)

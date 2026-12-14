@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.53.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.54.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -35,7 +35,7 @@ part off it. Files load in `.toc` order.
   title bar), `openWhisper` (0.10.0: the whisper list opens with the main window, `Window.show`), `findPopup`, `findMark`,
   `findPos` (0.15.0: the answers box pops up, its Find puts the star, where it was dragged),
   `classWhispers[CLASS] = { on, message, enchants = { recipeID, ... } }` (0.20.0: a class's own whisper; CLASS is the game's class file name, "PALADIN"), `levelFilter`, `levelMin`, `levelMax` (0.25.0: the whisper list's level filter), `classFilter[CLASS] = true` (0.36.0: the whisper list's class filter; empty = all), (0.26.0, Pricing.lua) `priceLine` (the price line; nil: `Pricing.DEFAULT_LINE`), `priceAdjust[recipeID]` (percent, + over / - under the mat cost), `priceDefault` (the percent for the rest, 0), (0.42.0) `warnNoMats` (ask before sending an enchant you have no materials for: `ESH.outOfMats`, the box in `ESH.send`), (0.41.0) `thanksOn`, `thanksLine` (the thank-you whisper, Given.lua), `priceOn[recipeID] = true` (its buttons send the price line), `matPrices[itemID]` (copper: a material price you typed, used first),
-  (0.51.0) `autoOn`, `autoPrice`, `autoCut` (Auto.lua's ticks), (0.43.0) `ahScan["realm-faction"] = { at, asked, found, none, unloaded, prices = { [itemID] = { p, n, t } }, levels = { [itemID] = itemLevel } }` (Scan.lua: the scanned lowest price and quantity; `n = 0` none listed at the last look; the level each key was answered with),
+  (0.51.0) `autoOn`, `autoPrice`, `autoCut` (Auto.lua's ticks), (0.54.0) `locOn` (the Loc tick: the city code in front), (0.43.0) `ahScan["realm-faction"] = { at, asked, found, none, unloaded, prices = { [itemID] = { p, n, t } }, levels = { [itemID] = itemLevel } }` (Scan.lua: the scanned lowest price and quantity; `n = 0` none listed at the last look; the level each key was answered with),
   (0.33.0) `scale` (the main window's size, 0.7 to 1.5, `ESH.scale` / `ESH.setScale`, applied by `Window.applyScale`), `minimap = { show, angle }` (the minimap button: shown or
   not, degrees around the minimap, 0 = east, 90 = north; 235 to start with).
 - `EnchSellerHelperCharDB` (per character): `enchants[recipeID] = { name, link, icon, slot, enchant, skillUp, reagents, var }`
@@ -101,6 +101,12 @@ part off it. Files load in `.toc` order.
 - **Sending.** A button's `OnClick` calls `ESH.send(recipeID, kind, target)`: builds the line (`buildMessage(recipeID, kind)`:
   refused over 255 characters), finds the Trade channel for `TRADE`, and calls `C_ChatInfo.SendChatMessage` inside
   that click (it is restricted). The same line to the same place again within 2 s is dropped (double clicks).
+- **Loc** (0.54.0). `ESH.messageFor` is `ESH.withLoc(ESH.rawMessageFor(...))`: with `db.locOn` and
+  `ESH.locCode()` (`GetRealZoneText()` in `ESH.LOC_CODES`, else `C_Map.GetBestMapForUnit("player")` in `ESH.LOC_MAPS`)
+  the line starts "UC- " / "TB- " / "Org- " (`ESH.locPrefix`), not twice. So every send, preview and length through
+  `messageFor` / `buildMessage` has it; `Auto.build` leaves room for it; `Window`'s `Out` adds it to the preview. The
+  thank-you (Given) and the invite whisper do not use `messageFor` and keep none. The tick is built in `Auto.buildUI`
+  (`EnchSellerHelperLocCheck`). `ZONE_CHANGED_NEW_AREA` refreshes the window while it is on.
 - **Auto mode** (0.51.0). With `db.autoOn`, `ESH.messageFor(ESH.LIST, kind)` is `Auto.messageFor(kind)` and
   `Whisper.idFor` gives `"auto:<class>"` (or `"auto"`) for the ticked list or nothing, ahead of class whispers; so the
   list bar, macros, whisper list, Whisper next and "Whisper again?" all send the auto line through the usual
