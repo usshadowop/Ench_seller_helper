@@ -41,7 +41,8 @@ S.FRESH_HOURS = 24   -- a scan younger than this is used before Disenchant Flips
 S.LOAD_WAIT = 3      -- seconds to wait for item data the client does not have yet
 S.ANSWER_WAIT = 10   -- seconds to wait for an answer before giving up on a scan
 S.BATCH = 100        -- item keys in one SearchForItemKeys [doc: up to 100 per throttle slot]
-S.ROWS = 16
+S.ROW_H = 18  -- (0.57.0) the AH mats window grows to show every material: no scrolling
+S.MIN_ROWS = 5
 
 S.ahOpen = false
 S.state = "idle"     -- "idle", "loading", "waiting" (for the gate), "asked"
@@ -309,7 +310,9 @@ end
 -- The AH mats window
 -------------------------------------------------------------------------------
 
-local WIDTH, HEIGHT = 620, 120 + S.ROWS * 18
+local WIDTH = 620
+local function HeightFor(n) return 120 + math.max(S.MIN_ROWS, n) * S.ROW_H end
+local HEIGHT = HeightFor(0)
 local box = CreateFrame("Frame", "EnchSellerHelperMatsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 box:SetSize(WIDTH, HEIGHT)
 box:SetPoint("CENTER", UIParent, "CENTER", 120, 40)
@@ -317,7 +320,6 @@ box:SetFrameStrata("DIALOG")
 box:SetToplevel(true)
 box:SetMovable(true)
 box:EnableMouse(true)
-box:EnableMouseWheel(true)
 box:RegisterForDrag("LeftButton")
 box:SetClampedToScreen(true)
 box:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -326,7 +328,7 @@ box:Hide()
 ESH.backdrop(box)
 if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperMatsFrame") end
 S.frame = box
-local ui = { rows = {}, offset = 0 }
+local ui = { rows = {} }
 S.ui = ui
 
 local function Text(parent, font)
@@ -358,15 +360,6 @@ do
 		h:SetPoint("TOPLEFT", c[2], -68)
 		h:SetText(c[1])
 	end
-	for i = 1, S.ROWS do
-		local y = -86 - (i - 1) * 18
-		local r = {}
-		r.name = Text(box); r.name:SetPoint("TOPLEFT", 14, y); r.name:SetWidth(232)
-		r.each = Text(box); r.each:SetPoint("TOPLEFT", 250, y); r.each:SetWidth(86)
-		r.from = Text(box, "GameFontDisableSmall"); r.from:SetPoint("TOPLEFT", 340, y); r.from:SetWidth(212)
-		r.uses = Text(box); r.uses:SetPoint("TOPLEFT", 556, y); r.uses:SetWidth(50)
-		ui.rows[i] = r
-	end
 	ui.empty = Text(box)
 	ui.empty:SetPoint("TOPLEFT", 14, -90)
 	ui.empty:SetPoint("RIGHT", box, "RIGHT", -14, 0)
@@ -387,10 +380,18 @@ do
 	closeB:SetScript("OnClick", function() box:Hide() end)
 end
 
-box:SetScript("OnMouseWheel", function(_, delta)
-	ui.offset = math.max(0, ui.offset - delta * 3)
-	S.paint()
-end)
+-- (0.57.0) row i, made the first time a list is that long
+local function Row(i)
+	if ui.rows[i] then return ui.rows[i] end
+	local y = -86 - (i - 1) * S.ROW_H
+	local r = {}
+	r.name = Text(box); r.name:SetPoint("TOPLEFT", 14, y); r.name:SetWidth(232)
+	r.each = Text(box); r.each:SetPoint("TOPLEFT", 250, y); r.each:SetWidth(86)
+	r.from = Text(box, "GameFontDisableSmall"); r.from:SetPoint("TOPLEFT", 340, y); r.from:SetWidth(212)
+	r.uses = Text(box); r.uses:SetPoint("TOPLEFT", 556, y); r.uses:SetWidth(50)
+	ui.rows[i] = r
+	return r
+end
 
 function S.paint()
 	if not (ESH.db and box:IsShown()) then return end
@@ -400,13 +401,14 @@ function S.paint()
 	local list = {}
 	for _, id in ipairs(ids) do list[#list + 1] = { id = id, name = Pr.itemName(id), uses = uses[id] } end
 	table.sort(list, function(a, b) if a.name ~= b.name then return a.name < b.name end return a.id < b.id end)
-	ui.offset = math.max(0, math.min(ui.offset, #list - S.ROWS))
+	for i = 1, #list do Row(i) end
+	box:SetHeight(HeightFor(#list))
 	ui.empty:SetShown(#list == 0)
 	ui.empty:SetText(#list == 0 and "No materials known yet: open your Enchanting window once, so the addon can read what your recipes take." or "")
 	local priced = 0
 	for _, m in ipairs(list) do if Pr.matPrice(m.id) then priced = priced + 1 end end
 	for i, r in ipairs(ui.rows) do
-		local m = list[i + ui.offset]
+		local m = list[i]
 		for _, f in pairs(r) do f:SetShown(m ~= nil) end
 		if m then
 			r.name:SetText(m.name)
@@ -423,8 +425,7 @@ function S.paint()
 			r.uses:SetText(tostring(m.uses))
 		end
 	end
-	ui.count:SetText(("%d material%s, %d with a price%s"):format(#list, #list == 1 and "" or "s", priced,
-		#list > S.ROWS and " (mouse wheel to scroll)" or ""))
+	ui.count:SetText(("%d material%s, %d with a price"):format(#list, #list == 1 and "" or "s", priced))
 	ui.scan:SetEnabled(S.ahOpen and not job)
 end
 table.insert(ESH.refreshers, S.paint)

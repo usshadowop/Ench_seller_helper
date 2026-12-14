@@ -2247,6 +2247,17 @@ do
 	S.close()
 	W.slash("mats")
 	check(S.isOpen(), "/esh mats opens the window")
+	-- (0.57.0) every material on one list, the window as tall as it needs, no scrolling
+	local many = {}
+	for i = 1, 30 do many[#many + 1] = { items = { 50000 + i }, need = 1 } end
+	ESH.char.enchants[7454].reagents = many
+	S.paint()
+	local shown = 0
+	for _, r in ipairs(S.ui.rows) do if r.name:IsShown() then shown = shown + 1 end end
+	check(shown == #S.mats() and shown >= 30 and S.frame:GetHeight() == 120 + shown * S.ROW_H, "(0.57.0) all the materials show at once, the window sized to fit")
+	check(not S.ui.count:GetText():find("scroll", 1, true), "(0.57.0) nothing to scroll")
+	ESH.char.enchants[7454].reagents = nil
+	S.paint()
 	W.click(EnchSellerHelperMatsCloseButton)
 	check(not S.isOpen(), "Close closes it")
 	check(#W.violations == 0, "no restricted call along the way")

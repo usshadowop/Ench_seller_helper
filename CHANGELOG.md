@@ -3,9 +3,19 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.56.3
+## 0.57.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: show every material in the AH material prices window at once, with no scrolling.**
+
+- The AH mats window now grows to fit the whole list, one row per material, so nothing is hidden below the bottom.
+  The mouse-wheel scrolling is gone. With your 19 materials it is a little taller than before.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.56.3
+
+Build: `5d8aa201` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/5d8aa20199a95b81fdcbcba347e29e60ff052cc1.zip))
 
 **Your report: hovering Loc showed no tooltip.**
 
