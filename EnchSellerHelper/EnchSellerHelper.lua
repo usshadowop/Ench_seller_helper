@@ -92,6 +92,12 @@ end
 -- Printing
 -------------------------------------------------------------------------------
 
+-- (0.56.1) every {word} in text in the game's yellow, for the explanations of the Auto line's words
+function ESH.yellowWords(text)
+	text = text:gsub("|cffffd100({%a+})|r", "%1")
+	return (text:gsub("{%a+}", function(w) return "|cffffd100" .. w .. "|r" end))
+end
+
 function ESH.print(fmt, ...)
 	local text = select("#", ...) > 0 and fmt:format(...) or fmt
 	DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffEnch Seller:|r " .. text)

@@ -220,6 +220,11 @@ H.TOPICS = {
 		"and always asks before whispering someone it has already whispered." },
 }
 
+-- (0.56.1, the owner's ask: "make the variables yellow") every {word} on the Auto line page in yellow
+for _, t in ipairs(H.TOPICS) do
+	if t.key == "autoline" then t.text = ESH.yellowWords(t.text) end
+end
+
 -------------------------------------------------------------------------------
 -- The window
 -------------------------------------------------------------------------------

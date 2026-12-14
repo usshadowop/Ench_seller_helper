@@ -300,11 +300,11 @@ do -- the title, the default message and its preview
 			-- (0.55.0) the Auto line's own buttons: {loc}, {enchant}, {cutnote} at the cursor; no 1/2/3, Price or $ (auto
 			-- mode picks the enchants; Price on the bar puts each one's price after it)
 			-- (0.56.1, the owner's ask) the words explained, with examples
-			Tip(edit, LINE_TIP.AUTO .. "\n\n|cffffd100{enchant}|r the enchants auto mode picks (with prices after them when Price is ticked)\n" ..
+			Tip(edit, ESH.yellowWords(LINE_TIP.AUTO .. "\n\n|cffffd100{enchant}|r the enchants auto mode picks (with prices after them when Price is ticked)\n" ..
 				"|cffffd100{loc}|r UC-, TB- or Org-, the city you are in (Loc ticked; else nothing)\n" ..
 				"|cffffd100{cutnote}|r (25% under AH mat cost), your universal cut (Cut ticked; else nothing)\n\n" ..
-				"Examples:\n|cffffffff{loc}WTS {enchant} {cutnote} pst|r\n|cffffffff{loc} Enchanting! {enchant}, your mats or mine {cutnote}|r\n\n" ..
-				"More in Settings > Feature explanation > Auto line: words. Kept as you type; Escape puts back what was there.")
+				"Examples:\n{loc}WTS {enchant} {cutnote} pst\n{loc} Enchanting! {enchant}, your mats or mine {cutnote}\n\n" ..
+				"More in Settings > Feature explanation > Auto line: words. Kept as you type; Escape puts back what was there."))
 			local prev = edit
 			for n, spec in ipairs({ { "Loc", "{loc}", 34, "Puts {loc} in the Auto line, where the cursor is: the city code (UC-, TB-, Org-) while Loc is ticked, nothing otherwise. With {loc} in the line the code goes there instead of in front. Example: \"{loc}WTS {enchant}\" goes out as \"UC-WTS [Boots ...]\"." },
 				{ "All", "{enchant}", 30, "Puts {enchant} in the Auto line, where the cursor is: the enchants auto mode picks, \" / \" between them, each with its price after it when Price is ticked." },

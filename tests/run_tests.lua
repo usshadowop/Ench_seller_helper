@@ -2734,7 +2734,9 @@ do
 	check(H.TOPICS[1].key == "auto", "Auto mode comes first")
 	local long, seen = nil, {}
 	for _, t in ipairs(H.TOPICS) do
-		if #t.text > H.MAX_CHARS then long = t.title end
+		-- colour codes take no room on screen (0.56.1: the Auto line page's yellow words)
+		local shown = t.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+		if #shown > H.MAX_CHARS then long = t.title .. " (" .. #shown .. ")" end
 		check(not seen[t.key], "each topic has its own key: " .. t.key)
 		seen[t.key] = true
 	end

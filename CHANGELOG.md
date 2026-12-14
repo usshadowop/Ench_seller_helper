@@ -3,9 +3,19 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.56.1
+## 0.56.2
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: make the words yellow, each with its explanation, one per line.**
+
+- Every `{word}` on the "Auto line: words" page and in the Auto line's tooltip is yellow, examples included; each
+  word is on its own line with its explanation after it.
+- Saved settings: unchanged.
+
+## 0.56.1
+
+Build: `526dd33` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/526dd33a5f292e06a0ed0ec13839fd6627d4e3ed.zip))
 
 **Your ask: explain the Auto line's words ({cutnote} was explained nowhere), with examples.**
 
