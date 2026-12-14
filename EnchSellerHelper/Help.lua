@@ -28,14 +28,31 @@ H.TOPICS = {
 		"3. A whisper to someone whose class is known lists only the enchants their class wants (the same stats that turn enchants gold in the Classes window). " ..
 		"Say, Yell, Trade, and a whisper to someone of unknown class, get every enchant.\n\n" ..
 		"As many go in as fit in chat's 255 characters: each enchant in turn goes in if the whole line still fits, otherwise it is skipped and the next one is tried.\n\n" ..
-		"The words around the enchants are the " .. G .. "Auto" .. W .. " line (under Whisper), for every button; {enchant} is where the list goes, {loc} the city code, {cutnote} the cut. " ..
-		"Ticking Loc or Cut puts its word in, unticking takes it out; type your words between. Auto line empty: each button's own line.\n\n" ..
+		"The words around the enchants come from the " .. G .. "Auto:" .. W .. " line under Whisper, for every button. " ..
+		"What {enchant}, {loc} and {cutnote} do, with examples: the next page, " .. G .. "Auto line: words" .. W .. ".\n\n" ..
 		G .. "Price" .. W .. " (beside Auto): each enchant's price right after it, \"[Boots - Minor Agility] 22s\". Settings' Price modifier decides whether your cut is on it.\n" ..
 		G .. "Cut" .. W .. ": each enchant's price at your universal cut, and the cut once, \"(25% under AH mat cost)\", where {cutnote} is (else after the list).\n" ..
 		"An enchant missing a material price goes in without one.\n\n" ..
 		"The bar then reads \"Auto: 4 enchants (180/255)\", and the preview under the lines shows the line Say would send.\n\n" ..
 		"Auto mode wins over class whispers. An enchant's own Say, Yell, Trade and Whisper still send just that enchant. " ..
 		"Nothing goes out by itself: every line is still your click or key press." },
+
+	-- (0.56.1, the owner's ask: explain the Auto line's words, with examples)
+	{ key = "autoline", title = "Auto line: words", text =
+		"The " .. G .. "Auto:" .. W .. " line (under Whisper) is what every button sends while Auto is ticked. Type your own words; these words in braces are filled in as it goes out:\n\n" ..
+		G .. "{enchant}" .. W .. ": the enchants auto mode picks, \" / \" between them. With Price ticked each has its price after it, \"[Boots - Minor Agility] 22s\". " ..
+		"Without {enchant} in the line the list goes in front.\n" ..
+		G .. "{loc}" .. W .. ": the code for the city you are in, UC-, TB- or Org-, while Loc is ticked. Nothing when Loc is off or you are elsewhere. " ..
+		"With {loc} in the line the code goes there; without it, Loc puts it in front.\n" ..
+		G .. "{cutnote}" .. W .. ": your universal cut in brackets, \"(25% under AH mat cost)\", while Cut is ticked. Nothing when Cut is off. " ..
+		"Without {cutnote}, Cut puts it right after the list.\n\n" ..
+		"The " .. G .. "Loc" .. W .. ", " .. G .. "All" .. W .. " and " .. G .. "Cut" .. W .. " buttons beside the line put {loc}, {enchant} and {cutnote} in where the cursor is. " ..
+		"Ticking Loc on the bar puts {loc} at the front of the line, ticking Cut puts {cutnote} at the end; unticking takes them out.\n\n" ..
+		G .. "Examples" .. W .. " (in Undercity, Loc, Price and Cut ticked):\n" ..
+		"{loc}WTS {enchant} {cutnote} pst\n   |cffccccccUC-WTS [Boots - Minor Agility] 22s / [Bracer - Minor Health] 9s (25% under AH mat cost) pst|r\n" ..
+		"{loc} Enchanting! {enchant}, your mats or mine {cutnote}\n   |cffccccccUC- Enchanting! [Boots - Minor Agility] 22s / ..., your mats or mine (25% under AH mat cost)|r\n" ..
+		"Cheap enchants {cutnote}: {enchant} - at the bank {loc}\n   |cffccccccCheap enchants (25% under AH mat cost): [Boots ...] 22s / ... - at the bank UC-|r\n\n" ..
+		"{loc} and {cutnote} work in the other lines too. Empty the Auto line and auto mode uses each button's own line instead. The length beside the line shows what it comes to." },
 
 	{ key = "lines", title = "The message lines", text =
 		"The five lines at the top of the main window are what the buttons send.\n\n" ..

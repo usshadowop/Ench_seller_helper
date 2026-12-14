@@ -248,8 +248,8 @@ do -- the title, the default message and its preview
 		YELL = "What Yell sends. Empty: the All line.",
 		TRADE = "What Trade sends. Empty: the All line.",
 		WHISPER = "What a whisper sends (the whisper list, the Whisper target macro). Empty: the All line.",
-		AUTO = "The Auto line (0.55.0): while Auto is ticked on the bar below, the bar's Say, Yell, Trade and Whisper, the macros and the whisper list all send this line, whichever button. Auto off: each button sends its own line above, as before. Empty: each button's own line in auto mode too.\n\n" ..
-			"{enchant} is where the auto list goes (each enchant's price after it when Price is ticked), {loc} the city code (Loc ticked), {cutnote} the cut in brackets (Cut ticked). Ticking Loc or Cut puts its word in, unticking takes it out; type your own words in between.",
+		-- (0.56.1, the owner: "hard to read") short; the words and examples follow in the edit box's own tooltip
+		AUTO = "The Auto line: while Auto is ticked, every button sends this line.\nAuto off: each button sends its own line above.\nEmpty: auto mode uses each button's own line.",
 	}
 	local KEYS = { "ALL", unpack(ESH.LINE_KINDS) }
 	KEYS[#KEYS + 1] = "AUTO" -- (0.55.0) under Whisper
@@ -299,11 +299,16 @@ do -- the title, the default message and its preview
 		if isAuto then
 			-- (0.55.0) the Auto line's own buttons: {loc}, {enchant}, {cutnote} at the cursor; no 1/2/3, Price or $ (auto
 			-- mode picks the enchants; Price on the bar puts each one's price after it)
-			Tip(edit, LINE_TIP.AUTO .. "\n\nKept as you type; Escape puts back what was there.")
+			-- (0.56.1, the owner's ask) the words explained, with examples
+			Tip(edit, LINE_TIP.AUTO .. "\n\n|cffffd100{enchant}|r the enchants auto mode picks (with prices after them when Price is ticked)\n" ..
+				"|cffffd100{loc}|r UC-, TB- or Org-, the city you are in (Loc ticked; else nothing)\n" ..
+				"|cffffd100{cutnote}|r (25% under AH mat cost), your universal cut (Cut ticked; else nothing)\n\n" ..
+				"Examples:\n|cffffffff{loc}WTS {enchant} {cutnote} pst|r\n|cffffffff{loc} Enchanting! {enchant}, your mats or mine {cutnote}|r\n\n" ..
+				"More in Settings > Feature explanation > Auto line: words. Kept as you type; Escape puts back what was there.")
 			local prev = edit
-			for n, spec in ipairs({ { "Loc", "{loc}", 34, "Puts {loc} in the Auto line, where the cursor is: the city code (UC-, TB-, Org-) while Loc is ticked, nothing otherwise. With {loc} in the line the code goes there instead of in front." },
+			for n, spec in ipairs({ { "Loc", "{loc}", 34, "Puts {loc} in the Auto line, where the cursor is: the city code (UC-, TB-, Org-) while Loc is ticked, nothing otherwise. With {loc} in the line the code goes there instead of in front. Example: \"{loc}WTS {enchant}\" goes out as \"UC-WTS [Boots ...]\"." },
 				{ "All", "{enchant}", 30, "Puts {enchant} in the Auto line, where the cursor is: the enchants auto mode picks, \" / \" between them, each with its price after it when Price is ticked." },
-				{ "Cut", "{cutnote}", 34, "Puts {cutnote} in the Auto line, where the cursor is: the cut in brackets, \"(25% under AH mat cost)\", while Cut is ticked, nothing otherwise. Without it the cut goes right after the list." } }) do
+				{ "Cut", "{cutnote}", 34, "Puts {cutnote} in the Auto line, where the cursor is: your universal cut (Settings) in brackets, \"(25% under AH mat cost)\", while Cut is ticked, nothing otherwise. Without it the cut goes right after the list. Example: \"WTS {enchant} {cutnote} pst\" goes out as \"WTS [Boots ...] 22s (25% under AH mat cost) pst\"." } }) do
 				local b = Button(body, spec[1], spec[3], ("EnchSellerHelperSlotAuto%s"):format(spec[1]))
 				b:SetPoint("LEFT", prev, "RIGHT", n == 1 and 6 or 2, 0)
 				b:SetScript("OnClick", function() Win.putText(edit, spec[2]); Keep(edit) end)

@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.56.0
+## 0.56.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: explain the Auto line's words ({cutnote} was explained nowhere), with examples.**
+
+- Feature explanations has a new page, **Auto line: words**, right after Auto mode: what `{enchant}`, `{loc}` and
+  `{cutnote}` put in, when each is empty, what the Loc / All / Cut buttons and ticks do, and three example lines with
+  what each goes out as.
+- The Auto mode page now points to it instead of cramming the words into one sentence.
+- The Auto line's tooltip is shorter and easier to scan: what the line does in three short lines, then the three words one per line, then two examples; the Loc and Cut buttons' tooltips each show
+  an example.
+- Nothing about sending changed. Saved settings: unchanged.
+
+## 0.56.0
+
+Build: `b2da37e` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/b2da37e396fc64bbaa02b6ee7242c99bbcac8494.zip))
 
 **Your ask: a "location specific" tick for auto invite: only invite when the line also names the city you are in
 (TB, Thunderbluff, Thudnerbluff, tunderbluff... for Thunder Bluff), fuzzy.**
