@@ -76,7 +76,7 @@ local DEFAULTS = {
 	autoOn = false,      -- (0.51.0) auto mode: the list bar, the macros and the whisper list pick the enchants themselves (Auto.lua)
 	autoPrice = false,   -- (0.51.0) auto mode puts each enchant's price after it
 	autoCut = false,     -- (0.51.0) auto mode puts each enchant's price at the universal cut after it, and the cut once
-	locOn = false,       -- (0.54.0) the list bar's Loc tick: every line sent starts with the city you are in ("UC- "; ESH.locPrefix)
+	locOn = false,       -- (0.54.0) the list bar's Loc tick: every line sent starts with the city you are in ("UC-"; ESH.locPrefix)
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {} } -- (0.34.0) given: Given.lua
@@ -408,17 +408,17 @@ function ESH.locCode()
 	local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
 	return map and ESH.LOC_MAPS[map] or nil
 end
--- what goes in front of a line now: "UC- ", or "" (Loc off, or not in one of the cities)
+-- what goes in front of a line now: "UC-" (joined straight on, 0.54.1, the owner's ask), or "" (Loc off, or not in one of the cities)
 function ESH.locPrefix()
 	if not ESH.locOn() then return "" end
 	local code = ESH.locCode()
-	return code and (code .. "- ") or ""
+	return code and (code .. "-") or ""
 end
 -- msg with the prefix in front (not twice: a line you typed starting "UC-" keeps its own)
 function ESH.withLoc(msg)
 	if type(msg) ~= "string" then return msg end
 	local pre = ESH.locPrefix()
-	if pre == "" or msg:sub(1, #pre - 1):lower() == pre:sub(1, -2):lower() then return msg end
+	if pre == "" or msg:sub(1, #pre):lower() == pre:lower() then return msg end
 	return pre .. msg
 end
 

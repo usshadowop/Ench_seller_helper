@@ -3,14 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.54.0
+## 0.54.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: put the code straight onto the line, "UC-restofline".**
+
+- The Loc code no longer has a space after the dash: `UC-WTS ...`, `TB-...`, `Org-...`. Nothing else changed.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.54.0
+
+Build: `81f1bb5` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/81f1bb5c8b30fc4e9afaf829dc1e82e2d31938e8.zip))
 
 **Your ask: a tickbox that says Loc; when it is on, messages start with a code for where you are: UC- / TB- / Org-.**
 
 - **A new "Loc" tick on the list bar, right of Cut.** With it ticked, every line the addon sends for you starts with
-  the city you are in: `UC- ` in Undercity, `TB- ` in Thunder Bluff, `Org- ` in Orgrimmar (a space after the dash).
+  the city you are in: `UC- ` in Undercity, `TB- ` in Thunder Bluff, `Org- ` in Orgrimmar (a space after the dash; none from 0.54.1).
   That is the row buttons, the bar's Say / Yell / Trade / Whisper, auto mode, class whispers, the whisper list and
   the price line. Anywhere else nothing is put in front.
 - The code counts toward the 255 characters: the lengths and the preview show it, and auto mode leaves room for it.

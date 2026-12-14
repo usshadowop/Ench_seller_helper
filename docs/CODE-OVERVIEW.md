@@ -1,6 +1,6 @@
 # Code overview
 
-Ench Seller Helper, version 0.54.0. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
+Ench Seller Helper, version 0.54.1. One global table, `EnchSellerHelper` (`ESH` in every file); each file hangs its
 part off it. Files load in `.toc` order.
 
 ## Files
@@ -103,7 +103,7 @@ part off it. Files load in `.toc` order.
   that click (it is restricted). The same line to the same place again within 2 s is dropped (double clicks).
 - **Loc** (0.54.0). `ESH.messageFor` is `ESH.withLoc(ESH.rawMessageFor(...))`: with `db.locOn` and
   `ESH.locCode()` (`GetRealZoneText()` in `ESH.LOC_CODES`, else `C_Map.GetBestMapForUnit("player")` in `ESH.LOC_MAPS`)
-  the line starts "UC- " / "TB- " / "Org- " (`ESH.locPrefix`), not twice. So every send, preview and length through
+  the line starts "UC-" / "TB-" / "Org-" (no space, 0.54.1) (`ESH.locPrefix`), not twice. So every send, preview and length through
   `messageFor` / `buildMessage` has it; `Auto.build` leaves room for it; `Window`'s `Out` adds it to the preview. The
   thank-you (Given) and the invite whisper do not use `messageFor` and keep none. The tick is built in `Auto.buildUI`
   (`EnchSellerHelperLocCheck`). `ZONE_CHANGED_NEW_AREA` refreshes the window while it is on.

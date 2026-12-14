@@ -124,7 +124,7 @@ function A.build(template, class)
 	local figures = {}
 	for _, id in ipairs(list) do figures[id] = Figure(id) end
 	local chosen, best, lastWhy = {}, nil, nil
-	local room = ESH.MAX_CHAT - #ESH.locPrefix() -- (0.54.0) the Loc tick's "UC- " goes in front afterwards
+	local room = ESH.MAX_CHAT - #ESH.locPrefix() -- (0.54.0) the Loc tick's "UC-" goes in front afterwards
 	for _, id in ipairs(list) do
 		local try = { unpack(chosen) }
 		try[#try + 1] = id
