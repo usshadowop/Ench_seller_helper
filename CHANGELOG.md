@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.55.1
+## 0.56.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a "location specific" tick for auto invite: only invite when the line also names the city you are in
+(TB, Thunderbluff, Thudnerbluff, tunderbluff... for Thunder Bluff), fuzzy.**
+
+- **New tick in the Auto invite window (`/esh invite`): "Location specific"**, off to start with. Ticked, a request
+  is answered only when the same line also names where you are. Beside it the window says where it thinks you are.
+- What counts: the short code (TB, UC, Org, also Og / Ogri), the name as one word or two (Thunder Bluff,
+  thunderbluff), and misspellings from 7 letters on (tunderbluff, thudnerbluff, undercty, orgrimar). Another city
+  does not count ("in UC" while you are in Thunder Bluff). Outside the three cities the zone's own name is used the
+  same way ("crossroads" in The Crossroads).
+- If the addon cannot tell where you are, nobody is invited while the tick is on, and chat says why once a minute.
+- `/esh invite test <line>` now also says whether the line names where you are.
+- Your question: **yes, it only invites for enchants you have**: the ones this character has learned (read from
+  your Enchanting window), not rods or oils.
+- Not tested in game. Saved settings: new `inviteLocOnly`; nothing old changed.
+
+## 0.55.1
+
+Build: `dd1c56c` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/dd1c56ca3f30370adb16daa00fa067af296e14d4.zip))
 
 **Your report: 0.55.0 broke the spacing (the Auto / Price / Cut / Loc ticks and the "Auto: 5 enchants" count sat on
 the Find row).**

@@ -2629,6 +2629,59 @@ do
 	ESH.char.enchants = saved
 	I.build()
 	check(#W.invites == 4, "(count so far)")
+
+	-- (0.56.0) location specific
+	print("== auto invite: location specific (0.56.0)")
+	check(ESH.db.inviteLocOnly == false, "Location specific is off to start with")
+	ESH.char.enchants = { [20034] = { name = "Enchant Weapon - Crusader", slot = "Weapon", enchant = true } }
+	I.build()
+	ESH.db.inviteOn = true
+	I.open()
+	W.click(EnchSellerHelperInviteLocOnly)
+	check(ESH.db.inviteLocOnly == true, "its tick turns it on")
+	local oldZone = W.zone
+	W.zone = "Thunder Bluff"
+	local n0 = #W.invites
+	local function ask(text, who) I.recent = {}; W.fire("CHAT_MSG_SAY", text, who, "", "", who) end
+	ask("need crusader", "Nowhere")
+	check(#W.invites == n0, "a request that names no place: not invited")
+	for i, line in ipairs({ "LF crusader in TB", "crusader thunder bluff pls", "crusader Thunderbluff", "crusader in Thudnerbluff",
+		"crusader tunderbluff", "crusader at TB bank" }) do
+		ask(line, "Tb" .. i)
+		check(#W.invites == n0 + i, "\"" .. line .. "\" in Thunder Bluff: invited")
+	end
+	n0 = #W.invites
+	ask("LF crusader in UC", "Ucer")
+	check(#W.invites == n0, "naming another city (UC) while you are in Thunder Bluff: not invited")
+	W.zone = "Undercity"
+	ask("LF crusader in UC", "Ucer")
+	ask("crusader undercty?", "Ucer2")
+	check(#W.invites == n0 + 2, "in Undercity: UC and a misspelled Undercity count")
+	W.zone = "Orgrimmar"
+	ask("crusader org", "Orc1")
+	ask("crusader in orgrimar", "Orc2")
+	check(#W.invites == n0 + 4, "in Orgrimmar: Org and Orgrimar count")
+	ask("crusader tb", "Orc3")
+	check(#W.invites == n0 + 4, "TB in Orgrimmar: not invited")
+	W.zone = "The Crossroads"
+	ask("crusader at crossroads", "Xr")
+	check(#W.invites == n0 + 5, "elsewhere the zone's own name counts")
+	W.zone = ""
+	ask("crusader tb", "Lost")
+	check(#W.invites == n0 + 5 and lastChat("cannot tell where you are") ~= nil, "nowhere known: nobody invited, and it says why")
+	W.click(EnchSellerHelperInviteLocOnly)
+	ask("need crusader", "Nowhere")
+	check(#W.invites == n0 + 6, "unticked: any request again")
+	ESH.char.enchants = {}
+	I.build()
+	ask("need crusader", "Nothing")
+	check(#W.invites == n0 + 6, "only your own enchants: with none known, nobody is invited")
+	W.zone = oldZone
+	ESH.db.inviteOn = false
+	I.frame:Hide()
+	I.waiting, I.recent = {}, {}
+	ESH.char.enchants = saved
+	I.build()
 end
 
 print("== closing")

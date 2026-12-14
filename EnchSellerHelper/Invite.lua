@@ -30,6 +30,13 @@
 	  Each press sends the line to one person. The line is db.inviteLine ({name}: their first name, {enchant}: the
 	  link of the enchant they asked for). Someone with a whisper check (Whisper.checked) shows "Again" on the button:
 	  that click is the asking. The whisper makes a check like the whisper list's.
+	* (0.56.0) Location specific (db.inviteLocOnly, off to start with), the owner's ask: only lines that also name the
+	  city you are in (ESH.locCode: UC, TB, Org) are answered. I.namesHere(text): the code itself ("TB", "UC", "Org",
+	  "Ogri"), the city's name as one word or two ("Thunder Bluff", "thunderbluff"), one letter off or two letters
+	  swapped from 7 letters ("tunderbluff", "thudnerbluff"), two off from 10; any first letter. Outside those three
+	  cities the zone's own name is used the same way; with no zone name nothing is answered.
+	* Only your own enchants: the index is the character's learned enchants (Enchanting read at least once), no rods
+	  or oils.
 	* CHAT_MSG_SYSTEM: "X is already in a group" and "You have invited X" are noted on the waiting row (the game's
 	  ERR_ALREADY_IN_GROUP_S / ERR_INVITE_PLAYER_S, English copies kept).
 ]]
@@ -77,6 +84,7 @@ ESH.on("ADDON_LOADED", function(name)
 	if db.inviteLine == nil then db.inviteLine = I.DEFAULT_LINE end
 	if db.inviteGap == nil then db.inviteGap = 5 end
 	if db.inviteSound == nil then db.inviteSound = true end
+	if db.inviteLocOnly == nil then db.inviteLocOnly = false end -- (0.56.0)
 	if type(db.inviteFrom) ~= "table" then db.inviteFrom = {} end
 	for _, k in ipairs(I.FROM) do if db.inviteFrom[k.kind] == nil then db.inviteFrom[k.kind] = k.on end end
 end)
@@ -267,6 +275,53 @@ function I.match(text)
 end
 
 -------------------------------------------------------------------------------
+-- (0.56.0) Location specific: does the line name the city you are in?
+-------------------------------------------------------------------------------
+
+-- each city: its short codes (exact words) and its full name (fuzzy, as one word)
+I.CITIES = {
+	UC = { codes = { uc = true, ucity = true }, names = { "undercity" } },
+	TB = { codes = { tb = true, tbluff = true }, names = { "thunderbluff" } },
+	Org = { codes = { org = true, orgs = true, og = true, ogri = true, orgri = true, orgrim = true }, names = { "orgrimmar", "orgrimar" } },
+}
+function I.locOnly() return ESH.db and ESH.db.inviteLocOnly and true or false end
+
+-- what the line must name now: { codes, names }, and the place's name; nil when there is nothing to go by
+function I.here()
+	local code = ESH.locCode and ESH.locCode()
+	if code and I.CITIES[code] then
+		local zone = (GetRealZoneText and GetRealZoneText()) or code
+		return I.CITIES[code], zone ~= "" and zone or code
+	end
+	local zone = (GetRealZoneText and GetRealZoneText()) or ""
+	local one = zone:lower():gsub("^the%s+", ""):gsub("[^%w]", "") -- "The Crossroads": "crossroads"
+	if #one < 4 then return nil end
+	return { codes = {}, names = { one } }, zone
+end
+
+local function NearName(w, name)
+	if w == name then return true end
+	if #w < 7 then return false end
+	return Near(w, name, (#name >= 10 and #w >= 10) and 2 or 1)
+end
+
+-- true when the line names the place (I.here()'s, or the one given)
+function I.namesHere(text, place)
+	place = place or I.here()
+	if not place then return false end
+	local words = {}
+	for w in I.plain(text):gmatch("[%w]+") do words[#words + 1] = w end
+	for i, w in ipairs(words) do
+		if place.codes[w] then return true end
+		local two = words[i + 1] and (w .. words[i + 1]) or nil
+		for _, name in ipairs(place.names) do
+			if NearName(w, name) or (two and NearName(two, name)) then return true end
+		end
+	end
+	return false
+end
+
+-------------------------------------------------------------------------------
 -- Inviting (from the chat event itself: InviteUnit is not restricted)
 -------------------------------------------------------------------------------
 
@@ -321,6 +376,18 @@ function I.heard(kind, text, sender)
 	if last and time() - last < I.gap() * 60 then return nil end
 	local id, label = I.match(text)
 	if not id then return nil end
+	-- (0.56.0) location specific: the line must name where you are too
+	if I.locOnly() then
+		local place, placeName = I.here()
+		if not place then
+			if not I.locWarned or time() - I.locWarned > 60 then
+				I.locWarned = time()
+				ESH.print("Auto invite: %s asked for %s, not invited: Location specific is ticked and the addon cannot tell where you are.", full, label)
+			end
+			return nil
+		end
+		if not I.namesHere(text, place) then return nil end
+	end
 	if InGroupWith(sender, short) then return nil end
 	local why = I.cannot()
 	if why then
@@ -431,7 +498,7 @@ function I.toggleOn() I.setOn(not I.on()) end
 -------------------------------------------------------------------------------
 
 local Tip = ESH.tip
-local WIDTH, HEIGHT = 440, 330
+local WIDTH, HEIGHT = 440, 354 -- (0.56.0: 24 more, Location specific)
 local ROWS = I.MAX_WAITING
 
 local frame = CreateFrame("Frame", "EnchSellerHelperInviteFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -491,8 +558,21 @@ do
 		ui.from[#ui.from + 1] = c
 	end
 
+	-- (0.56.0) location specific
+	local loc = CreateFrame("CheckButton", "EnchSellerHelperInviteLocOnly", body, "UICheckButtonTemplate")
+	loc:SetSize(20, 20)
+	loc:SetPoint("TOPLEFT", 14, -98)
+	loc:SetScript("OnClick", function(self) ESH.db.inviteLocOnly = self:GetChecked() and true or false; I.paint() end)
+	Tip(loc, function()
+		local _, name = I.here()
+		return "Only invite when the line also names the city you are in: its short code or its name, misspelled or not (Thunder Bluff: TB, Thunderbluff, Thudnerbluff, tunderbluff; Undercity: UC; Orgrimmar: Org). Elsewhere, the zone's own name.\n\nNow: " .. (name or "the addon cannot tell where you are, so nobody would be invited")
+	end)
+	local locText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	locText:SetPoint("LEFT", loc, "RIGHT", 2, 0)
+	ui.loc, ui.locText = loc, locText
+
 	local lineText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	lineText:SetPoint("TOPLEFT", 16, -104)
+	lineText:SetPoint("TOPLEFT", 16, -128)
 	lineText:SetText("Whisper")
 	local line = CreateFrame("EditBox", "EnchSellerHelperInviteLine", body, "InputBoxTemplate")
 	line:SetSize(350, 20)
@@ -505,7 +585,7 @@ do
 	ui.line = line
 
 	local gapText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	gapText:SetPoint("TOPLEFT", 16, -132)
+	gapText:SetPoint("TOPLEFT", 16, -156)
 	gapText:SetText("Invite the same person again after")
 	local gap = CreateFrame("EditBox", "EnchSellerHelperInviteGap", body, "InputBoxTemplate")
 	gap:SetSize(36, 20)
@@ -536,11 +616,11 @@ do
 	ui.sound = sound
 
 	local head = body:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	head:SetPoint("TOPLEFT", 16, -162)
+	head:SetPoint("TOPLEFT", 16, -186)
 	head:SetText("Invited, waiting for your whisper")
 	ui.head = head
 	local hint = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	hint:SetPoint("TOPLEFT", 16, -178)
+	hint:SetPoint("TOPLEFT", 16, -202)
 	hint:SetPoint("RIGHT", body, "RIGHT", -16, 0)
 	hint:SetJustifyH("LEFT")
 	ui.hint = hint
@@ -548,7 +628,7 @@ do
 	for i = 1, ROWS do
 		local r = CreateFrame("Frame", nil, body)
 		r:SetSize(WIDTH - 24, 26)
-		r:SetPoint("TOPLEFT", 12, -194 - (i - 1) * 26)
+		r:SetPoint("TOPLEFT", 12, -218 - (i - 1) * 26)
 		local b = ESH.button(r, "Whisper", 70, "EnchSellerHelperInviteWhisper" .. i)
 		b:SetPoint("LEFT", 0, 0)
 		b:SetScript("OnClick", function() I.whisper(r.w) end)
@@ -584,6 +664,9 @@ function I.paint()
 	if not ui.line:HasFocus() then ui.line:SetText(I.line()) end
 	if not ui.gap:HasFocus() then ui.gap:SetText(tostring(I.gap())) end
 	ui.sound:SetChecked(ESH.db.inviteSound and true or false)
+	ui.loc:SetChecked(I.locOnly())
+	local _, here = I.here()
+	ui.locText:SetText("Location specific: only when they name where I am |cffaaaaaa(now " .. (here or "unknown") .. ")|r")
 	local key = GetBindingKey and GetBindingKey("ENCHSELLERHELPER_INVITE_WHISPER")
 	ui.hint:SetText(key and ("Press " .. key .. " to whisper the top one.") or
 		"Fastest: bind a key to \"Whisper the newest auto-invited buyer\" (Options, Keybindings, AddOns).")
@@ -602,6 +685,7 @@ function I.paint()
 	end
 end
 table.insert(ESH.refreshers, I.paint)
+ESH.on("ZONE_CHANGED_NEW_AREA", function() I.paint() end) -- (0.56.0) the "now ..." beside Location specific
 
 function I.open()
 	frame:Show()
@@ -619,7 +703,9 @@ function I.slash(rest)
 	elseif rest == "whisper" or rest == "w" then I.whisperNewest()
 	elseif rest:match("^test ") then
 		local id, label = I.match(rest:sub(6))
-		ESH.print("Auto invite would %s", id and ("match " .. label) or "not match that line")
+		local line = rest:sub(6)
+		local where = I.locOnly() and (I.namesHere(line) and ", and it names where you are" or ", but it does not name where you are (Location specific is ticked)") or ""
+		ESH.print("Auto invite would %s%s", id and ("match " .. label) or "not match that line", id and where or "")
 	else I.toggle() end
 end
 
