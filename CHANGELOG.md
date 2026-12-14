@@ -3,9 +3,19 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.55.0
+## 0.55.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your report: 0.55.0 broke the spacing (the Auto / Price / Cut / Loc ticks and the "Auto: 5 enchants" count sat on
+the Find row).**
+
+- Those ticks and the count moved down with the rest of the bar, back beside Say / Yell / Trade / Whisper. Nothing
+  else changed. Saved settings: unchanged.
+
+## 0.55.0
+
+Build: `8fc402e` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/8fc402ebe0014f8d3f36bddc8e9af709d23d4830.zip))
 
 **Your ask: a new Auto line under Whisper, used for everything when Auto is ticked (each button's own line when it
 is not), already holding the Loc, enchant and price / cut fields when those are ticked, so you put your words in

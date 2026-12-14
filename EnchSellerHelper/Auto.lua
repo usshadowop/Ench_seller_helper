@@ -173,7 +173,7 @@ function A.buildUI()
 	local function Tick(name, x, text, tip, key)
 		local b = CreateFrame("CheckButton", name, body, "UICheckButtonTemplate")
 		b:SetSize(20, 20)
-		b:SetPoint("TOPLEFT", x, -190)
+		b:SetPoint("TOPLEFT", x, -212) -- (0.55.1: 22 lower with the bar, under the Auto line)
 		b:SetScript("OnClick", function(self) A.set(key, self:GetChecked()) end)
 		local label = body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		label:SetPoint("LEFT", b, "RIGHT", 0, 0)
@@ -201,7 +201,7 @@ function A.buildUI()
 			code and ("|cff40ff40" .. code .. "-|r") or "|cff888888not in one of those cities|r")
 	end, "locOn")
 	ui.auto = { on = auto, price = price, cut = cut, loc = loc }
-	ui.tickCount:SetPoint("TOPLEFT", 214, -194)
+	ui.tickCount:SetPoint("TOPLEFT", 214, -216)
 end
 
 function A.paint()
