@@ -229,6 +229,26 @@ do -- the title, the default message and its preview
 	Tip(cog, "Options\n\n|cffccccccOpens the settings window. The same settings are in Escape > Options > AddOns > Ench Seller Helper.|r")
 	ui.cog = cog
 
+	-- (0.57.1, the owner: the tooltips covered the line boxes, so typing was hard) every tooltip of the lines and
+	-- their buttons opens under the lines (below the preview), lined up with what the mouse is on, never over them;
+	-- and clicking into a box hides it
+	local tipAnchor = CreateFrame("Frame", nil, body)
+	tipAnchor:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -182)
+	tipAnchor:SetSize(1, 1)
+	local Tip = function(widget, text)
+		widget:SetScript("OnEnter", function(self)
+			local t = type(text) == "function" and text(self) or text
+			if not t then return end
+			GameTooltip:SetOwner(self, "ANCHOR_NONE")
+			GameTooltip:ClearAllPoints()
+			local x = (self.GetLeft and self:GetLeft() and body:GetLeft()) and (self:GetLeft() - body:GetLeft()) or 0
+			GameTooltip:SetPoint("TOPLEFT", tipAnchor, "TOPLEFT", x, 0)
+			GameTooltip:SetText(t, 1, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		widget:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	end
+
 	-- (0.17.0) The lines: All (its tick box: every button sends it), then one per button. Each keeps what is typed
 	-- on Enter or a click elsewhere; Escape puts back what was kept.
 	local useAll = CreateFrame("CheckButton", "EnchSellerHelperUseAllCheck", body, "UICheckButtonTemplate")
@@ -292,7 +312,10 @@ do -- the title, the default message and its preview
 			Keep(self)
 			self:ClearFocus()
 		end)
-		edit:SetScript("OnEditFocusGained", function() before = Kept(); ui.previewKind = kind; Win.paintLines() end)
+		edit:SetScript("OnEditFocusGained", function(self)
+			before = Kept(); ui.previewKind = kind; Win.paintLines()
+			if GameTooltip:IsOwned(self) then GameTooltip:Hide() end -- (0.57.1) out of the way while typing
+		end)
 		edit:SetScript("OnTextChanged", function(self, userInput)
 			if userInput and ESH.db then Keep(self) else Win.paintLines() end
 		end)

@@ -3,9 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.57.0
+## 0.57.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your report: the Auto line's tooltip covered the message boxes and made them hard to type in.**
+
+- The tooltips of the six message lines and their buttons (1 / 2 / 3 / All / Cut / Price / $, Loc, the lengths, the
+  All tick) now open under the lines, below the preview, lined up with what the mouse is on. They never cover a
+  message box.
+- Clicking into a message box to type hides its tooltip.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.57.0
+
+Build: `4b2f6d2` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/4b2f6d204c571d0779320aed8b5eb654177c428e.zip))
 
 **Your ask: show every material in the AH material prices window at once, with no scrolling.**
 
