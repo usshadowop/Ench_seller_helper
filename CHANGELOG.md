@@ -3,9 +3,33 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.57.1
+## 0.58.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: watch every chat in a city, Trade or otherwise, and track which enchants people are asking for.**
+
+- New: Enchant requests. While you are in a city it reads Say, Yell, every channel (Trade, General, LookingForGroup
+  ...), whispers to you and guild chat, and counts each line that asks for one of your enchants. It reads lines the
+  same way auto invite does: near spellings, short forms, slot plus effect, links. Other sellers' lines are skipped.
+- The same person asking for the same enchant again within 15 minutes counts once, so Trade spam does not pile up.
+- The window (`/esh requests`, or Settings' new "Track enchant requests in city chat" tick and its Open... button):
+  pick Hour, Day, Week or All; each enchant shows asks, different people and when last asked, most asked first.
+  Hover a row to see the newest lines. Below that: lines that asked for an enchanter but named none of your enchants
+  ("LF enchanter for cloak agi"), which shows enchants you might want to learn. Clear (two clicks) forgets it all.
+- It only counts: it sends nothing, invites nobody and prints nothing in chat. On to start with.
+- It can only name enchants your character knows (the ones read from your Enchanting window). Anything else lands in
+  the "none of my enchants named" list as the raw line.
+- Cities: Undercity, Thunder Bluff and Orgrimmar (as the Loc tick knows them), plus Stormwind City, Ironforge and
+  Darnassus by zone name. Untick "Only in cities" to count everywhere.
+- Watch for: lines counted that were not really asks, or real asks missed. `/esh requests test <line>` says how a
+  line is read.
+- Not tested in game. Saved settings: new account-wide `requestsOn`, `requestsCityOnly`, `requestsPeriod` and
+  `requests` (the kept asks, the newest 1500). Nothing old changed.
+
+## 0.57.1
+
+Build: `59a9366` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/59a9366ae899b0f4f6dee81e9c01f3d66871005a.zip))
 
 **Your report: the Auto line's tooltip covered the message boxes and made them hard to type in.**
 

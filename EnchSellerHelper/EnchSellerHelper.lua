@@ -678,6 +678,7 @@ local function Help()
 	ESH.print("  /esh classes              - class whispers: a whisper of its own for each class")
 	ESH.print("  /esh find                 - the answers box: who answered your offers, with Find and Reply")
 	ESH.print("  /esh invite [on|off|whisper] - auto invite: invite people who ask in chat for your enchants; whisper: the newest one")
+	ESH.print("  /esh requests [on|off]    - enchant requests: which of your enchants people ask for in city chat")
 	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
 	ESH.print("  /esh price <enchant name>  - the Price box: what an enchant's materials cost, your price, the price line")
@@ -735,6 +736,8 @@ function ESH.slash(msg)
 		if ESH.Find then ESH.Find.toggle() end
 	elseif cmd == "invite" or cmd == "autoinvite" then -- (0.52.0) Invite.lua
 		if ESH.Invite then ESH.Invite.slash(rest) end
+	elseif cmd == "requests" or cmd == "asks" then -- (0.58.0) Requests.lua
+		if ESH.Requests then ESH.Requests.slash(rest) end
 	elseif cmd == "price" or cmd == "prices" then
 		ESH.Pricing.slash(rest)
 	elseif cmd == "mats" or cmd == "scan" then -- (0.43.0) Scan.lua

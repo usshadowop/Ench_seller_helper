@@ -227,6 +227,8 @@ local function Seller(text)
 	return false
 end
 
+I.seller = Seller -- (0.58.0) Requests.lua skips other sellers' lines the same way
+
 -- The enchant a chat line asks for: its recipeID and name, or nil. Fast: one pass over the words, a cached lookup each.
 function I.match(text)
 	if type(text) ~= "string" or text == "" then return nil end

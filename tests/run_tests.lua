@@ -2695,6 +2695,81 @@ do
 	I.build()
 end
 
+print("== enchant requests (0.58.0)")
+do
+	local R, I = ESH.Requests, ESH.Invite
+	local saved = ESH.char.enchants
+	ESH.char.enchants = {
+		[7457] = { name = "Enchant Bracer - Minor Stamina", slot = "Bracer", enchant = true },
+		[20034] = { name = "Enchant Weapon - Crusader", slot = "Weapon", enchant = true },
+	}
+	I.build()
+	check(ESH.db.requestsOn == true and ESH.db.requestsCityOnly == true, "defaults: on, only in cities")
+	R.clear()
+	W.invites = W.invites or {}
+	local sends, invites = #W.sent, #W.invites
+	local oldZone = W.zone
+	W.zone = "Undercity"
+	W.fire("CHAT_MSG_CHANNEL", "LF enchanter bracer stam", "Buyer", "", "2. Trade - City", "Buyer")
+	W.fire("CHAT_MSG_CHANNEL", "LF enchanter bracer stam!!", "Buyer", "", "2. Trade - City", "Buyer")
+	W.fire("CHAT_MSG_SAY", "anyone do crusader?", "Orc", "", "", "Orc")
+	W.fire("CHAT_MSG_YELL", "need crusadr", "Troll", "", "", "Troll")
+	W.fire("CHAT_MSG_CHANNEL", "LFG deadmines", "Tank", "", "4. LookingForGroup", "Tank")
+	W.fire("CHAT_MSG_CHANNEL", "WTS crusader, your mats", "Seller", "", "2. Trade - City", "Seller")
+	W.fire("CHAT_MSG_SAY", "need crusader", UnitName("player"), "", "", UnitName("player"))
+	local list, total = R.tally(3600)
+	check(total == 3, "three asks counted: a repeat, an LFG line, a seller and yourself are not")
+	check(list[1] and list[1].id == 20034 and list[1].n == 2 and list[1].people == 2, "Crusader first: 2 asks from 2 people")
+	check(list[2] and list[2].id == 7457 and list[2].n == 1, "then Minor Stamina")
+	check(#W.sent == sends and #W.invites == invites, "it sends nothing and invites nobody (auto invite is off)")
+	W.fire("CHAT_MSG_CHANNEL", "LF enchanter for cloak agi", "Rogue", "", "2. Trade - City", "Rogue")
+	W.fire("CHAT_MSG_CHANNEL", "where is the enchanting trainer?", "Newbie", "", "1. General - Undercity", "Newbie")
+	local others = R.others(3600)
+	check(#others == 1 and others[1].who == "Rogue", "an ask for an enchant you do not have is kept apart; a trainer question is not")
+	W.run(16 * 60, 60)
+	W.fire("CHAT_MSG_CHANNEL", "LF enchanter bracer stam", "Buyer", "", "2. Trade - City", "Buyer")
+	list, total = R.tally(nil)
+	check(total == 4, "the same person again after 15 minutes is a new ask")
+	list = R.tally(10 * 60)
+	check(#list == 1 and list[1].id == 7457, "the period counts only asks inside it")
+
+	W.zone = "The Barrens"
+	W.fire("CHAT_MSG_SAY", "need crusader", "Far", "", "", "Far")
+	check(select(2, R.tally(nil)) == 4, "outside a city: not counted")
+	R.open()
+	W.click(EnchSellerHelperRequestsCityOnly)
+	check(ESH.db.requestsCityOnly == false, "the Only in cities tick")
+	W.fire("CHAT_MSG_SAY", "need crusader", "Far", "", "", "Far")
+	check(select(2, R.tally(nil)) == 5, "unticked: counted anywhere")
+	W.click(EnchSellerHelperRequestsCityOnly)
+	W.zone = "Undercity"
+
+	W.click(EnchSellerHelperRequestsPeriod4)
+	check(ESH.db.requestsPeriod == "all" and R.period().key == "all", "the All button picks every ask")
+	R.paint()
+	check(R.ui.rows[1]:IsVisible() and R.ui.rows[1].n:GetText() == "3", "the window's top row: Crusader, 3 asks")
+	check(R.ui.other[1]:IsVisible(), "and the line that named none of yours")
+	W.click(EnchSellerHelperRequestsOn)
+	check(ESH.db.requestsOn == false, "its tick turns tracking off")
+	W.fire("CHAT_MSG_SAY", "need crusader", "Late", "", "", "Late")
+	check(select(2, R.tally(nil)) == 5, "off: nothing counted")
+	W.slash("requests on")
+	check(ESH.db.requestsOn == true, "/esh requests on")
+	W.click(EnchSellerHelperRequestsClear)
+	check(select(2, R.tally(nil)) == 5, "one click on Clear only asks")
+	W.click(EnchSellerHelperRequestsClear)
+	check(select(2, R.tally(nil)) == 0 and #R.others(nil) == 0, "the second click forgets everything")
+	ESH.Settings.open()
+	check(EnchSellerHelperSettingsRequests ~= nil and EnchSellerHelperSettingsRequestsOpen ~= nil, "Settings has the tick and Open...")
+	ESH.Settings.close()
+	check(#W.sent == sends, "nothing in it ever sends")
+	R.frame:Hide()
+	ESH.db.requestsPeriod = "day"
+	W.zone = oldZone
+	ESH.char.enchants = saved
+	I.build()
+end
+
 print("== closing")
 W.slash("")
 check(not win.isShown() and not wh.isOpen(), "closing the window closes the panel")

@@ -195,6 +195,20 @@ H.TOPICS = {
 		G .. "The window" .. W .. ": which chats to watch (Say, Yell, channels, whispers; guild off), the whisper line ({name}, {enchant}), " ..
 		"the minutes before the same person can be invited again, the sound, and the people waiting for their whisper." },
 
+	-- (0.58.0) Requests.lua
+	{ key = "requests", title = "Enchant requests", text =
+		"On to start with. It counts which of your enchants people ask for, so you can see what sells.\n\n" ..
+		G .. "What it listens to" .. W .. ": Say, Yell, every channel (Trade, General, LookingForGroup ...), whispers to you and guild chat, " ..
+		"while you are in a city (Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge, Darnassus). Untick " .. G .. "Only in cities" .. W .. " to count everywhere.\n\n" ..
+		G .. "What counts" .. W .. ": a line that asks for one of your enchants, read the same way as auto invite (near spellings and short forms, the slot and the effect, a link). " ..
+		"Lines that read like another seller (WTS, LF work ...) never count. The same person asking for the same enchant again within 15 minutes is one ask, so Trade spam is not counted over and over.\n\n" ..
+		G .. "The window" .. W .. " (/esh requests, or Open... beside its tick in Settings): pick Hour, Day, Week or All. " ..
+		"Each enchant shows how many asks, how many different people, and when it was last asked for, most asked first. Hover a row for the newest lines.\n\n" ..
+		G .. "Asked for an enchanter, none of my enchants named" .. W .. ": lines like \"LF enchanter for cloak agi\" that ask for an enchant you do not know (or one the addon could not read). " ..
+		"Those are the enchants you might learn.\n\n" ..
+		G .. "Clear" .. W .. " (click twice) forgets every count. The counts are kept between sessions, for every character. " ..
+		"It sends nothing, invites nobody and prints nothing in chat. /esh requests test <line> says how a line would be read." },
+
 	{ key = "macros", title = "Macros and key bindings", text =
 		G .. "Macros" .. W .. " (the Macros button, or /esh macros): makes an action-bar macro for Whisper target, Say, Yell or Trade and puts it on your cursor to drop on a bar. " ..
 		"Each is one /esh line and sends what the bar would (the ticked list, or the auto line with Auto on). " ..

@@ -1,0 +1,409 @@
+--[[
+	Ench Seller Helper  -  (0.58.0) enchant requests: the owner's ask, "a feature that monitors all chat windows,
+	trade or otherwise, in a city and tracks which enchants people are asking for".
+
+	* Listens to Say, Yell, every numbered channel (Trade, General, LookingForGroup ...), whispers to you and guild
+	  chat (R.EVENTS). On to start with (db.requestsOn); with db.requestsCityOnly (on to start with) only while you are
+	  in a city (R.inCity: ESH.locCode's UC / TB / Org, or a zone in R.CITY_ZONES).
+	* A line counts as asking for an enchant when auto invite's matcher says so (Invite.match: your own learned
+	  enchants, fuzzy, seller lines skipped). It sends nothing, invites nobody and prints nothing: it only counts.
+	* The same person asking for the same enchant again within R.REPEAT_MINUTES (15) is one ask (Trade spam).
+	* A line that asks for an enchanter but names none of your enchants ("LF enchanter for cloak agi", "need
+	  someone to enchant my shield") is kept apart (R.other, the newest R.MAX_OTHER): enchants you may not have.
+	* Saved account-wide: db.requests = { log = { { t, id, label, who, kind, text }, ... }, other = { { t, who, kind,
+	  text }, ... } }, oldest first, the log cut to R.MAX_LOG.
+	* The Enchant requests window (/esh requests, Settings' Open... beside its tick): each enchant asked for in the
+	  last hour, day, week or ever, with how many asks, how many people and when last; the lines on hover; below, the
+	  lines that asked for something you do not have. Clear (two clicks) forgets it all.
+]]
+
+local ESH = _G.EnchSellerHelper
+local R = {}
+ESH.Requests = R
+
+R.EVENTS = {
+	CHAT_MSG_SAY = "say", CHAT_MSG_YELL = "yell", CHAT_MSG_CHANNEL = "channel",
+	CHAT_MSG_WHISPER = "whisper", CHAT_MSG_GUILD = "guild",
+}
+R.REPEAT_MINUTES = 15
+R.MAX_LOG = 1500
+R.MAX_OTHER = 40
+R.PERIODS = {
+	{ key = "hour", text = "Hour", secs = 3600 },
+	{ key = "day", text = "Day", secs = 86400 },
+	{ key = "week", text = "Week", secs = 7 * 86400 },
+	{ key = "all", text = "All", secs = nil },
+}
+-- cities outside ESH.LOC_CODES (the Horde ones); zone names as GetRealZoneText gives them [unverified for Forever]
+R.CITY_ZONES = { ["Stormwind City"] = true, ["Ironforge"] = true, ["Darnassus"] = true }
+-- words that make a line ask for an enchanter when it names none of your enchants
+R.BUYER = { "lf ", "lfm", "wtb", "need", "looking for", "anyone", "any1", "who can", "can someone", "can anyone", "can any1" }
+
+R.recent = {} -- ["who:id"] = time of the last counted ask (this session)
+
+local function Plain(v)
+	if issecretvalue and issecretvalue(v) then return nil end
+	return v
+end
+
+ESH.on("ADDON_LOADED", function(name)
+	if name ~= ESH.name or not ESH.db then return end
+	local db = ESH.db
+	if db.requestsOn == nil then db.requestsOn = true end
+	if db.requestsCityOnly == nil then db.requestsCityOnly = true end
+	if db.requestsPeriod == nil then db.requestsPeriod = "day" end
+	if type(db.requests) ~= "table" then db.requests = {} end
+	if type(db.requests.log) ~= "table" then db.requests.log = {} end
+	if type(db.requests.other) ~= "table" then db.requests.other = {} end
+end)
+
+function R.on() return ESH.db and ESH.db.requestsOn and true or false end
+function R.cityOnly() return ESH.db and ESH.db.requestsCityOnly and true or false end
+function R.data()
+	local db = ESH.db
+	if type(db.requests) ~= "table" then db.requests = {} end
+	db.requests.log = db.requests.log or {}
+	db.requests.other = db.requests.other or {}
+	return db.requests
+end
+
+-- the city you are in (its zone name), or nil
+function R.inCity()
+	local zone = (GetRealZoneText and GetRealZoneText()) or ""
+	if ESH.locCode and ESH.locCode() then return zone ~= "" and zone or ESH.locCode() end
+	if R.CITY_ZONES[zone] then return zone end
+	return nil
+end
+
+-- does a plain (lower-case) line ask for an enchanter? (another seller's line never does)
+function R.asksForEnchanter(plain)
+	if not (plain:find("ench", 1, true) or plain:find("chanter", 1, true)) then return false end
+	if plain:find("trainer", 1, true) then return false end -- "where is the enchanting trainer?"
+	if ESH.Invite.seller and ESH.Invite.seller(plain) then return false end
+	plain = " " .. plain .. " "
+	for _, b in ipairs(R.BUYER) do
+		if plain:find(b, 1, true) then return true end
+	end
+	return plain:find("%?") ~= nil
+end
+
+local function Cut(list, max)
+	while #list > max do table.remove(list, 1) end
+end
+
+-- A chat line came in. Returns "ask" (an enchant of yours was counted), "repeat", "other" (asked for an enchanter,
+-- none of yours named) or nil.
+function R.heard(kind, text, sender)
+	if not R.on() or not ESH.db then return nil end
+	if R.cityOnly() and not R.inCity() then return nil end
+	text, sender = Plain(text), Plain(sender)
+	if type(text) ~= "string" or text == "" or type(sender) ~= "string" or sender == "" then return nil end
+	local key, full = ESH.Nearby.key(sender)
+	if not key or key == ESH.Nearby.selfKey() then return nil end
+	local now = time()
+	local id, label = ESH.Invite.match(text)
+	local d = R.data()
+	if id then
+		local rk = key .. ":" .. id
+		local last = R.recent[rk]
+		if last and now - last < R.REPEAT_MINUTES * 60 then return "repeat" end
+		R.recent[rk] = now
+		d.log[#d.log + 1] = { t = now, id = id, label = label, who = full, kind = kind, text = text:sub(1, 255) }
+		Cut(d.log, R.MAX_LOG)
+		R.paint()
+		return "ask"
+	end
+	local plain = ESH.Invite.plain(text)
+	if not R.asksForEnchanter(plain) then return nil end
+	for i = #d.other, 1, -1 do
+		local o = d.other[i]
+		if now - o.t >= R.REPEAT_MINUTES * 60 then break end
+		if o.key == key and o.plain == plain then return "repeat" end
+	end
+	d.other[#d.other + 1] = { t = now, who = full, key = key, kind = kind, text = text:sub(1, 255), plain = plain }
+	Cut(d.other, R.MAX_OTHER)
+	R.paint()
+	return "other"
+end
+
+for event, kind in pairs(R.EVENTS) do
+	ESH.on(event, function(text, sender) R.heard(kind, text, sender) end)
+end
+
+-- the period picked: its entry in R.PERIODS
+function R.period()
+	local p = ESH.db and ESH.db.requestsPeriod
+	for _, e in ipairs(R.PERIODS) do if e.key == p then return e end end
+	return R.PERIODS[2]
+end
+
+-- every enchant asked for in the last secs seconds (nil: ever): { id, label, n, people, last, lines = { newest first } },
+-- most asked first; and the asks in all
+function R.tally(secs)
+	local since = secs and (time() - secs) or nil
+	local by, list, total = {}, {}, 0
+	local log = R.data().log
+	for i = #log, 1, -1 do
+		local e = log[i]
+		if since and e.t < since then break end
+		total = total + 1
+		local s = by[e.id]
+		if not s then
+			s = { id = e.id, label = e.label, n = 0, people = 0, who = {}, last = e.t, lines = {} }
+			by[e.id] = s
+			list[#list + 1] = s
+		end
+		s.n = s.n + 1
+		local wk = tostring(e.who):lower()
+		if not s.who[wk] then s.who[wk] = true; s.people = s.people + 1 end
+		if #s.lines < 4 then s.lines[#s.lines + 1] = e end
+	end
+	table.sort(list, function(a, b)
+		if a.n ~= b.n then return a.n > b.n end
+		return a.last > b.last
+	end)
+	return list, total
+end
+
+-- lines that asked for an enchanter with none of yours named, newest first, in the period
+function R.others(secs)
+	local since = secs and (time() - secs) or nil
+	local out, other = {}, R.data().other
+	for i = #other, 1, -1 do
+		if since and other[i].t < since then break end
+		out[#out + 1] = other[i]
+	end
+	return out
+end
+
+function R.clear()
+	local d = R.data()
+	d.log, d.other = {}, {}
+	R.recent = {}
+	R.paint()
+end
+
+function R.setOn(on)
+	ESH.db.requestsOn = on and true or false
+	ESH.refresh()
+end
+
+-------------------------------------------------------------------------------
+-- The Enchant requests window
+-------------------------------------------------------------------------------
+
+local Tip = ESH.tip
+local WIDTH, HEIGHT = 460, 452
+local ROWS, OTHER_ROWS = 10, 5
+
+local frame = CreateFrame("Frame", "EnchSellerHelperRequestsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+frame:SetSize(WIDTH, HEIGHT)
+frame:SetPoint("CENTER", UIParent, "CENTER", -240, 40)
+frame:SetFrameStrata("DIALOG")
+frame:SetToplevel(true)
+frame:SetMovable(true)
+frame:EnableMouse(true)
+frame:RegisterForDrag("LeftButton")
+frame:SetClampedToScreen(true)
+frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+frame:Hide()
+ESH.backdrop(frame)
+if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperRequestsFrame") end
+R.frame = frame
+local body = CreateFrame("Frame", "EnchSellerHelperRequestsFrameBody", frame)
+body:SetPoint("TOPLEFT")
+body:SetSize(WIDTH, HEIGHT)
+local ui = { rows = {}, other = {}, periods = {} }
+R.ui = ui
+
+local function LinesTip(title, lines)
+	local out = { title }
+	for _, e in ipairs(lines) do
+		out[#out + 1] = ("|cffffd100%s|r (%s, %s): %s"):format(e.who, e.kind, ESH.ago(time() - e.t), e.text)
+	end
+	return table.concat(out, "\n")
+end
+
+do
+	local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	title:SetPoint("TOPLEFT", 12, -10)
+	title:SetText("Enchant requests")
+	ui.title = title
+	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+	close:SetPoint("TOPRIGHT", 2, 2)
+	close:SetScript("OnClick", function() frame:Hide() end)
+	ESH.collapsible(frame, body, HEIGHT)
+
+	local on = CreateFrame("CheckButton", "EnchSellerHelperRequestsOn", body, "UICheckButtonTemplate")
+	on:SetSize(22, 22)
+	on:SetPoint("TOPLEFT", 12, -30)
+	on:SetScript("OnClick", function(self) R.setOn(self:GetChecked() and true or false) end)
+	Tip(on, "Counts which of your enchants people ask for in Say, Yell, Trade, General, LookingForGroup and every other channel, whispers to you and guild chat. Near spellings and short forms count, as for auto invite. It sends nothing and invites nobody.")
+	local onText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	onText:SetPoint("LEFT", on, "RIGHT", 2, 0)
+	onText:SetText("Track requests")
+	ui.on = on
+
+	local city = CreateFrame("CheckButton", "EnchSellerHelperRequestsCityOnly", body, "UICheckButtonTemplate")
+	city:SetSize(22, 22)
+	city:SetPoint("TOPLEFT", 130, -30)
+	city:SetScript("OnClick", function(self) ESH.db.requestsCityOnly = self:GetChecked() and true or false; R.paint() end)
+	Tip(city, "Only count while you are in a city: Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge or Darnassus. Unticked: everywhere.")
+	local cityText = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	cityText:SetPoint("LEFT", city, "RIGHT", 2, 0)
+	ui.city, ui.cityText = city, cityText
+
+	local x = 12
+	for i, p in ipairs(R.PERIODS) do
+		local b = ESH.button(body, p.text, 52, "EnchSellerHelperRequestsPeriod" .. i)
+		b:SetPoint("TOPLEFT", x, -58)
+		b:SetScript("OnClick", function() ESH.db.requestsPeriod = p.key; R.paint() end)
+		Tip(b, p.secs and ("Asks in the last " .. p.text:lower() .. ".") or "Every ask kept (the newest " .. R.MAX_LOG .. ").")
+		ui.periods[i] = b
+		x = x + 56
+	end
+	local clear = ESH.button(body, "Clear", 70, "EnchSellerHelperRequestsClear")
+	clear:SetPoint("TOPRIGHT", body, "TOPRIGHT", -12, -58)
+	clear:SetScript("OnClick", function(self)
+		if ui.clearAsk and time() - ui.clearAsk <= 5 then
+			ui.clearAsk = nil
+			R.clear()
+		else
+			ui.clearAsk = time()
+			self:SetText("Sure?")
+		end
+	end)
+	Tip(clear, "Forgets every request counted so far. Click twice.")
+	ui.clear = clear
+
+	local head = body:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	head:SetPoint("TOPLEFT", 16, -88)
+	head:SetPoint("RIGHT", body, "RIGHT", -16, 0)
+	head:SetJustifyH("LEFT")
+	ui.head = head
+	local cols = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	cols:SetPoint("TOPLEFT", 16, -106)
+	cols:SetText("asks   people   enchant                                                       last asked")
+	for i = 1, ROWS do
+		local r = CreateFrame("Frame", nil, body)
+		r:SetSize(WIDTH - 28, 18)
+		r:SetPoint("TOPLEFT", 14, -120 - (i - 1) * 18)
+		r:EnableMouse(true)
+		local n = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		n:SetPoint("LEFT", 0, 0)
+		n:SetWidth(30)
+		n:SetJustifyH("RIGHT")
+		local people = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		people:SetPoint("LEFT", 34, 0)
+		people:SetWidth(36)
+		people:SetJustifyH("RIGHT")
+		local last = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		last:SetPoint("RIGHT", 0, 0)
+		last:SetWidth(90)
+		last:SetJustifyH("RIGHT")
+		local name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		name:SetPoint("LEFT", 80, 0)
+		name:SetPoint("RIGHT", last, "LEFT", -6, 0)
+		name:SetJustifyH("LEFT")
+		name:SetWordWrap(false)
+		r.n, r.people, r.name, r.last = n, people, name, last
+		Tip(r, function() return r.s and LinesTip(r.s.label .. ": " .. r.s.n .. " asks from " .. r.s.people .. " people. Newest:", r.s.lines) end)
+		ui.rows[i] = r
+	end
+	ui.more = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	ui.more:SetPoint("TOPLEFT", 16, -120 - ROWS * 18 - 2)
+
+	local otherHead = body:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	otherHead:SetPoint("TOPLEFT", 16, -120 - ROWS * 18 - 22)
+	otherHead:SetText("Asked for an enchanter, none of my enchants named")
+	ui.otherHead = otherHead
+	for i = 1, OTHER_ROWS do
+		local r = CreateFrame("Frame", nil, body)
+		r:SetSize(WIDTH - 28, 16)
+		r:SetPoint("TOPLEFT", 14, -120 - ROWS * 18 - 40 - (i - 1) * 16)
+		r:EnableMouse(true)
+		local t = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		t:SetPoint("LEFT", 2, 0)
+		t:SetPoint("RIGHT", 0, 0)
+		t:SetJustifyH("LEFT")
+		t:SetWordWrap(false)
+		r.text = t
+		Tip(r, function() return r.o and LinesTip("Asked, not one of your enchants (or not read as one):", { r.o }) end)
+		ui.other[i] = r
+	end
+end
+
+function R.paint()
+	if not frame:IsShown() or not ESH.db then return end
+	if ui.clearAsk and time() - ui.clearAsk > 5 then ui.clearAsk = nil end
+	if not ui.clearAsk then ui.clear:SetText("Clear") end
+	ui.on:SetChecked(R.on())
+	ui.city:SetChecked(R.cityOnly())
+	local here = R.inCity()
+	ui.cityText:SetText("Only in cities |cffaaaaaa(now " .. (here and ("in " .. here) or "not in a city") .. ")|r")
+	local p = R.period()
+	for i, b in ipairs(ui.periods) do
+		if R.PERIODS[i] == p then
+			if b.LockHighlight then b:LockHighlight() end
+		elseif b.UnlockHighlight then
+			b:UnlockHighlight()
+		end
+	end
+	local list, total = R.tally(p.secs)
+	local span = p.secs and ("in the last " .. p.text:lower()) or "kept"
+	ui.title:SetText("Enchant requests  " .. (R.on() and "|cff00ff00tracking|r" or "|cffff6060off|r"))
+	ui.head:SetText(("%d asks for %d of my enchants %s"):format(total, #list, span))
+	local short = ESH.Given and ESH.Given.short
+	for i, r in ipairs(ui.rows) do
+		local s = list[i]
+		r.s = s
+		if s then
+			r.n:SetText(tostring(s.n))
+			r.people:SetText(tostring(s.people))
+			r.name:SetText(short and short(s.label) or s.label)
+			r.last:SetText(ESH.ago(time() - s.last))
+			r:Show()
+		else
+			r:Hide()
+		end
+	end
+	ui.more:SetText(#list > ROWS and ("+ " .. (#list - ROWS) .. " more, asked less") or "")
+	local others = R.others(p.secs)
+	for i, r in ipairs(ui.other) do
+		local o = others[i]
+		r.o = o
+		if o then
+			r.text:SetText(("|cffffd100%s|r |cffaaaaaa%s|r %s"):format(o.who, ESH.ago(time() - o.t), o.text))
+			r:Show()
+		else
+			r:Hide()
+		end
+	end
+	ui.otherHead:SetText(("Asked for an enchanter, none of my enchants named (%d)"):format(#others))
+end
+table.insert(ESH.refreshers, R.paint)
+ESH.on("ZONE_CHANGED_NEW_AREA", function() R.paint() end)
+
+function R.open()
+	frame:Show()
+	if frame.Raise then frame:Raise() end
+	ESH.syncCollapsed(frame)
+	R.paint()
+end
+function R.toggle() if frame:IsShown() then frame:Hide() else R.open() end end
+
+-- /esh requests [on|off|clear|test <line>]
+function R.slash(rest)
+	local raw = ESH.trim(rest)
+	rest = raw:lower()
+	if rest == "on" then R.setOn(true); ESH.print("Enchant requests: tracking.")
+	elseif rest == "off" then R.setOn(false); ESH.print("Enchant requests: off.")
+	elseif rest:match("^test ") then
+		local line = raw:sub(6)
+		local id, label = ESH.Invite.match(line)
+		if id then ESH.print("Enchant requests would count that line as %s.", label)
+		elseif R.asksForEnchanter(ESH.Invite.plain(line)) then ESH.print("Enchant requests: asks for an enchanter, none of your enchants named.")
+		else ESH.print("Enchant requests would not count that line.") end
+	else R.toggle() end
+end
