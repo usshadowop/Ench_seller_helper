@@ -32,7 +32,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 540 -- (0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 440, 568 -- (0.59.0: 28 more, Only in capital cities; 0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -226,18 +226,23 @@ local function Build(parent, prefix, top)
 	Tip(more, "Opens the Auto invite window: what it watches, the whisper line, who is waiting for it (/esh invite).")
 
 	-- (0.58.0) enchant requests (Requests.lua): the counts are in its own window
-	local requests = Check("Requests", top - 450, "Track enchant requests in city chat",
-		"Counts which of your enchants people ask for in Say, Yell, Trade, General, LookingForGroup and the other channels, whispers and guild chat while you are in a city. It sends nothing. The counts are in the Enchant requests window (/esh requests).",
+	-- (0.59.0, the owner's ask: "a checkbox to scan chats when in capital cities even if the window is closed")
+	local requests = Check("Requests", top - 450, "Scan chats for enchant requests",
+		"Reads Say, Yell, Trade, General, LookingForGroup and the other channels, whispers and guild chat, and counts which of your enchants people ask for. It runs all the time while ticked, with every window closed. It sends nothing. The counts are in the Enchant requests window (Open... or /esh requests).",
 		function() return ESH.db.requestsOn end,
 		function(on) if ESH.Requests then ESH.Requests.setOn(on) else ESH.db.requestsOn = on end end)
 	local reqMore = ESH.button(parent, "Open...", 64, prefix .. "RequestsOpen")
 	reqMore:SetPoint("LEFT", requests.label, "RIGHT", 8, 0)
 	reqMore:SetScript("OnClick", function() if ESH.Requests then ESH.Requests.open() end end)
 	Tip(reqMore, "Opens the Enchant requests window: each enchant asked for in the last hour, day, week or ever (/esh requests).")
+	Check("RequestsCityOnly", top - 478, "    ... only in capital cities",
+		"Count only while you are in Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge or Darnassus. Unticked: everywhere. The same tick as Only in cities in the Enchant requests window.",
+		function() return ESH.db.requestsCityOnly end,
+		function(on) ESH.db.requestsCityOnly = on end)
 
 	-- (0.53.0) Feature explanations (Help.lua): a write-up of each feature, Auto mode first
 	local helpLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	helpLabel:SetPoint("TOPLEFT", 16, top - 482)
+	helpLabel:SetPoint("TOPLEFT", 16, top - 510)
 	helpLabel:SetText("Feature explanation")
 	local help = ESH.button(parent, "Open...", 70, prefix .. "Help")
 	help:SetPoint("LEFT", helpLabel, "RIGHT", 10, 0)
@@ -247,7 +252,7 @@ local function Build(parent, prefix, top)
 	helpHint:SetPoint("LEFT", help, "RIGHT", 8, 0)
 	helpHint:SetText("how each feature works")
 
-	set.bottom = top - 506 -- (0.48.1) under the last control (0.53.0: feature explanations; 0.58.0: moved down for Enchant requests): keep in step when adding one
+	set.bottom = top - 534 -- (0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
 	return set
 end
 

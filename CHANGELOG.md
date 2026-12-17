@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.58.0
+## 0.59.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: a checkbox in the options to scan chats in capital cities even when the window is closed.**
+
+- Settings (and the game's Options, AddOns page) now has two ticks for enchant requests: "Scan chats for enchant
+  requests" and under it "... only in capital cities". Both are on to start with.
+- With them ticked, scanning runs all the time in Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge and
+  Darnassus, with every window closed. That was already how 0.58.0 worked, and the ticks now say so. The tooltip
+  spells it out.
+- The settings window is 28 taller.
+- Not tested in game. Saved settings: unchanged. The new tick is the same `requestsCityOnly` the requests window's
+  "Only in cities" sets.
+
+## 0.58.0
+
+Build: `af3866e` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/af3866ee3c04e5dbd3b469b80c6a63f646313b78.zip))
 
 **Your ask: watch every chat in a city, Trade or otherwise, and track which enchants people are asking for.**
 
