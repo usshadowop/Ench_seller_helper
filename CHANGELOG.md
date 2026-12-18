@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.60.0
+## 0.61.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**The Pause switch (standard S13), with your ask that chat scanning stops while paused.**
+
+- New: "Pause Ench Seller Helper", the first option in Settings and in Options, AddOns, and `/esh pause [on|off]`.
+  Ticked, the whole addon is off until you untick it, with no /reload and no AddOns list.
+- While paused nothing runs: no chat scanning for enchant requests, no auto invite, no answers box popping up, no
+  AH scan (one under way stops), no reading of the Enchanting window, no thank-you whisper on Trade.
+- Every window closes when you pause (the settings stay), and none opens while paused. `/esh`, the minimap button
+  and the window's key binding open the settings instead, so the tick is always one click away. Other `/esh`
+  commands, the action-bar macros included, just say it is paused. Other key bindings do nothing.
+- Unpausing brings back the windows that were open.
+- It stays paused over a /reload or a relog, and says so in chat when you log in.
+- If you pause in combat with the answers box open, the box closes when combat ends (the game locks it).
+- Not tested in game. Saved settings: one new value, `paused`.
+
+## 0.60.0
+
+Build: `54447a0` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/54447a03cbfebacddb35e4cc3de7e4022c88e66a.zip))
 
 **Your ask: check the addon against the latest standards in the add-on notes.** This closes the gaps in the ones
 it only half followed (S5, S7, S11, S12, S21). Pause, Minimize all and the scrolling settings come next.

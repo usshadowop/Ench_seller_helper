@@ -753,6 +753,7 @@ table.insert(ESH.refreshers, Wh.refresh)
 do -- the ages in the list move on, and new people come in: redraw a couple of times a second while open
 	local nextAt = 0
 	panel:SetScript("OnUpdate", function()
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
 		local now = GetTime()
 		if now < nextAt then return end
 		nextAt = now + 0.5

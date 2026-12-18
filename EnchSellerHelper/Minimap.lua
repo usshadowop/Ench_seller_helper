@@ -96,7 +96,11 @@ end)
 btn:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 	GameTooltip:SetText("Ench Seller Helper", 1, 1, 1)
-	GameTooltip:AddLine("Click: your enchants, to say, yell, post or whisper.", 0.9, 0.9, 0.9)
+	if ESH.paused then -- (0.61.0, S13) either click opens the settings (Window.toggle does it for the left one)
+		GameTooltip:AddLine("Paused. Click: settings, to untick Pause.", 1, 0.5, 0.25)
+	else
+		GameTooltip:AddLine("Click: your enchants, to say, yell, post or whisper.", 0.9, 0.9, 0.9)
+	end
 	GameTooltip:AddLine("Right-click: settings.", 0.9, 0.9, 0.9)
 	GameTooltip:AddLine("Drag: move it along the edge of the minimap.", 0.6, 0.6, 0.6)
 	GameTooltip:Show()
@@ -105,7 +109,7 @@ btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 -- dragging: the angle follows the cursor around the minimap's centre
 btn:SetScript("OnDragStart", function(self)
-	self:SetScript("OnUpdate", function()
+	self:SetScript("OnUpdate", function() -- (pause-exempt: dragging the minimap button, which stays while paused)
 		local m = DB()
 		local mx, my = Minimap:GetCenter()
 		local cx, cy = GetCursorPosition()

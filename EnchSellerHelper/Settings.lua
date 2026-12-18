@@ -34,7 +34,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 568 -- (0.59.0: 28 more, Only in capital cities; 0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 440, 596 -- (0.61.0: 28 more, Pause; 0.59.0: 28 more, Only in capital cities; 0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -51,6 +51,7 @@ frame:Hide()
 ESH.backdrop(frame)
 if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperSettingsFrame") end
 S.frame = frame
+frame.pauseExempt = true -- (0.61.0, S13) the one window that opens while paused
 local body = CreateFrame("Frame", "EnchSellerHelperSettingsFrameBody", frame)
 body:SetPoint("TOPLEFT")
 body:SetSize(WIDTH, HEIGHT)
@@ -130,6 +131,13 @@ local function Build(parent, prefix, top)
 		set.boxes[#set.boxes + 1] = e
 		return e
 	end
+
+	-- (0.61.0, S13: wow_addon_notes research/OFF-SWITCH.md) Pause first, then the rest 28 lower
+	set.pause = Check("Pause", top, "Pause Ench Seller Helper",
+		"Ticked: the whole addon is off until you untick it. Nothing runs (no chat scanning for enchant requests, no auto invite, no AH scan, no thank-you whisper) and no window opens; the minimap button and /esh open these settings instead. No /reload needed either way. Same as /esh pause on or off.",
+		function() return ESH.paused end,
+		function(on) ESH.setPaused(on) end)
+	top = top - 28
 
 	Check("OpenWhisper", top, "Open the whisper list whenever the window opens",
 		"Each time you open the Ench Seller Helper window (/esh or the minimap button), the whisper list opens beside it.",

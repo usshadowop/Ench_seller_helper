@@ -375,6 +375,7 @@ function F.layout()
 end
 
 function F.open()
+	if ESH.paused then return end -- (0.61.0, S13)
 	if Locked() then F.showAfterCombat = true return end
 	if #F.list == 0 then
 		ESH.print("Nobody has answered your offers yet. The box opens by itself when someone does.")

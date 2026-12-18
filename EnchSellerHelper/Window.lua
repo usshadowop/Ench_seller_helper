@@ -1157,6 +1157,8 @@ function Win.applyScale()
 end
 
 function Win.show()
+	-- (0.61.0, S13) paused: the settings instead, where the Pause tick is
+	if ESH.paused then if ESH.Settings then ESH.Settings.open() end return end
 	Win.applyScale()
 	if ESH.db and type(ESH.db.pos) == "table" and ESH.db.pos[1] then
 		local p = ESH.db.pos
@@ -1174,7 +1176,10 @@ end
 function Win.hide() win:Hide() end
 -- (0.16.0) how many you can make follows your bags
 ESH.on("BAG_UPDATE_DELAYED", function() Win.refresh() end)
-function Win.toggle() if win:IsShown() then win:Hide() else Win.show() end end
+function Win.toggle()
+	if ESH.paused and ESH.Settings then ESH.Settings.toggle() return end -- (0.61.0) the key binding and the minimap button too
+	if win:IsShown() then win:Hide() else Win.show() end
+end
 function Win.isShown() return win:IsShown() and true or false end
 
 -------------------------------------------------------------------------------

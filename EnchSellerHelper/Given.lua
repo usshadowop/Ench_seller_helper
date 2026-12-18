@@ -218,6 +218,7 @@ end)
 do -- (0.40.0) the closed trade you had accepted, marked when LATE seconds pass with no cancel
 	local f = CreateFrame("Frame")
 	f:SetScript("OnUpdate", function()
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
 		local c = G.closed
 		if c and GetTime() - c.at > G.LATE then
 			if c.assume then Complete(c.trade, "you accepted and it closed with no cancel")
@@ -264,7 +265,10 @@ function G.onAccept()
 	Debug("thank-you whispered to %s", tostring(t.name))
 end
 if TradeFrameTradeButton and TradeFrameTradeButton.HookScript then
-	TradeFrameTradeButton:HookScript("OnClick", function() G.onAccept() end)
+	TradeFrameTradeButton:HookScript("OnClick", function()
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
+		G.onAccept()
+	end)
 	G.hooked = true
 end
 

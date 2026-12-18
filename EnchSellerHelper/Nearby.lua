@@ -184,6 +184,7 @@ do -- nameplates once a second; a scan with no answer gives up after a few secon
 	local f = CreateFrame("Frame")
 	local nextAt = 0
 	f:SetScript("OnUpdate", function()
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
 		local now = GetTime()
 		if N.whoPending and now - N.whoPending > 6 then
 			WhoDone()

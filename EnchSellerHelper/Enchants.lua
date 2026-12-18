@@ -222,6 +222,7 @@ do -- read a moment after the window opens or changes (its list arrives in piece
 	local f = CreateFrame("Frame")
 	for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_CLOSE" }) do f:RegisterEvent(e) end
 	f:SetScript("OnEvent", function(_, event)
+		if ESH.paused and not ESH.PAUSE_OK[event] then return end -- (0.61.0, S13: Pause.lua)
 		if event == "TRADE_SKILL_CLOSE" then
 			due, E.shown = nil, false
 			E.pending, E.openedByCast = nil, false -- (0.22.0) a Cast waiting for it: dropped
@@ -233,6 +234,7 @@ do -- read a moment after the window opens or changes (its list arrives in piece
 		end
 	end)
 	f:SetScript("OnUpdate", function()
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
 		if not due or GetTime() < due or GetTime() - last < 2 or not ESH.loaded then return end
 		due, last = nil, GetTime()
 		local n, new = E.read()
@@ -291,6 +293,7 @@ do
 	local check = CreateFrame("Frame")
 	check:Hide()
 	check:SetScript("OnUpdate", function(self)
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
 		local now = GetTime()
 		if E.pending then E.tryPending() end -- (the events may have come and gone while the list was rebuilt)
 		local p = E.pending

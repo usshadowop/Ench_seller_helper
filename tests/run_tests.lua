@@ -2945,6 +2945,99 @@ do
 	M.toggle()
 end
 
+print("== Pause (0.61.0: wow_addon_notes S13, research/OFF-SWITCH.md)")
+do
+	-- the sweep: every handler and hook carries the guard in its first three lines, or says why it is exempt
+	local unguarded = {}
+	for _, file in ipairs(tocFiles) do
+		local lines = {}
+		for line in io.lines(ADDON .. "/" .. file) do lines[#lines + 1] = line end
+		for i, line in ipairs(lines) do
+			if line:find('SetScript("OnEvent"', 1, true) or line:find('SetScript("OnUpdate"', 1, true) or line:find("hooksecurefunc(", 1, true)
+				or (line:find(":HookScript(", 1, true) and not line:find("Raise", 1, true) and not line:find("KeepPlace", 1, true) and not line:find("standIn", 1, true) and not line:find('"OnShow", function(self)', 1, true)) then
+				local ok = line:find("pause-exempt", 1, true) or line:find(", nil)", 1, true)
+				for j = i + 1, math.min(i + 3, #lines) do if lines[j]:find("ESH.paused", 1, true) then ok = true end end
+				if not ok then unguarded[#unguarded + 1] = file .. ":" .. i end
+			end
+		end
+	end
+	check(#unguarded == 0, "every OnEvent / OnUpdate handler and hook checks ESH.paused first, or is marked pause-exempt (" .. table.concat(unguarded, ", ") .. ")")
+
+	local S = ESH.Settings
+	S.open()
+	check(EnchSellerHelperSettingsPause ~= nil and EnchSellerHelperOptionsPause ~= nil and not EnchSellerHelperSettingsPause:GetChecked(), "Pause is in both places, unticked")
+	local _, _, py = EnchSellerHelperSettingsPause:GetPoint()
+	local _, _, oy = EnchSellerHelperSettingsOpenWhisper:GetPoint()
+	check(py > oy, "and first")
+	S.close()
+	-- the windows open when the pause begins come back after it
+	if not win.isShown() then W.slash("") end
+	ESH.Macros.toggle()
+	check(win.isShown() and ESH.Macros.frame:IsShown(), "(the main window and the Macros window are open)")
+	S.open()
+	W.click(EnchSellerHelperSettingsPause)
+	check(ESH.paused and ESH.db.paused and not win.isShown() and not ESH.Macros.frame:IsShown(), "ticked: paused, the windows close")
+	check(S.frame:IsShown(), "the settings stay")
+	S.close()
+	-- nothing runs
+	ESH.db.inviteOn, ESH.db.requestsOn = true, true
+	W.invites = W.invites or {}
+	local sends, invites = #W.sent, #W.invites
+	local asked = select(2, ESH.Requests.tally(nil))
+	local oldZone = W.zone
+	W.zone = "Undercity"
+	ESH.char.enchants[20034] = ESH.char.enchants[20034] or { name = "Enchant Weapon - Crusader", slot = "Weapon", enchant = true }
+	ESH.Invite.build()
+	W.fire("CHAT_MSG_CHANNEL", "LF enchanter crusader", "Pausebuyer", "", "2. Trade - City", "Pausebuyer")
+	W.fire("CHAT_MSG_SAY", "need crusader", "Pausebuyer2", "", "", "Pausebuyer2")
+	check(select(2, ESH.Requests.tally(nil)) == asked, "no chat scanning for enchant requests while paused")
+	check(#W.invites == invites, "no auto invite while paused")
+	W.fire("CHAT_MSG_WHISPER", "hi", "Pausebuyer", "", "", "Pausebuyer")
+	check(not ESH.Find.frame:IsShown(), "the answers box does not pop up")
+	W.run(3)
+	-- no window opens
+	W.slash("")
+	check(not win.isShown() and S.frame:IsShown(), "a bare /esh opens the settings instead of the window")
+	S.close()
+	W.click(EnchSellerHelperMinimapButton)
+	check(not win.isShown() and S.frame:IsShown(), "so does the minimap button")
+	S.close()
+	ESH.Window.toggle()
+	check(not win.isShown(), "and the window's key binding")
+	ESH.Macros.open()
+	check(not ESH.Macros.frame:IsShown(), "a window opened any other way closes again")
+	W.chat = {}
+	W.slash("say")
+	check(#W.sent == sends and lastChat("paused") ~= nil, "/esh say (the action-bar macros) sends nothing and says it is paused")
+	W.slash("version")
+	check(lastChat("version " .. W.version) ~= nil, "/esh version still answers")
+	-- a reload keeps it
+	ESH.paused = false
+	W.fire("ADDON_LOADED", NAME)
+	check(ESH.paused == true, "it stays paused over a /reload")
+	-- resume
+	W.slash("pause off")
+	check(not ESH.paused and not ESH.db.paused and win.isShown() and ESH.Macros.frame:IsShown(), "/esh pause off: resumed, the two windows are back")
+	W.fire("CHAT_MSG_SAY", "need crusader", "Pausebuyer3", "", "", "Pausebuyer3")
+	check(select(2, ESH.Requests.tally(nil)) == asked + 1, "and chat scanning runs again")
+	check(#W.sent == sends, "nothing was sent")
+	ESH.Macros.toggle()
+	ESH.db.inviteOn = false
+	W.zone = oldZone
+	-- in combat the answers box cannot be closed: it closes when combat ends
+	ESH.Find.test({ key = "pause-test", name = "Pausetest" })
+	W.combat = true
+	W.slash("pause on")
+	check(ESH.paused and ESH.Find.frame:IsShown() and #W.violations == 0, "paused in combat: the answers box waits (locked)")
+	W.combat = false
+	W.fire("PLAYER_REGEN_ENABLED")
+	check(not ESH.Find.frame:IsShown(), "and closes when combat ends")
+	W.slash("pause off")
+	ESH.Find.dismiss(ESH.Find.list[1])
+	ESH.Find.close()
+	check(not ESH.paused, "(resumed)")
+end
+
 print("== never")
 check(W.whisperSounds == nil, "the whisper sound was never played")
 check(W.tooLong == nil, "no line over 255 characters was ever sent")

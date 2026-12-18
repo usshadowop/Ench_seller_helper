@@ -1,21 +1,21 @@
 <!-- (0.33.0) Key bindings: Options, Keybindings, AddOns, "Ench Seller Helper". The client loads this file by itself;
      it is not listed in the .toc. The texts are BINDING_HEADER_ / BINDING_NAME_ in EnchSellerHelper.lua. They open and close windows; only
-     (0.52.0) INVITE_WHISPER sends, one whisper per press. -->
+     (0.52.0) INVITE_WHISPER sends, one whisper per press. (0.61.0) While paused only the window's does anything: it opens the settings. -->
 <Bindings>
 	<Binding name="ENCHSELLERHELPER_TOGGLE" header="ENCHSELLERHELPER" category="ADDONS">
 		EnchSellerHelper.Window.toggle()
 	</Binding>
 	<Binding name="ENCHSELLERHELPER_WHISPER" category="ADDONS">
-		EnchSellerHelper.Whisper.toggle()
+		if not EnchSellerHelper.paused then EnchSellerHelper.Whisper.toggle() end
 	</Binding>
 	<Binding name="ENCHSELLERHELPER_FIND" category="ADDONS">
-		EnchSellerHelper.Find.toggle()
+		if not EnchSellerHelper.paused then EnchSellerHelper.Find.toggle() end
 	</Binding>
 	<!-- (0.52.0) Auto invite (Invite.lua): the key press is the hardware event the whisper needs; one press, one whisper -->
 	<Binding name="ENCHSELLERHELPER_INVITE_WHISPER" category="ADDONS">
-		EnchSellerHelper.Invite.whisperNewest()
+		if not EnchSellerHelper.paused then EnchSellerHelper.Invite.whisperNewest() end
 	</Binding>
 	<Binding name="ENCHSELLERHELPER_INVITE_TOGGLE" category="ADDONS">
-		EnchSellerHelper.Invite.toggleOn()
+		if not EnchSellerHelper.paused then EnchSellerHelper.Invite.toggleOn() end
 	</Binding>
 </Bindings>

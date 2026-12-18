@@ -262,6 +262,7 @@ do
 	local ticker = CreateFrame("Frame")
 	local nextAt = 0
 	ticker:SetScript("OnUpdate", function()
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
 		local t = GetTime()
 		if t < nextAt then return end
 		nextAt = t + 0.5
@@ -445,6 +446,7 @@ do
 	local ticker = CreateFrame("Frame")
 	local nextAt = 0
 	ticker:SetScript("OnUpdate", function()
+		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
 		local t = GetTime()
 		if t < nextAt then return end
 		nextAt = t + 5

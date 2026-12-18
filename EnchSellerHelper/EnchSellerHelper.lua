@@ -55,6 +55,7 @@ local DEFAULTS = {
 	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
 	showAll = false,     -- list every Enchanting recipe, not only the enchants
 	collapsed = {},      -- [window name] = true: folded to its title bar (Window.lua)
+	paused = false,      -- (0.61.0, S13) the whole addon off until unticked (Pause.lua)
 	places = {},         -- (0.60.0) [window name] = { point, relPoint, x, y }: where a window was dragged (Window.lua, ESH.windows)
 	openWhisper = false, -- the whisper list opens whenever the main window opens (Settings.lua)
 	findPopup = true,    -- (0.15.0) the answers box pops up when someone answers an offer (Find.lua)
@@ -129,6 +130,7 @@ function ESH.trim(s) return (tostring(s or "")):match("^%s*(.-)%s*$") end
 local handlers = {}
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, ...)
+	if ESH.paused and not ESH.PAUSE_OK[event] then return end -- (0.61.0, S13: Pause.lua)
 	for _, fn in ipairs(handlers[event] or {}) do fn(...) end
 end)
 function ESH.on(event, fn)
@@ -688,6 +690,7 @@ local function Help()
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
 	ESH.print("  /esh scale <percent>      - the main window's size, %d to %d (now %d%%)", math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5), math.floor(ESH.scale() * 100 + 0.5))
 	ESH.print("  /esh help [topic]         - feature explanations: how each feature works")
+	ESH.print("  /esh pause [on|off]       - pause the whole addon (now %s): nothing runs, no window opens", ESH.paused and "paused" or "running")
 	ESH.print("  /esh version")
 end
 
@@ -695,7 +698,18 @@ function ESH.slash(msg)
 	if not ESH.loaded then ESH.print("still loading.") return end
 	local cmd, rest = ESH.trim(msg):match("^(%S*)%s*(.-)$")
 	cmd = (cmd or ""):lower()
-	if cmd == "" or cmd == "show" then
+	-- (0.61.0, S13) paused: only the switch, the settings, help and the version answer; a bare /esh opens the settings
+	if ESH.paused then
+		if cmd == "" or cmd == "show" then
+			if ESH.Settings then ESH.Settings.open() end
+			return
+		end
+		local ok = { pause = true, settings = true, options = true, config = true, help = true, features = true, ["?"] = true, version = true }
+		if not ok[cmd] then ESH.print(ESH.PAUSE_LINE) return end
+	end
+	if cmd == "pause" then -- (0.61.0) Pause.lua
+		ESH.pauseCommand(rest)
+	elseif cmd == "" or cmd == "show" then
 		if ESH.Window then ESH.Window.toggle() end
 	elseif cmd == "message" or cmd == "msg" then
 		if rest == "" then ESH.print("The All line: %s", ESH.db.message)
