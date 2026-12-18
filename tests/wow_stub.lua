@@ -183,6 +183,9 @@ function Frame:GetMinMaxValues() return self._min or 0, self._max or 0 end
 function Frame:SetValue(v) self._value = v end
 function Frame:GetValue() return self._value or 0 end
 UIParent = CreateFrame("Frame", "UIParent")
+-- (0.62.0) the UI is 768 tall at the default UI scale (general knowledge of the modern client, not checked for
+-- Forever); a test can change it to see a window that would not fit
+UIParent:SetSize(1366, 768)
 -- (0.41.0) HookScript runs the hook after the script, as the game does
 function Frame:HookScript(h, fn)
 	local old = self._scripts[h]

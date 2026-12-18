@@ -688,6 +688,7 @@ local function Help()
 	ESH.print("  /esh mats | scan          - material prices and the last AH scan; scan: scan the auction house now")
 	ESH.print("  /esh pricepct <+n|-n>      - the price, in percent over or under the mat cost, for enchants without their own (now %s)", ESH.Pricing.pctText(ESH.db.priceDefault))
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
+	ESH.print("  /esh windows minimize|expand - fold every open window to its title bar, or unfold them all")
 	ESH.print("  /esh scale <percent>      - the main window's size, %d to %d (now %d%%)", math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5), math.floor(ESH.scale() * 100 + 0.5))
 	ESH.print("  /esh help [topic]         - feature explanations: how each feature works")
 	ESH.print("  /esh pause [on|off]       - pause the whole addon (now %s): nothing runs, no window opens", ESH.paused and "paused" or "running")
@@ -762,6 +763,11 @@ function ESH.slash(msg)
 		local n = ESH.Pricing.parsePct(rest)
 		if n then ESH.db.priceDefault = n; ESH.refresh() end
 		ESH.print("Enchants without a percent of their own are priced at %s the raw mat cost (%s).", ESH.Pricing.diffText(ESH.db.priceDefault), ESH.Pricing.pctText(ESH.db.priceDefault))
+	elseif cmd == "windows" or cmd == "window" then -- (0.62.0, S16) Minimize all
+		local a = rest:lower():match("^%s*(%S*)")
+		if a == "minimize" or a == "min" or a == "collapse" then ESH.minimizeAll(true)
+		elseif a == "expand" or a == "max" then ESH.minimizeAll(false)
+		else ESH.print("Usage: /esh windows minimize | expand  (fold every open window to its title bar, or unfold them all)") end
 	elseif cmd == "minimap" then
 		if ESH.Minimap and ESH.Minimap.slash then ESH.Minimap.slash(rest) else ESH.print("This client has no minimap.") end
 	elseif cmd == "scale" or cmd == "size" then

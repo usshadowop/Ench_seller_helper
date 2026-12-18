@@ -3038,6 +3038,57 @@ do
 	check(not ESH.paused, "(resumed)")
 end
 
+print("== Minimize all (0.62.0: wow_addon_notes S16)")
+do
+	local all = EnchSellerHelperMinimizeAll
+	check(all ~= nil and all:GetParent() == win.frame, "a Minimize all button in the main window's title bar")
+	local _, ax = all:GetPoint()
+	check(ax == ESH.TITLE_X2 - 20, "20 px left of the window's own - / +")
+	if not win.isShown() then W.slash("") end
+	ESH.Macros.open()
+	ESH.Settings.open()
+	for _, f in ipairs(ESH.openFoldable()) do ESH.setCollapsed(f, false) end
+	check(#ESH.openFoldable() >= 3 and not ESH.allMinimized(), "(three windows open, unfolded)")
+	check(all._normal == "Interface\\Buttons\\UI-MinusButton-Up", "it shows -")
+	W.click(all)
+	local folded = true
+	for _, f in ipairs(ESH.openFoldable()) do if not f.isCollapsed then folded = false end end
+	check(folded and win.frame.isCollapsed and ESH.Macros.frame.isCollapsed and ESH.Settings.frame.isCollapsed, "a click folds every open window to its title bar")
+	check(win.isShown() and ESH.Macros.frame:IsShown(), "they all stay open")
+	check(ESH.db.collapsed.EnchSellerHelperMacroFrame == true, "each is kept folded, as a click on its own - / + would")
+	check(not ESH.Requests.frame:IsShown() and not ESH.Requests.frame.isCollapsed, "a closed window is left alone")
+	check(all._normal == "Interface\\Buttons\\UI-PlusButton-Up", "all folded: it shows +")
+	W.click(all)
+	check(not win.frame.isCollapsed and not ESH.Macros.frame.isCollapsed and not ESH.Settings.frame.isCollapsed, "a second click unfolds them all")
+	ESH.setCollapsed(ESH.Macros.frame, true)
+	check(all._normal == "Interface\\Buttons\\UI-MinusButton-Up", "one folded by hand: still -")
+	W.slash("windows minimize")
+	check(ESH.allMinimized(), "/esh windows minimize")
+	W.slash("windows expand")
+	check(not win.frame.isCollapsed and not ESH.Macros.frame.isCollapsed, "/esh windows expand")
+	ESH.Macros.toggle()
+	ESH.Settings.close()
+end
+
+print("== the settings scroll, and stay on the screen (0.62.0: wow_addon_notes S17)")
+do
+	local S = ESH.Settings
+	check(EnchSellerHelperSettingsPause:GetParent() == S.content and S.content:GetParent() == S.scroll, "the options sit in a scrolling frame")
+	check(EnchSellerHelperOptionsPause:GetParent() == S.panelContent, "on the Options, AddOns page too")
+	S.open()
+	check(S.frame:GetHeight() == 30 + S.listHeight + 10 and S.frame:GetHeight() <= 768 * 0.85, "on a normal screen the window is as tall as its options")
+	S.close()
+	UIParent:SetSize(1366, 400)
+	S.open()
+	check(S.frame:GetHeight() == math.floor(400 * 0.85), "on a short screen it is 85% of the screen's height, and the rest scrolls")
+	ESH.setCollapsed(S.frame, true)
+	check(S.frame:GetHeight() == ESH.COLLAPSED_H, "it still folds")
+	ESH.setCollapsed(S.frame, false)
+	check(S.frame:GetHeight() == math.floor(400 * 0.85), "and unfolds to that height")
+	S.close()
+	UIParent:SetSize(1366, 768)
+end
+
 print("== never")
 check(W.whisperSounds == nil, "the whisper sound was never played")
 check(W.tooLong == nil, "no line over 255 characters was ever sent")

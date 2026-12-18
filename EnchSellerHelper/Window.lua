@@ -140,6 +140,39 @@ function ESH.setCollapsed(frame, on)
 	frame.collapseBody:SetShown(not on)
 	frame:SetHeight(on and ESH.COLLAPSED_H or frame.fullHeight)
 	CollapseLook(frame)
+	if ESH.paintMinimizeAll then ESH.paintMinimizeAll() end
+end
+
+-- (0.62.0, S16) Minimize all: the open windows that fold (the whisper list too, which sits on the main window)
+function ESH.openFoldable()
+	local list = {}
+	local function Add(f) if type(f) == "table" and f.collapseButton and f:IsVisible() then list[#list + 1] = f end end
+	for _, f in ipairs(ESH.windows()) do Add(f) end
+	Add(_G.EnchSellerHelperWhisperFrame)
+	return list
+end
+-- true when every open window that folds is folded (and at least one is open)
+function ESH.allMinimized()
+	local list = ESH.openFoldable()
+	if #list == 0 then return false end
+	for _, f in ipairs(list) do if not f.isCollapsed then return false end end
+	return true
+end
+-- folds (on) or unfolds every open window, each through setCollapsed, so each is kept as a click would keep it
+function ESH.minimizeAll(on)
+	for _, f in ipairs(ESH.openFoldable()) do
+		if (f.isCollapsed or false) ~= (on and true or false) then ESH.setCollapsed(f, on) end
+	end
+	ESH.paintMinimizeAll()
+end
+function ESH.paintMinimizeAll()
+	local b = ESH.Window and ESH.Window.ui and ESH.Window.ui.minimizeAll
+	if not b then return end
+	local which = ESH.allMinimized() and "Plus" or "Minus"
+	b:SetNormalTexture("Interface\\Buttons\\UI-" .. which .. "Button-Up")
+	b:SetPushedTexture("Interface\\Buttons\\UI-" .. which .. "Button-Down")
+	local t = b.GetNormalTexture and b:GetNormalTexture()
+	if t and t.SetVertexColor then t:SetVertexColor(1, 0.82, 0) end -- gold, to tell it from the window's own - / +
 end
 
 -- Puts a window back the way it was left (db.collapsed): each time it is shown.
@@ -207,11 +240,19 @@ function ESH.restorePlace(f)
 	end
 end
 ESH.on("PLAYER_LOGIN", function()
+	local wh = _G.EnchSellerHelperWhisperFrame
+	if wh and not wh.hookedByWindows then
+		wh.hookedByWindows = true
+		wh:HookScript("OnShow", function() ESH.paintMinimizeAll() end) -- (pause-exempt: only a button's look)
+		wh:HookScript("OnHide", function() ESH.paintMinimizeAll() end) -- (pause-exempt: only a button's look)
+	end
 	for _, f in ipairs(ESH.windows()) do
 		if not f.hookedByWindows then
 			f.hookedByWindows = true
 			f:HookScript("OnShow", Raise)
 			f:HookScript("OnMouseDown", Raise)
+			f:HookScript("OnShow", function() ESH.paintMinimizeAll() end) -- (0.62.0) Minimize all's look follows (pause-exempt: only a button's look)
+			f:HookScript("OnHide", function() ESH.paintMinimizeAll() end) -- (pause-exempt: only a button's look)
 			if not f.savePlace and not f.placesItself then
 				f.savePlace = KeepPlace -- (ESH.setCollapsed moves a window's anchor to its top and keeps it this way)
 				f:HookScript("OnDragStop", KeepPlace)
@@ -300,6 +341,20 @@ do -- the title, the default message and its preview
 	cog:SetScript("OnClick", function() ESH.Settings.toggle() end)
 	Tip(cog, "Options\n\n|cffccccccOpens the settings window. The same settings are in Escape > Options > AddOns > Ench Seller Helper.|r")
 	ui.cog = cog
+
+	-- (0.62.0, S16: wow_addon_notes WOW-ADDON-QUICKSTART.md 11, "Minimize all") 20 px left of the window's own - / +,
+	-- tinted gold: folds every open window of the addon to its title bar (they stay open and keep working); when all of
+	-- them are folded it shows + and unfolds them all. /esh windows minimize | expand does the same.
+	local all = CreateFrame("Button", "EnchSellerHelperMinimizeAll", win)
+	all:SetSize(16, 16)
+	all:SetPoint("TOPRIGHT", ESH.TITLE_X2 - 20, -7)
+	all:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
+	all:SetScript("OnClick", function() ESH.minimizeAll(not ESH.allMinimized()) end)
+	Tip(all, function()
+		return ESH.allMinimized() and "Expand all: unfold every open Ench Seller Helper window." or
+			"Minimize all: fold every open Ench Seller Helper window to its title bar. They stay open and keep working; click again to expand them all."
+	end)
+	ui.minimizeAll = all
 
 	-- (0.57.1, the owner: the tooltips covered the line boxes, so typing was hard) every tooltip of the lines and
 	-- their buttons opens under the lines (below the preview), lined up with what the mouse is on, never over them;

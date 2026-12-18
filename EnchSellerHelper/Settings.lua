@@ -54,8 +54,26 @@ S.frame = frame
 frame.pauseExempt = true -- (0.61.0, S13) the one window that opens while paused
 local body = CreateFrame("Frame", "EnchSellerHelperSettingsFrameBody", frame)
 body:SetPoint("TOPLEFT")
-body:SetSize(WIDTH, HEIGHT)
+body:SetPoint("BOTTOMRIGHT")
 S.body = body
+
+-- (0.62.0, S17: wow_addon_notes WOW-ADDON-QUICKSTART.md 11, "A window never runs off the screen") The options scroll:
+-- they sit on a content frame inside a ScrollFrame, and the window is as tall as they are but at most MAX_SCREEN of
+-- the screen's height (S.fit, on each open). The Options, AddOns page scrolls the same way.
+S.MAX_SCREEN = 0.85
+S.SCROLL_W = 30 -- the scroll bar's room on the right
+-- a ScrollFrame on parent from y = top down to the bottom, and its content frame (width w)
+local function Scroller(parent, name, top, w)
+	local sf = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
+	sf:SetPoint("TOPLEFT", 0, top)
+	sf:SetPoint("BOTTOMRIGHT", -S.SCROLL_W, 8)
+	local content = CreateFrame("Frame", name .. "Content", sf)
+	content:SetSize(w, 10)
+	sf:SetScrollChild(content)
+	return sf, content
+end
+local scroll, content = Scroller(body, "EnchSellerHelperSettingsScroll", -30, WIDTH - S.SCROLL_W)
+S.scroll, S.content = scroll, content
 
 -------------------------------------------------------------------------------
 -- The controls, built once for the window and once for the Options panel
@@ -314,8 +332,10 @@ end
 -- The window
 -------------------------------------------------------------------------------
 
-local ui = Build(body, "EnchSellerHelperSettings", -34)
+local ui = Build(content, "EnchSellerHelperSettings", -4)
 S.ui = ui
+S.listHeight = -ui.bottom + 4
+content:SetHeight(S.listHeight)
 
 do
 	local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -346,12 +366,20 @@ do
 	about:SetJustifyH("LEFT")
 	about:SetText("Changes are kept as you make them. The same settings are in the addon's own settings window (the cog on its window, or /esh settings).")
 
-	pui = Build(panel, "EnchSellerHelperOptions", -72)
+	-- (0.62.0, S17) the options scroll here too
+	local psf, pcontent = Scroller(panel, "EnchSellerHelperOptionsScroll", -64, 560)
+	S.panelScroll, S.panelContent = psf, pcontent
+	panel:SetScript("OnShow", function(self)
+		local w = self:GetWidth()
+		if w and w > 100 then pcontent:SetWidth(w - S.SCROLL_W) end
+	end)
+	pui = Build(pcontent, "EnchSellerHelperOptions", -8)
 
-	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
+	local open = ESH.button(pcontent, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
 	open:SetPoint("TOPLEFT", 16, pui.bottom) -- (0.48.1: from Build, so it stays under the last setting; 0.45.0 moved the warning onto it)
 	open:SetScript("OnClick", function() ESH.Window.show() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
+	pcontent:SetHeight(-pui.bottom + 32)
 end
 S.panelUI = pui
 
@@ -385,7 +413,17 @@ function S.refresh()
 end
 table.insert(ESH.refreshers, S.refresh)
 
+-- (0.62.0, S17) as tall as the options, at most MAX_SCREEN of the screen; the rest scrolls
+function S.fit()
+	local want = 30 + S.listHeight + 10
+	local screen = UIParent and UIParent:GetHeight() or 0
+	local h = (screen and screen > 0) and math.min(want, math.floor(screen * S.MAX_SCREEN)) or want
+	ESH.setFullHeight(frame, h)
+	return h
+end
+
 function S.open()
+	S.fit()
 	frame:Show()
 	ESH.syncCollapsed(frame)
 	S.refresh()

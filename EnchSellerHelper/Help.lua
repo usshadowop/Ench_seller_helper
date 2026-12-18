@@ -225,7 +225,7 @@ H.TOPICS = {
 
 	{ key = "window", title = "Windows, minimap, settings", text =
 		G .. "Minimap button" .. W .. ": left-click opens or closes the main window, right-click the settings; drag it around the minimap's edge. Hide it in Settings or with /esh minimap off.\n\n" ..
-		G .. "Title bar" .. W .. ": the cog opens Settings, the - / + folds a window to its title bar (it keeps working), the X closes it. The settings window's title shows the version you are running. " ..
+		G .. "Title bar" .. W .. ": the cog opens Settings, the - / + folds a window to its title bar (it keeps working), the gold - / + on the main window folds every open window at once (click again to unfold them all; /esh windows minimize | expand), the X closes it. The settings window's title shows the version you are running. " ..
 		"Escape closes every window at once; each window remembers where you dragged it, and the one you clicked last is in front. Every option in Settings has a ? icon: hover it for what the option does.\n\n" ..
 		G .. "Pause" .. W .. " (first in Settings, /esh pause): the whole addon off until unticked, no /reload: nothing runs (no chat scanning, no auto invite) and no window opens; the minimap button opens Settings.\n\n" ..
 		G .. "Hovering" .. W .. ": almost every button and box explains itself when you hold the mouse over it. Hover a line's length or the preview line to see the whole message.\n\n" ..
