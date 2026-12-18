@@ -416,6 +416,10 @@ box:Hide()
 ESH.backdrop(box)
 if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperPriceFrame") end
 Pr.frame = box
+-- (0.60.0, S11) everything but the title bar, so the window folds to it like the others
+local body = CreateFrame("Frame", "EnchSellerHelperPriceFrameBody", box)
+body:SetPoint("TOPLEFT")
+body:SetPoint("BOTTOMRIGHT")
 local ui = { mats = {} }
 Pr.ui = ui
 
@@ -428,7 +432,7 @@ end
 
 -- an edit box kept as typed (keep(text) on each key), its text put back from paint when it has no focus
 local function Edit(name, width, keep)
-	local edit = CreateFrame("EditBox", name, box, "InputBoxTemplate")
+	local edit = CreateFrame("EditBox", name, body, "InputBoxTemplate")
 	edit:SetSize(width, 20)
 	edit:SetAutoFocus(false)
 	local before -- the text when you clicked into it: Escape puts it back
@@ -454,35 +458,36 @@ end
 do
 	local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	title:SetPoint("TOPLEFT", 12, -10)
-	title:SetPoint("RIGHT", box, "RIGHT", -36, 0)
+	title:SetPoint("RIGHT", box, "RIGHT", -58, 0) -- (0.60.0: clear of the - / +)
 	title:SetJustifyH("LEFT")
 	title:SetWordWrap(false)
 	ui.title = title
 	local close = CreateFrame("Button", "EnchSellerHelperPriceClose", box, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", function() box:Hide() end)
+	ESH.collapsible(box, body, HEIGHT) -- (0.60.0, S11)
 
-	ui.source = Small(box, "GameFontDisableSmall")
+	ui.source = Small(body, "GameFontDisableSmall")
 	ui.source:SetPoint("TOPLEFT", 14, -30)
 	ui.source:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 
-	local h1 = Small(box, "GameFontNormalSmall")
+	local h1 = Small(body, "GameFontNormalSmall")
 	h1:SetPoint("TOPLEFT", 14, -50)
 	h1:SetText("Materials")
-	local h2 = Small(box, "GameFontNormalSmall")
+	local h2 = Small(body, "GameFontNormalSmall")
 	h2:SetPoint("TOPLEFT", 250, -50)
 	h2:SetText("Price (each = for the enchant, and from where)")
-	local h3 = Small(box, "GameFontNormalSmall")
+	local h3 = Small(body, "GameFontNormalSmall")
 	h3:SetPoint("TOPLEFT", 572, -50)
 	h3:SetText("Your price")
 
 	for i = 1, Pr.MAT_ROWS do
 		local y = -66 - (i - 1) * 22
 		local m = {}
-		m.name = Small(box)
+		m.name = Small(body)
 		m.name:SetPoint("TOPLEFT", 14, y - 4)
 		m.name:SetWidth(232)
-		m.value = Small(box)
+		m.value = Small(body)
 		m.value:SetPoint("TOPLEFT", 250, y - 4)
 		m.value:SetWidth(314)
 		m.edit = Edit("EnchSellerHelperPriceMat" .. i, 86, function(text)
@@ -504,16 +509,16 @@ do
 		ui.mats[i] = m
 	end
 	local y = -66 - Pr.MAT_ROWS * 22
-	ui.noMats = Small(box)
+	ui.noMats = Small(body)
 	ui.noMats:SetPoint("TOPLEFT", 14, -70)
 	ui.noMats:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 	ui.noMats:SetWordWrap(true)
 
-	ui.cost = Small(box, "GameFontHighlight")
+	ui.cost = Small(body, "GameFontHighlight")
 	ui.cost:SetPoint("TOPLEFT", 14, y - 6)
 	ui.cost:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 
-	local pctLabel = Small(box)
+	local pctLabel = Small(body)
 	pctLabel:SetPoint("TOPLEFT", 14, y - 34)
 	pctLabel:SetText("Your price:")
 	ui.pct = Edit("EnchSellerHelperPricePct", 56, function(text)
@@ -527,11 +532,11 @@ do
 	ESH.tip(ui.pct, function()
 		return ("This enchant's price, in percent over (+10) or under (-10) the raw mat cost. Empty: the universal cut in Settings, %s (/esh pricepct sets it too)."):format(Pr.pctText(ESH.db.priceDefault))
 	end)
-	ui.pctAfter = Small(box)
+	ui.pctAfter = Small(body)
 	ui.pctAfter:SetPoint("LEFT", ui.pct, "RIGHT", 8, 0)
 	ui.pctAfter:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 
-	local lineLabel = Small(box)
+	local lineLabel = Small(body)
 	lineLabel:SetPoint("TOPLEFT", 14, y - 62)
 	lineLabel:SetText("Price line:")
 	ui.line = Edit("EnchSellerHelperPriceLine", 480, function(text) Pr.setLine(text) end)
@@ -539,33 +544,33 @@ do
 	ui.line:SetMaxLetters(ESH.MAX_CHAT)
 	ui.line.hint:SetText("empty: " .. Pr.DEFAULT_LINE)
 	ESH.tip(ui.line, "The price line, the same for every enchant. {enchant} is the link, {price} your price, {matcost} the raw mat cost, {diff} \"25% less than\" / \"10% more than\" / \"the same as\", {pct} \"-25%\". These work in any line too. Kept as you type.")
-	local default = ESH.button(box, "Default", 70, "EnchSellerHelperPriceLineDefault")
+	local default = ESH.button(body, "Default", 70, "EnchSellerHelperPriceLineDefault")
 	default:SetPoint("LEFT", ui.line, "RIGHT", 8, 0)
 	default:SetScript("OnClick", function() ui.line:ClearFocus(); Pr.setLine(nil) end)
 	ESH.tip(default, "Back to the starting line: " .. Pr.DEFAULT_LINE)
 
-	ui.preview = Small(box)
+	ui.preview = Small(body)
 	ui.preview:SetPoint("TOPLEFT", 14, y - 88)
 	ui.preview:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 	ui.preview:SetWordWrap(true)
 
-	local on = CreateFrame("CheckButton", "EnchSellerHelperPriceOn", box, "UICheckButtonTemplate")
+	local on = CreateFrame("CheckButton", "EnchSellerHelperPriceOn", body, "UICheckButtonTemplate")
 	on:SetSize(22, 22)
 	on:SetPoint("TOPLEFT", 10, y - 122)
 	on:SetScript("OnClick", function(self) if Pr.id then Pr.setOn(Pr.id, self:GetChecked()) end end)
 	ESH.tip(on, "Ticked: this enchant's own Say, Yell, Trade and Whisper in the main window, the whisper list and the macros send the price line (unless it has a message of its own, from Msg). Its price shows green.")
 	ui.on = on
-	local onText = Small(box)
+	local onText = Small(body)
 	onText:SetPoint("LEFT", on, "RIGHT", 2, 0)
 	onText:SetText("This enchant's own buttons and the macros send the price line")
 
-	local closeB = ESH.button(box, "Close", 70, "EnchSellerHelperPriceCloseButton")
+	local closeB = ESH.button(body, "Close", 70, "EnchSellerHelperPriceCloseButton")
 	closeB:SetPoint("BOTTOMRIGHT", -12, 12)
 	closeB:SetScript("OnClick", function() box:Hide() end)
 	ui.send = {}
 	local prev
 	for _, kind in ipairs({ "SAY", "YELL", "TRADE", "WHISPER" }) do
-		local b = ESH.button(box, ESH.KINDS[kind], kind == "WHISPER" and 70 or 56, "EnchSellerHelperPrice" .. ESH.KINDS[kind])
+		local b = ESH.button(body, ESH.KINDS[kind], kind == "WHISPER" and 70 or 56, "EnchSellerHelperPrice" .. ESH.KINDS[kind])
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("BOTTOMLEFT", 12, 12) end
 		if kind == "WHISPER" then
 			b:SetScript("OnClick", function() if Pr.id then ESH.Whisper.open("price:" .. Pr.id) end end)
@@ -653,6 +658,7 @@ function Pr.open(recipeID)
 	end
 	Pr.id = recipeID
 	box:Show()
+	ESH.syncCollapsed(box)
 	Pr.paint()
 end
 function Pr.close() box:Hide() end

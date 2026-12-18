@@ -76,7 +76,16 @@ local function Backdrop(f)
 			tile = true, tileSize = 16, edgeSize = 14,
 			insets = { left = 3, right = 3, top = 3, bottom = 3 },
 		})
-		f:SetBackdropColor(0, 0, 0, 0.92)
+		f:SetBackdropColor(0, 0, 0, 1)
+	end
+	-- (0.60.0, S12 in wow_addon_notes) opaque: a solid fill under everything, 3 px inside the border, so no row of a
+	-- window behind shows through (the dialog background texture alone lets some through)
+	if not f.solidFill then
+		local fill = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+		fill:SetPoint("TOPLEFT", 3, -3)
+		fill:SetPoint("BOTTOMRIGHT", -3, 3)
+		fill:SetColorTexture(0.05, 0.05, 0.06, 1)
+		f.solidFill = fill
 	end
 end
 ESH.backdrop = Backdrop
@@ -92,7 +101,13 @@ ESH.backdrop = Backdrop
 -------------------------------------------------------------------------------
 
 ESH.COLLAPSED_H = 28 -- Item Sniper's title bar height
-ESH.COG_ATLAS = "questlog-icon-setting" -- (0.12.0) the settings cog (below, with the main window's title)
+ESH.COG_ATLAS = "questlog-icon-setting" -- (0.12.0) the settings cog's first look; since 0.60.0 only if the gear is missing
+-- (0.60.0, S5) the owner's yellow gear, the same in every addon of his: wow_addon_notes assets/Gear.tga, copied here
+ESH.GEAR = "Interface\\AddOns\\EnchSellerHelper\\media\\Gear.tga"
+-- (0.60.0, S5: wow_addon_notes OPTIONS-MENUS.md) title-bar buttons from the right: the X (32 wide at +2, so its
+-- left edge is at -30), 4 px, the cog (16), 4 px, the - / + (16). A window with no cog has its - / + where the cog
+-- would be.
+ESH.TITLE_X1, ESH.TITLE_X2 = -34, -54
 
 local function CollapseLook(frame)
 	local which = frame.isCollapsed and "Plus" or "Minus"
@@ -104,6 +119,11 @@ end
 function ESH.setCollapsed(frame, on)
 	if type(frame) ~= "table" or not frame.collapseButton then return end
 	on = on and true or false
+	-- (0.60.0) a window holding a secure button (the answers box) cannot hide its body or change size in combat
+	if frame.secureInside and InCombatLockdown() and (frame.isCollapsed or false) ~= on then
+		ESH.print("The answers box folds after combat (the game locks it in combat).")
+		return
+	end
 	if ESH.db then ESH.db.collapsed[frame:GetName()] = on or nil end
 	if (frame.isCollapsed or false) == on then return end
 	-- the title bar stays where it is: a window placed by any point but its top is placed by its top left corner
@@ -123,6 +143,13 @@ function ESH.setCollapsed(frame, on)
 end
 
 -- Puts a window back the way it was left (db.collapsed): each time it is shown.
+-- (0.60.0) a window whose height follows what it shows (the answers box, the AH mats window): the height it has
+-- unfolded; while folded it stays as tall as its title bar
+function ESH.setFullHeight(frame, h)
+	frame.fullHeight = h
+	if not frame.isCollapsed then frame:SetHeight(h) end
+end
+
 function ESH.syncCollapsed(frame)
 	if type(frame) == "table" and frame.collapseButton and ESH.db then ESH.setCollapsed(frame, ESH.db.collapsed[frame:GetName()]) end
 end
@@ -132,7 +159,7 @@ end
 function ESH.collapsible(frame, body, height)
 	local b = CreateFrame("Button", frame:GetName() .. "CollapseButton", frame)
 	b:SetSize(16, 16)
-	b:SetPoint("TOPRIGHT", -26, -7)
+	b:SetPoint("TOPRIGHT", ESH.TITLE_X1, -7) -- (0.60.0: 4 px clear of the X; was -26)
 	b:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD")
 	b:SetScript("OnClick", function() ESH.setCollapsed(frame, not frame.isCollapsed) end)
 	Tip(b, function()
@@ -142,6 +169,57 @@ function ESH.collapsible(frame, body, height)
 	CollapseLook(frame)
 	return b
 end
+
+-------------------------------------------------------------------------------
+-- (0.60.0) Every window of the addon, for what they all do alike (wow_addon_notes S11, S12, S21):
+-- * the window opened or clicked last is in front: Raise on show and on a mouse press (all are DIALOG and Toplevel);
+-- * a window the addon does not place itself keeps where it was dragged (db.places[name]), between sessions.
+-- The list: every frame named in UISpecialFrames whose name starts with EnchSellerHelper (that is every top-level
+-- window: the tests check it), less the stand-ins (stand.isStandIn), plus ESH.EXTRA_WINDOWS (a window that cannot be
+-- in UISpecialFrames itself: the answers box, which has a stand-in). Hooked at PLAYER_LOGIN, when every file has set
+-- its own scripts (a SetScript after a HookScript would drop the hook).
+-------------------------------------------------------------------------------
+
+ESH.EXTRA_WINDOWS = {}
+function ESH.windows()
+	local list, seen = {}, {}
+	local function Add(f)
+		if type(f) == "table" and not seen[f] and not f.isStandIn then seen[f] = true; list[#list + 1] = f end
+	end
+	for _, name in ipairs(UISpecialFrames or {}) do
+		if type(name) == "string" and name:find("^EnchSellerHelper") then Add(_G[name]) end
+	end
+	for _, name in ipairs(ESH.EXTRA_WINDOWS) do Add(_G[name]) end
+	return list
+end
+
+local function Raise(self) if self.Raise then self:Raise() end end
+local function KeepPlace(self)
+	local point, _, relPoint, x, y = self:GetPoint(1)
+	if ESH.db and point then ESH.db.places[self:GetName()] = { point, relPoint, x, y } end
+end
+-- puts a window where it was dragged last (db.places), if it was
+function ESH.restorePlace(f)
+	local p = ESH.db and ESH.db.places[f:GetName()]
+	if type(p) == "table" and p[1] then
+		f:ClearAllPoints()
+		f:SetPoint(p[1], UIParent, p[2] or p[1], p[3] or 0, p[4] or 0)
+	end
+end
+ESH.on("PLAYER_LOGIN", function()
+	for _, f in ipairs(ESH.windows()) do
+		if not f.hookedByWindows then
+			f.hookedByWindows = true
+			f:HookScript("OnShow", Raise)
+			f:HookScript("OnMouseDown", Raise)
+			if not f.savePlace and not f.placesItself then
+				f.savePlace = KeepPlace -- (ESH.setCollapsed moves a window's anchor to its top and keeps it this way)
+				f:HookScript("OnDragStop", KeepPlace)
+				ESH.restorePlace(f)
+			end
+		end
+	end
+end)
 
 local function InsertLink(link)
 	if ChatFrameUtil and ChatFrameUtil.InsertLink and ChatFrameUtil.InsertLink(link) then return true end
@@ -159,7 +237,7 @@ ESH.insertLink = InsertLink
 local win = CreateFrame("Frame", "EnchSellerHelperFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 win:SetSize(WIDTH, HEIGHT)
 win:SetPoint("CENTER", UIParent, "CENTER", -150, 40)
-win:SetFrameStrata("HIGH")
+win:SetFrameStrata("DIALOG") -- (0.60.0, S12: was HIGH, under every other window of the addon, which are DIALOG)
 win:SetToplevel(true)
 win:SetMovable(true)
 win:EnableMouse(true)
@@ -201,11 +279,11 @@ do -- the title, the default message and its preview
 	-- (0.12.0) The settings cog, in the title bar (0.49.0: right beside the X, the - / + left of it; there when folded). The
 	-- game's own settings icon: the forever branch's UIPanelIconDropdownButtonTemplate (SharedUIPanelTemplates.xml)
 	-- is the atlas questlog-icon-setting at 15 x 16, with the same atlas added at 0.4 alpha as its highlight. Should
-	-- the atlas be missing, the gear item icon stands in.
+	-- the atlas be missing, the gear item icon stands in. (0.60.0, S5) The owner's yellow gear (ESH.GEAR) instead.
 	local cog = CreateFrame("Button", "EnchSellerHelperSettingsCog", win)
 	cog:SetSize(16, 16)
-	cog:SetPoint("TOPRIGHT", -26, -7) -- (0.49.0: right beside the X, the owner's standard; the - / + moves left of it)
-	win.collapseButton:SetPoint("TOPRIGHT", -46, -7)
+	cog:SetPoint("TOPRIGHT", ESH.TITLE_X1, -7) -- (0.49.0: right beside the X; 0.60.0: 4 px clear of it, S5)
+	win.collapseButton:SetPoint("TOPRIGHT", ESH.TITLE_X2, -7)
 	local icon = cog:CreateTexture(nil, "ARTWORK")
 	icon:SetSize(15, 16)
 	icon:SetPoint("CENTER")
@@ -213,14 +291,8 @@ do -- the title, the default message and its preview
 	glow:SetAllPoints(icon)
 	glow:SetBlendMode("ADD")
 	glow:SetAlpha(0.4)
-	for _, t in ipairs({ icon, glow }) do
-		if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(ESH.COG_ATLAS) then
-			t:SetAtlas(ESH.COG_ATLAS)
-		else
-			t:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
-			t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		end
-	end
+	icon:SetSize(16, 16)
+	for _, t in ipairs({ icon, glow }) do t:SetTexture(ESH.GEAR) end
 	cog.icon = icon
 	cog:SetScript("OnMouseDown", function() icon:SetPoint("CENTER", 1, -1) end)
 	cog:SetScript("OnMouseUp", function() icon:SetPoint("CENTER", 0, 0) end)
@@ -927,7 +999,7 @@ end
 function Win.refresh()
 	if not (ESH.db and win:IsShown()) then return end
 	ui.drawing = true
-	ui.title:SetText("Ench Seller Helper  |cffccccccv" .. ESH.version() .. "|r")
+	ui.title:SetText("Ench Seller Helper") -- (0.60.0, S7: the version is shown in the settings window only)
 	for _, line in pairs(ui.lines) do
 		if not line.edit:HasFocus() then line.edit:SetText(line.kept()) end
 	end

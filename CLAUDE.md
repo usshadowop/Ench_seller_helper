@@ -21,6 +21,12 @@ you tell the owner what you looked at, name the version.
 
 `docs/CODE-OVERVIEW.md` maps the code (files, saved data, main flows); `docs/WOW-ADDON-QUICKSTART.md` (copied from
 Item Sniper) has the client and API findings (restricted calls, chat, items) that hold for any addon.
+**Notes read up to: S22** (`usshadowop/wow_addon_notes`, `STANDARDS.md`; 18 Dec 2026). A chat starting here compares
+this with the newest entry there, lists the newer ones to the owner, and asks which to adopt before changing
+anything; then moves this marker. The owner's answers on S1..S22: adopted all but S14/S18 (saved and default window
+layouts, not taken up for now); S20: chat scanning (Requests) and auto invite keep running with every window closed
+(they say nothing in chat), and both stop while the addon is paused (S13).
+
 `docs/HANDOFF.md` is where the last chat left off: what it shipped, what is not tested in game yet, open threads.
 A chat that ends a stretch of work brings it up to date.
 

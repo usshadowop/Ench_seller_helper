@@ -131,6 +131,28 @@ end)
 frame:Hide()
 ESH.backdrop(frame)
 F.frame = frame
+frame.placesItself = true -- (0.60.0) it keeps its own place (db.findPos), see F.open
+frame.secureInside = true -- (0.60.0) no folding in combat (ESH.setCollapsed)
+table.insert(ESH.EXTRA_WINDOWS, "EnchSellerHelperFindFrame")
+-- (0.60.0) everything but the title bar, so the box folds like the others (S11)
+local body = CreateFrame("Frame", "EnchSellerHelperFindFrameBody", frame)
+body:SetPoint("TOPLEFT")
+body:SetPoint("BOTTOMRIGHT")
+-- (0.60.0, S21: wow_addon_notes WOW-ADDON-QUICKSTART.md 11, "Escape") Escape closes the box too. It holds secure
+-- buttons, so it cannot be in UISpecialFrames (the game would hide it in combat and refuse): a stand-in is, shown and
+-- hidden with it. Escape hides the stand-in; its OnHide closes the box out of combat, and in combat shows itself
+-- again so that the next Escape after the fight still works.
+local standIn = CreateFrame("Frame", "EnchSellerHelperFindEscape", UIParent)
+standIn:Hide()
+standIn.isStandIn = true
+F.standIn = standIn
+frame:HookScript("OnShow", function() standIn:Show() end)
+frame:HookScript("OnHide", function() standIn:Hide() end)
+standIn:SetScript("OnHide", function(self)
+	if not frame:IsShown() then return end
+	if Locked() then self:Show() else frame:Hide() end
+end)
+if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperFindEscape") end
 local ui = { rows = {} }
 F.ui = ui
 
@@ -152,6 +174,7 @@ do
 	local close = CreateFrame("Button", "EnchSellerHelperFindClose", frame, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", Close)
+	ESH.collapsible(frame, body, -TOP + ROW_H + 8)
 end
 
 -- the texts of a row (safe in combat: font strings only)
@@ -211,7 +234,7 @@ local function Label(row)
 end
 
 for i = 1, F.ROWS do
-	local row = CreateFrame("Frame", "EnchSellerHelperFindRow" .. i, frame)
+	local row = CreateFrame("Frame", "EnchSellerHelperFindRow" .. i, body)
 	row:SetSize(WIDTH - 24, ROW_H)
 	row:SetPoint("TOPLEFT", 12, TOP - (i - 1) * ROW_H)
 	row:Hide()
@@ -347,7 +370,7 @@ function F.layout()
 			row:Hide()
 		end
 	end
-	frame:SetHeight(-TOP + math.max(n, 1) * ROW_H + 8)
+	ESH.setFullHeight(frame, -TOP + math.max(n, 1) * ROW_H + 8)
 	if n == 0 then frame:Hide() end
 end
 
@@ -364,6 +387,7 @@ function F.open()
 	end
 	F.layout()
 	frame:Show()
+	ESH.syncCollapsed(frame)
 	if frame.Raise then frame:Raise() end
 end
 function F.toggle() if frame:IsShown() then Close() else F.open() end end

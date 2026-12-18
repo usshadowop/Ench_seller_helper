@@ -4,7 +4,7 @@
 	one global table, EnchSellerHelper.
 
 	* Saved settings (account): EnchSellerHelperDB = { message, messages, kindMessages, useAll, classWhispers, tradeChannel, forgetAfter, nearbyMinutes,
-	  showAll, pos, collapsed (Window.lua), minimap (Minimap.lua), openWhisper (Settings.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
+	  showAll, pos, collapsed and places (Window.lua), minimap (Minimap.lua), openWhisper (Settings.lua) }. Per character: EnchSellerHelperCharDB = { enchants and ticked
 	  (Enchants.lua), whispered (Whisper.lua), skill, maxSkill, readAt }. A newer build fills in what an older one did
 	  not save.
 	* A message is a template: {enchant} is replaced with the enchant's link; with no {enchant} in it, the link goes
@@ -55,6 +55,7 @@ local DEFAULTS = {
 	nearbyMinutes = 15,  -- minutes someone stays on the nearby list after they were last seen
 	showAll = false,     -- list every Enchanting recipe, not only the enchants
 	collapsed = {},      -- [window name] = true: folded to its title bar (Window.lua)
+	places = {},         -- (0.60.0) [window name] = { point, relPoint, x, y }: where a window was dragged (Window.lua, ESH.windows)
 	openWhisper = false, -- the whisper list opens whenever the main window opens (Settings.lua)
 	findPopup = true,    -- (0.15.0) the answers box pops up when someone answers an offer (Find.lua)
 	findMark = true,     -- (0.15.0) its Find button also puts the star over them

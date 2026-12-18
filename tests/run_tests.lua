@@ -691,16 +691,29 @@ local S = ESH.Settings
 W.slash("settings")
 check(S.frame:IsShown(), "/esh settings opens the settings window")
 check(S.ui.title:GetText() == "Ench Seller Helper settings  |cffccccccv" .. W.version .. "|r", "(0.11.0) its title shows the version")
-check(win.ui.title:GetText() == "Ench Seller Helper  |cffccccccv" .. W.version .. "|r", "as the main window's title does")
+check(win.ui.title:GetText() == "Ench Seller Helper", "(0.60.0, S7) the main window's title does not: the version is in the settings window only")
 check(EnchSellerHelperSettingsFrameCollapseButton ~= nil, "it minimizes like the other windows")
 W.slash("settings")
 check(not S.frame:IsShown(), "and closes it")
 local cog = EnchSellerHelperSettingsCog
-check(cog ~= nil and cog:GetParent() == win.frame and cog.icon:GetAtlas() == "questlog-icon-setting", "(0.12.0) a settings cog in the main window's title bar, the game's own settings icon")
+check(cog ~= nil and cog:GetParent() == win.frame and cog.icon._texture == "Interface\\AddOns\\EnchSellerHelper\\media\\Gear.tga", "(0.12.0) a settings cog in the main window's title bar; (0.60.0, S5) the owner's yellow gear")
+local gear = io.open(ADDON .. "/media/Gear.tga", "rb")
+check(gear ~= nil, "(0.60.0) the gear is in the addon's media folder")
+if gear then gear:close() end
 -- (0.49.0) the owner's standard (wow_addon_notes OPTIONS-MENUS.md): the cog right beside the X opens a pop-up menu
 local _, cx = cog:GetPoint() -- (the stub's GetPoint gives back SetPoint's arguments as passed)
 local _, fx = win.frame.collapseButton:GetPoint()
-check(cx == -26 and fx == -46, "the cog sits right beside the X, the - / + left of it")
+check(cx == -34 and fx == -54, "(0.60.0, S5) the cog sits 4 px clear of the X, the - / + 4 px left of it")
+local _, sx = EnchSellerHelperSettingsFrameCollapseButton:GetPoint()
+check(sx == -34, "a window with no cog has its - / + 4 px clear of the X")
+check(#S.ui.helps >= #S.ui.checks + #S.ui.boxes and #S.panelUI.helps == #S.ui.helps, "(0.60.0, S5) a \"?\" help icon by every option, in both places")
+local helpOK = true
+for _, c in ipairs(S.ui.checks) do if not (c.help and c.help.text and c.help.text ~= "") then helpOK = false end end
+for _, e in ipairs(S.ui.boxes) do if not (e.help and e.help.text and e.help.text ~= "") then helpOK = false end end
+check(helpOK, "each with its words")
+W.tooltipLines = {}
+EnchSellerHelperSettingsMinimap.help._scripts.OnEnter(EnchSellerHelperSettingsMinimap.help)
+check(W.tooltipLines[1] == "Show the minimap button" and W.tooltipLines[2]:find("minimap", 1, true), "hover: the option's name, then what it does")
 W.menu = nil
 W.click(cog)
 check(S.frame:IsShown() and W.menu == nil, "(0.50.0, the owner's call) a click on the cog opens the settings window, no menu")
@@ -776,7 +789,7 @@ local cat = W.addonCategories[1]
 check(#W.addonCategories == 1 and cat.name == "Ench Seller Helper" and cat.frame == S.panel and S.category == cat, "listed in Options, AddOns, as Ench Seller Helper")
 check(not S.panel:IsShown(), "its panel waits for the Options window to show it")
 W.showOptions(cat)
-check(S.panelUI.version:GetText() == "v" .. W.version, "it shows the version")
+check(S.panelUI.version == nil, "(0.60.0, S7) it does not show the version")
 check(EnchSellerHelperOptionsOpenWhisper:GetChecked() == (ESH.db.openWhisper and true or false) and EnchSellerHelperOptionsMinimap:GetChecked() == true, "its tick boxes show the saved settings")
 check(EnchSellerHelperOptionsForget:GetText() == "60" and EnchSellerHelperOptionsNearby:GetText() == "15" and EnchSellerHelperOptionsChannel:GetText() == "Trade", "and its boxes")
 check(S.panelUI.channelStatus:GetText():find("channel 2, Trade - City", 1, true), "and which channel Trade is")
@@ -2799,7 +2812,7 @@ check(not win.isShown(), "another click closes it")
 W.tooltipLines = {}
 mmb._scripts.OnEnter(mmb)
 check(W.tooltipLines[1] == "Ench Seller Helper", "hover: its name and what it does")
-check(W.tooltipLines[2] == "Version " .. W.version, "(0.11.0) and the version")
+check(W.tooltipLines[2] ~= "Version " .. W.version, "(0.60.0, S7) not the version")
 mmb._scripts.OnDragStart(mmb)
 W.cursorX, W.cursorY = W.minimapX, W.minimapY + 100
 W.run(0.2)
@@ -2858,6 +2871,79 @@ W.slash("nearby 5")
 check(ESH.db.nearbyMinutes == 5, "/esh nearby sets how long people stay on the list")
 W.slash("forgetenchants")
 check(next(ESH.char.enchants) == nil and next(ESH.char.ticked) == nil, "/esh forgetenchants forgets the list, and the ticks")
+
+print("== every window alike (0.60.0: wow_addon_notes S11, S12, S21)")
+do
+	local special = {}
+	for _, n in ipairs(UISpecialFrames) do special[n] = true end
+	local missing, notFold, wins = {}, {}, ESH.windows()
+	-- the popups that want an answer do not fold (an enchant's message box, Whisper again?, no materials, the Gave pick)
+	local POPUPS = { EnchSellerHelperAskFrame = true, EnchSellerHelperNoMatsFrame = true, EnchSellerHelperOwnMessageFrame = true,
+		EnchSellerHelperGaveFrame = true, EnchSellerHelperLinkTest = true }
+	for _, f in ipairs(W.frames) do
+		local n = f:GetName()
+		if n and n:find("^EnchSellerHelper") and f:GetParent() == UIParent and not n:find("Button$") then
+			if not special[n] and not (n == "EnchSellerHelperFindFrame" and special.EnchSellerHelperFindEscape) then missing[#missing + 1] = n end
+			if not f.isStandIn and not f.collapseButton and not POPUPS[n] then notFold[#notFold + 1] = n end
+		end
+	end
+	check(#missing == 0, "(S21) every top-level window is in UISpecialFrames, or has a stand-in there (missing: " .. table.concat(missing, ", ") .. ")")
+	check(#notFold == 0, "(S11) every window but the popups folds to its title bar (not: " .. table.concat(notFold, ", ") .. ")")
+	local fill = true
+	for _, f in ipairs(wins) do if not f.solidFill then fill = false end end
+	check(fill, "(S12) every window has a solid fill under it: nothing behind shows through")
+	-- Escape: the game hides every shown frame named in UISpecialFrames
+	local function Escape() for _, n in ipairs(UISpecialFrames) do if _G[n] and _G[n]:IsShown() then _G[n]:Hide() end end end
+	local F = ESH.Find
+	F.test({ key = "esc-test", name = "Esctest" })
+	ESH.Settings.open()
+	W.slash("")
+	if not win.isShown() then W.slash("") end
+	check(F.frame:IsShown() and F.standIn:IsShown() and win.isShown(), "(the answers box, its stand-in, the main window and the settings open)")
+	W.combat = true
+	Escape()
+	check(F.frame:IsShown() and F.standIn:IsShown() and not win.isShown() and not ESH.Settings.frame:IsShown(), "Escape in combat: the others close, the answers box stays (locked) and its stand-in comes back")
+	W.combat = false
+	Escape()
+	check(not F.frame:IsShown() and not F.standIn:IsShown(), "Escape after the fight closes the answers box too")
+	check(#W.violations == 0, "and nothing locked was touched in combat")
+	-- folding the answers box
+	F.open()
+	ESH.setCollapsed(F.frame, true)
+	check(F.frame.isCollapsed and F.frame:GetHeight() == ESH.COLLAPSED_H, "the answers box folds to its title bar")
+	F.layout()
+	check(F.frame:GetHeight() == ESH.COLLAPSED_H, "and stays folded when it lays out again")
+	W.combat = true
+	ESH.setCollapsed(F.frame, false)
+	check(F.frame.isCollapsed and #W.violations == 0, "not unfolded in combat (locked)")
+	W.combat = false
+	ESH.setCollapsed(F.frame, false)
+	check(not F.frame.isCollapsed and F.frame:GetHeight() > ESH.COLLAPSED_H, "unfolded after")
+	F.dismiss(F.list[1])
+	F.close()
+	-- a window dragged somewhere stays there, also after a reload
+	local M = ESH.Macros
+	M.toggle()
+	M.frame:ClearAllPoints()
+	M.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 111, 222)
+	M.frame._scripts.OnDragStop(M.frame)
+	local kept = ESH.db.places.EnchSellerHelperMacroFrame
+	check(kept and kept[1] == "TOPLEFT" and kept[3] == 111 and kept[4] == 222, "(S11) a window dragged somewhere keeps the place")
+	M.toggle()
+	M.frame:ClearAllPoints()
+	ESH.restorePlace(M.frame) -- what PLAYER_LOGIN does for each window
+	local p, _, _, x, y = M.frame:GetPoint()
+	check(p == "TOPLEFT" and x == 111 and y == 222, "and is put back there at the next login")
+	-- the one opened or clicked last is in front
+	local raised = 0
+	local old = M.frame.Raise
+	M.frame.Raise = function() raised = raised + 1 end
+	M.toggle()
+	M.frame._scripts.OnMouseDown(M.frame)
+	check(raised == 2, "(S12) a window comes to the front when it opens and when it is clicked")
+	M.frame.Raise = old
+	M.toggle()
+end
 
 print("== never")
 check(W.whisperSounds == nil, "the whisper sound was never played")

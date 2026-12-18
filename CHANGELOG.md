@@ -3,9 +3,34 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.59.0
+## 0.60.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Your ask: check the addon against the latest standards in the add-on notes.** This closes the gaps in the ones
+it only half followed (S5, S7, S11, S12, S21). Pause, Minimize all and the scrolling settings come next.
+
+- Every option in Settings (and the Options, AddOns page) has a "?" icon right of it: hover it for what the option
+  does.
+- The cog is now your yellow gear, 4 px clear of the X; the - / + moved 4 px further left with it. Other windows'
+  - / + moved 4 px left too, clear of their X.
+- **Changed (S7, you OK'd it on the card):** the version shows only in the settings window's title. It is gone
+  from the main window's title, the Options, AddOns page and the minimap button's tooltip. `/esh version` still
+  prints it.
+- The answers box, the Price box and the AH mats window can now be folded to their title bar like the others.
+  The answers box will not fold or unfold in combat (the game locks it); it says so.
+- Escape now closes the answers box too. In combat it stays (the game locks it), and the next Escape after the
+  fight closes it.
+- The main window was on a lower layer than every other window, so it could never come in front. Now the window
+  you opened or clicked last is always in front, and windows are fully opaque (nothing behind shows through).
+- Every window now remembers where you dragged it, also after a reload (only the main window and the answers box
+  did before).
+- Not tested in game: the gear and "?" icons drawing, the layering, the answers box's Escape. Saved settings: one
+  new table, `places` (window positions); nothing older changes.
+
+## 0.59.0
+
+Build: `8d15682` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/8d15682c79fde55d461fb20f595a8aecedd393e4.zip))
 
 **Your ask: a checkbox in the options to scan chats in capital cities even when the window is closed.**
 

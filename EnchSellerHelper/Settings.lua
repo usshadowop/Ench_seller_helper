@@ -17,7 +17,9 @@
 	* A box keeps what is typed on Enter or when it loses focus; Escape puts back the saved value. A value that makes
 	  no sense (letters, under the least allowed) is not kept: the box shows the saved one again.
 	* The window folds to its title bar like the others (ESH.collapsible) and Escape closes it.
-	* (0.11.0) Its title shows the version you are running, as the main window's does.
+	* (0.11.0) Its title shows the version you are running. (0.60.0, S7) The only place it is shown: not the main
+	  window, the Options page or the minimap button's tooltip any more.
+	* (0.60.0, S5) A "?" help icon right of every option (Build's Help), with the same words as its tooltip.
 	* (0.13.0) The same settings in the game's own Options, AddOns tab, under "Ench Seller Helper": a canvas panel
 	  (S.panel), registered with Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory as the
 	  forever branch's Blizzard_Settings.lua has them (Item Sniper registers its panel the same way). The Options
@@ -61,7 +63,29 @@ S.body = body
 -- Builds the settings' controls on parent, top down from y = top, each named prefix .. what it is. Returns the set:
 -- checks, boxes, minimap (its tick box), channelStatus (the line under the channel box).
 local function Build(parent, prefix, top)
-	local set = { checks = {}, boxes = {} }
+	local set = { checks = {}, boxes = {}, helps = {} }
+
+	-- (0.60.0, S5: wow_addon_notes OPTIONS-MENUS.md) the "?" help icon right of an option: Blizzard's round help icon,
+	-- its tooltip the option's name and what it does (the same words as the option's own tooltip)
+	local function Help(anchor, title, text)
+		local b = CreateFrame("Button", nil, parent)
+		b:SetSize(14, 14)
+		b:SetPoint("LEFT", anchor, "RIGHT", 4, 0)
+		local t = b:CreateTexture(nil, "ARTWORK")
+		t:SetAllPoints()
+		t:SetTexture("Interface\\Common\\help-i")
+		b:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(title, 1, 0.82, 0)
+			GameTooltip:AddLine(text, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		b.title, b.text = title, text
+		set.helps[#set.helps + 1] = b
+		return b
+	end
+	set.Help = Help
 
 	-- a tick box with its text; get() says whether it is ticked, change(on) changes the setting
 	local function Check(name, y, text, tip, get, change)
@@ -74,6 +98,7 @@ local function Build(parent, prefix, top)
 		label:SetPoint("LEFT", c, "RIGHT", 4, 0)
 		label:SetText(text)
 		c.label, c.get = label, get
+		c.help = Help(label, (text:gsub("^%s*%.*%s*", "")), tip)
 		set.checks[#set.checks + 1] = c
 		return c
 	end
@@ -101,6 +126,7 @@ local function Build(parent, prefix, top)
 		rest:SetPoint("LEFT", e, "RIGHT", 8, 0)
 		rest:SetText(after)
 		e.get = get
+		e.help = Help(rest, before, tip)
 		set.boxes[#set.boxes + 1] = e
 		return e
 	end
@@ -199,6 +225,7 @@ local function Build(parent, prefix, top)
 	sizeHint:SetPoint("LEFT", bigger, "RIGHT", 8, 0)
 	sizeHint:SetText(("main window and whisper list, %d-%d%%"):format(math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5)))
 	set.scale = { down = smaller, text = size, up = bigger }
+	Help(sizeHint, "Window size", "How big the main window is, and the whisper list that is part of it: - and + in steps of 5%, a click on the number puts it back to 100%. Same as /esh scale <percent>.")
 
 	-- (0.41.0) the thank-you whisper (Given.lua)
 	Check("Thanks", top - 338, "Whisper a thank-you when you click Trade after enchanting",
@@ -221,7 +248,7 @@ local function Build(parent, prefix, top)
 		function() return ESH.db.inviteOn end,
 		function(on) if ESH.Invite then ESH.Invite.setOn(on) else ESH.db.inviteOn = on end end)
 	local more = ESH.button(parent, "More...", 64, prefix .. "AutoInviteMore")
-	more:SetPoint("LEFT", invite.label, "RIGHT", 8, 0)
+	more:SetPoint("LEFT", invite.help, "RIGHT", 8, 0)
 	more:SetScript("OnClick", function() if ESH.Invite then ESH.Invite.open() end end)
 	Tip(more, "Opens the Auto invite window: what it watches, the whisper line, who is waiting for it (/esh invite).")
 
@@ -232,7 +259,7 @@ local function Build(parent, prefix, top)
 		function() return ESH.db.requestsOn end,
 		function(on) if ESH.Requests then ESH.Requests.setOn(on) else ESH.db.requestsOn = on end end)
 	local reqMore = ESH.button(parent, "Open...", 64, prefix .. "RequestsOpen")
-	reqMore:SetPoint("LEFT", requests.label, "RIGHT", 8, 0)
+	reqMore:SetPoint("LEFT", requests.help, "RIGHT", 8, 0)
 	reqMore:SetScript("OnClick", function() if ESH.Requests then ESH.Requests.open() end end)
 	Tip(reqMore, "Opens the Enchant requests window: each enchant asked for in the last hour, day, week or ever (/esh requests).")
 	Check("RequestsCityOnly", top - 478, "    ... only in capital cities",
@@ -251,6 +278,7 @@ local function Build(parent, prefix, top)
 	local helpHint = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	helpHint:SetPoint("LEFT", help, "RIGHT", 8, 0)
 	helpHint:SetText("how each feature works")
+	Help(helpHint, "Feature explanation", "Opens a window with a short write-up of each feature of the addon (/esh help).")
 
 	set.bottom = top - 534 -- (0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
 	return set
@@ -304,8 +332,6 @@ do
 	local head = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	head:SetPoint("TOPLEFT", 16, -16)
 	head:SetText("Ench Seller Helper")
-	local version = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	version:SetPoint("BOTTOMLEFT", head, "BOTTOMRIGHT", 8, 1)
 	local about = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	about:SetPoint("TOPLEFT", 16, -42)
 	about:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
@@ -313,7 +339,6 @@ do
 	about:SetText("Changes are kept as you make them. The same settings are in the addon's own settings window (the cog on its window, or /esh settings).")
 
 	pui = Build(panel, "EnchSellerHelperOptions", -72)
-	pui.version = version
 
 	local open = ESH.button(panel, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
 	open:SetPoint("TOPLEFT", 16, pui.bottom) -- (0.48.1: from Build, so it stays under the last setting; 0.45.0 moved the warning onto it)
@@ -347,7 +372,6 @@ function S.refresh()
 		Fill(ui)
 	end
 	if panel:IsVisible() then
-		pui.version:SetText("v" .. ESH.version())
 		Fill(pui)
 	end
 end

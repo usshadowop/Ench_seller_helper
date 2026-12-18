@@ -328,6 +328,10 @@ box:Hide()
 ESH.backdrop(box)
 if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperMatsFrame") end
 S.frame = box
+-- (0.60.0, S11) everything but the title bar, so the window folds to it like the others
+local body = CreateFrame("Frame", "EnchSellerHelperMatsFrameBody", box)
+body:SetPoint("TOPLEFT")
+body:SetPoint("BOTTOMRIGHT")
 local ui = { rows = {} }
 S.ui = ui
 
@@ -345,27 +349,28 @@ do
 	local close = CreateFrame("Button", "EnchSellerHelperMatsClose", box, "UIPanelCloseButton")
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", function() box:Hide() end)
+	ESH.collapsible(box, body, HEIGHT) -- (0.60.0, S11)
 
-	ui.summary = Text(box)
+	ui.summary = Text(body)
 	ui.summary:SetPoint("TOPLEFT", 14, -32)
 	ui.summary:SetPoint("RIGHT", box, "RIGHT", -14, 0)
-	ui.order = Text(box, "GameFontDisableSmall")
+	ui.order = Text(body, "GameFontDisableSmall")
 	ui.order:SetPoint("TOPLEFT", 14, -48)
 	ui.order:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 	ui.order:SetText("Prices are used in this order: a price you typed (Price box), this scan (up to a day old), Disenchant Flips, an older scan, TSM.")
 
 	local cols = { { "Material", 14 }, { "Each", 250 }, { "Price used from", 340 }, { "Recipes", 556 } }
 	for _, c in ipairs(cols) do
-		local h = Text(box, "GameFontNormalSmall")
+		local h = Text(body, "GameFontNormalSmall")
 		h:SetPoint("TOPLEFT", c[2], -68)
 		h:SetText(c[1])
 	end
-	ui.empty = Text(box)
+	ui.empty = Text(body)
 	ui.empty:SetPoint("TOPLEFT", 14, -90)
 	ui.empty:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 	ui.empty:SetWordWrap(true)
 
-	local scan = ESH.button(box, "Scan now", 90, "EnchSellerHelperMatsScan")
+	local scan = ESH.button(body, "Scan now", 90, "EnchSellerHelperMatsScan")
 	scan:SetPoint("BOTTOMLEFT", 12, 12)
 	scan:SetScript("OnClick", function()
 		local ok, why = S.start()
@@ -373,9 +378,9 @@ do
 	end)
 	ESH.tip(scan, "Asks the auction house for the lowest price of every material your recipes take: one request for up to 100 materials. Needs the auction house open. The window also scans by itself when it is open at the auction house and the last scan is over 10 minutes old.")
 	ui.scan = scan
-	ui.count = Text(box, "GameFontDisableSmall")
+	ui.count = Text(body, "GameFontDisableSmall")
 	ui.count:SetPoint("LEFT", scan, "RIGHT", 10, 0)
-	local closeB = ESH.button(box, "Close", 70, "EnchSellerHelperMatsCloseButton")
+	local closeB = ESH.button(body, "Close", 70, "EnchSellerHelperMatsCloseButton")
 	closeB:SetPoint("BOTTOMRIGHT", -12, 12)
 	closeB:SetScript("OnClick", function() box:Hide() end)
 end
@@ -385,10 +390,10 @@ local function Row(i)
 	if ui.rows[i] then return ui.rows[i] end
 	local y = -86 - (i - 1) * S.ROW_H
 	local r = {}
-	r.name = Text(box); r.name:SetPoint("TOPLEFT", 14, y); r.name:SetWidth(232)
-	r.each = Text(box); r.each:SetPoint("TOPLEFT", 250, y); r.each:SetWidth(86)
-	r.from = Text(box, "GameFontDisableSmall"); r.from:SetPoint("TOPLEFT", 340, y); r.from:SetWidth(212)
-	r.uses = Text(box); r.uses:SetPoint("TOPLEFT", 556, y); r.uses:SetWidth(50)
+	r.name = Text(body); r.name:SetPoint("TOPLEFT", 14, y); r.name:SetWidth(232)
+	r.each = Text(body); r.each:SetPoint("TOPLEFT", 250, y); r.each:SetWidth(86)
+	r.from = Text(body, "GameFontDisableSmall"); r.from:SetPoint("TOPLEFT", 340, y); r.from:SetWidth(212)
+	r.uses = Text(body); r.uses:SetPoint("TOPLEFT", 556, y); r.uses:SetWidth(50)
 	ui.rows[i] = r
 	return r
 end
@@ -402,7 +407,7 @@ function S.paint()
 	for _, id in ipairs(ids) do list[#list + 1] = { id = id, name = Pr.itemName(id), uses = uses[id] } end
 	table.sort(list, function(a, b) if a.name ~= b.name then return a.name < b.name end return a.id < b.id end)
 	for i = 1, #list do Row(i) end
-	box:SetHeight(HeightFor(#list))
+	ESH.setFullHeight(box, HeightFor(#list)) -- (0.60.0: stays folded while folded)
 	ui.empty:SetShown(#list == 0)
 	ui.empty:SetText(#list == 0 and "No materials known yet: open your Enchanting window once, so the addon can read what your recipes take." or "")
 	local priced = 0
@@ -430,7 +435,7 @@ function S.paint()
 end
 table.insert(ESH.refreshers, S.paint)
 
-function S.open() box:Show(); S.paint() end
+function S.open() box:Show(); ESH.syncCollapsed(box); S.paint() end
 function S.close() box:Hide() end
 function S.toggle() if box:IsShown() then box:Hide() else S.open() end end
 function S.isOpen() return box:IsShown() and true or false end

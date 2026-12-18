@@ -225,8 +225,8 @@ H.TOPICS = {
 
 	{ key = "window", title = "Windows, minimap, settings", text =
 		G .. "Minimap button" .. W .. ": left-click opens or closes the main window, right-click the settings; drag it around the minimap's edge. Hide it in Settings or with /esh minimap off.\n\n" ..
-		G .. "Title bar" .. W .. ": the cog opens Settings, the - / + folds a window to its title bar (it keeps working), the X closes it. The title shows the version you are running. " ..
-		"Escape closes windows; the main window remembers where you dragged it.\n\n" ..
+		G .. "Title bar" .. W .. ": the cog opens Settings, the - / + folds a window to its title bar (it keeps working), the X closes it. The settings window's title shows the version you are running. " ..
+		"Escape closes every window at once; each window remembers where you dragged it, and the one you clicked last is in front. Every option in Settings has a ? icon: hover it for what the option does.\n\n" ..
 		G .. "Hovering" .. W .. ": almost every button and box explains itself when you hold the mouse over it. Hover a line's length or the preview line to see the whole message.\n\n" ..
 		G .. "Settings" .. W .. ": open the whisper list with the window, the minimap button, the answers box and its star, how long whisper checks last, " ..
 		"how long people stay on the whisper list, the Trade channel, the universal cut, Price modifier, the window's size (70% to 150%), " ..
