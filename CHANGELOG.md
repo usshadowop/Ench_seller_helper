@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.61.0
+## 0.62.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Minimize all (standard S16) and a settings window that scrolls (S17).**
+
+- New: a gold - / + on the main window's title bar, left of its own - / +. One click folds every open Ench Seller
+  Helper window (the whisper list too) to its title bar; they stay open and keep working. When all are folded it
+  shows + and the next click unfolds them all. `/esh windows minimize` and `/esh windows expand` do the same.
+- The settings window never runs off the screen: it is as tall as its options but at most 85% of the screen's
+  height, and the options scroll. The Options, AddOns page scrolls the same way.
+- Watch for: whether the scroll bar sits nicely at the settings' right edge, and the gold button's look.
+- Left as they are: the AH mats window still grows with its rows (your 0.57.0 ask: no scrolling there), and the
+  main window at a large Window size can be taller than the screen (it is kept on screen by its title bar).
+- Not tested in game. Saved settings: unchanged.
+
+## 0.61.0
+
+Build: `bb5a86d` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/bb5a86d51a28afe9b43f525e70ffa5444af43880.zip))
 
 **The Pause switch (standard S13), with your ask that chat scanning stops while paused.**
 
