@@ -594,6 +594,11 @@ do -- Find, All recipes, Open Enchanting
 	local mats = Button(body, "AH mats", 70, "EnchSellerHelperMatsButton")
 	mats:SetPoint("RIGHT", classes, "LEFT", -6, 0)
 	mats:SetScript("OnClick", function() ESH.Scan.toggle() end)
+	-- (0.63.0, the owner's ask) the answers box (Find.lua), also opened by itself when someone answers
+	local answers = Button(body, "Answers", 70, "EnchSellerHelperAnswersButton")
+	answers:SetPoint("RIGHT", mats, "LEFT", -6, 0)
+	answers:SetScript("OnClick", function() ESH.Find.toggle() end)
+	Tip(answers, "Opens or closes the answers box: whoever answered your offers, with Find (target and ping them), Reply, what you gave them, and a Cast button for each enchant you offered them, with its skill-up arrow.")
 	Tip(mats, "Every material your recipes take, with its price and where the price comes from, and when the auction house was last scanned. With this window open at the auction house, the addon scans the materials' prices by itself.")
 	Tip(settings, "The settings (the cog in the title bar opens them too): the window's size, open the whisper list with this window, the answers box, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel, the universal cut.")
 end

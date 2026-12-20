@@ -179,7 +179,7 @@ local function Build(parent, prefix, top)
 	Check("FindMark", top - 78, "Find also puts a star over them",
 		"The answers box's Find button also puts the star marker over the person it finds, so you can spot them in a crowd. You and your group see it.",
 		function() return ESH.db.findMark end,
-		function(on) ESH.db.findMark = on; if ESH.Find then ESH.Find.layout() end end)
+		function(on) ESH.db.findMark = on; if ESH.Find then ESH.Find.layout(true) end end)
 
 	Box("Forget", top - 114, "Whisper checks last", 44, "minutes (0: until you clear them)",
 		"How long a check stays beside someone you whispered. While it is there, whispering them again asks first. Same as /esh forget <minutes>.",
@@ -254,8 +254,8 @@ local function Build(parent, prefix, top)
 	Help(sizeHint, "Window size", "How big the main window is, and the whisper list that is part of it: - and + in steps of 5%, a click on the number puts it back to 100%. Same as /esh scale <percent>.")
 
 	-- (0.41.0) the thank-you whisper (Given.lua)
-	Check("Thanks", top - 338, "Whisper a thank-you when you click Trade after enchanting",
-		"When you click Trade (accept) in a trade where you cast one of your enchants, the person gets the line below as a whisper, once per trade. It goes with that click because the game lets addons send chat only from a click. They get it even if they then cancel the trade.",
+	Check("Thanks", top - 338, "Whisper a thank-you once a trade you enchanted in completes",
+		"(0.63.0) Only once the trade is complete. When they have accepted already, your click on Trade finishes the trade and the line below goes with it. When you accept first, a small box comes up as the trade completes: Send thanks sends it with that click (the game lets addons send chat only from a click). A cancelled trade sends nothing. Once per trade.",
 		function() return ESH.db.thanksOn end,
 		function(on) ESH.db.thanksOn = on end)
 	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)

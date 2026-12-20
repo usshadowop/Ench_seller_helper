@@ -3,9 +3,29 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.62.0
+## 0.63.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**The answers box: skill-up arrows and room for the Cast buttons; an Answers button; the thank-you after the trade.**
+
+- The answers box ("Answers to your offer") is 100 wider and each Cast button has room of its own, so they no
+  longer run into each other. A name too long for its button ends in "..." (the tooltip has the full name).
+- Each Cast button shows the skill-up arrow in front of the enchant (orange, yellow, green; the number beside an
+  orange one), as the main window does. Its tooltip says which.
+- New: an Answers button in the main window, left of AH mats, opens or closes the answers box. With nobody in it the
+  box opens anyway and says so.
+- The thank-you whisper now goes only once the trade is complete, not when you click Trade after enchanting. The
+  game lets an addon send chat only from a click, so: when they have accepted already, your Trade click is the one
+  that finishes the trade and the thank-you goes with it. When you accept first, a small box comes up as the trade
+  completes, with the line in it: Send thanks (one click) or Not now. A cancelled trade sends nothing.
+- Watch for: the box coming up after a trade where you accepted first (it rests on the addon seeing the trade
+  complete, the same signal that marks "Gave:"; `/esh tradedebug` shows it), and how the arrows sit in the buttons.
+- Not tested in game. Saved settings: unchanged.
+
+## 0.62.0
+
+Build: `488f74b` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/488f74b48dab9eb69e8ce46e3ba24e00a4af938b.zip))
 
 **Minimize all (standard S16) and a settings window that scrolls (S17).**
 

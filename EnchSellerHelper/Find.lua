@@ -55,8 +55,10 @@ F.PING = "3"        -- /ping's "On My Way" (SlashCommandsOverrides.lua: "3" = En
 F.ERROR_SECONDS = 2 -- a PING_SYSTEM_ERROR this soon after a Find click belongs to that click
 F.list = {}         -- { key, name, short, text, why, class, at, found, pings, pingError, pingRetry }
 
-local WIDTH, ROW_H, TOP = 420, 92, -30 -- (0.34.0: 40 wider for Gave, 40 taller for the Gave line and Cast buttons)
+local WIDTH, ROW_H, TOP = 520, 92, -30 -- (0.34.0: 40 wider for Gave, 40 taller for the Gave line and Cast buttons;
+                                        -- 0.63.0: 100 wider, so three Cast buttons with their skill-up arrows fit)
 F.CASTS = 3         -- (0.34.0) Cast buttons per row
+F.CAST_W, F.CAST_X, F.CAST_GAP = 150, 34, 4 -- (0.63.0) each Cast button's width, the first one's x, the gap between
 F.toldIDs = {}      -- (0.34.0) [key] = the enchants (ids) the last whisper you sent them linked
 local KIND_NAME = { SAY = "/say", YELL = "yell", TRADE = "Trade" }
 
@@ -175,6 +177,14 @@ do
 	close:SetPoint("TOPRIGHT", 2, 2)
 	close:SetScript("OnClick", Close)
 	ESH.collapsible(frame, body, -TOP + ROW_H + 8)
+	-- (0.63.0) the box opened by hand with nobody in it
+	local empty = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	empty:SetPoint("TOPLEFT", 12, TOP - 4)
+	empty:SetPoint("RIGHT", body, "RIGHT", -12, 0)
+	empty:SetJustifyH("LEFT")
+	empty:SetText("Nobody has answered your offers yet. Whoever whispers you back shows up here, with Find, Reply and Cast; the box opens by itself when someone does.")
+	empty:Hide()
+	ui.empty = empty
 end
 
 -- the texts of a row (safe in combat: font strings only)
@@ -207,6 +217,17 @@ local function Paint(row)
 		b.id = e and id or nil
 		if e then
 			b:SetText(((ESH.Given and ESH.Given.has(a.key, id)) and "|cff66ccff" or "") .. (ESH.Given and ESH.Given.short(e.name) or e.name))
+			-- (0.63.0, the owner's ask) the skill-up arrow, as the main window shows it, left of the name; the name
+			-- stays inside the button (cut with "..." when too long) so the buttons never run into each other
+			ESH.paintSkill(b.skill, id)
+			local fs = b.GetFontString and b:GetFontString()
+			if fs then
+				fs:ClearAllPoints()
+				fs:SetPoint("LEFT", b, "LEFT", b.skill:IsShown() and 30 or 8, 0)
+				fs:SetPoint("RIGHT", b, "RIGHT", -6, 0)
+				fs:SetJustifyH("LEFT")
+				fs:SetWordWrap(false)
+			end
 			b:Show()
 		else
 			b:Hide()
@@ -269,18 +290,27 @@ for i = 1, F.ROWS do
 	row.castLabel = castLabel
 	row.casts = {}
 	for c = 1, F.CASTS do
-		local b = Button(row, "", 118, ("EnchSellerHelperFindCast%d_%d"):format(i, c))
+		local b = Button(row, "", F.CAST_W, ("EnchSellerHelperFindCast%d_%d"):format(i, c))
 		b:SetNormalFontObject("GameFontNormalSmall")
 		b:SetHighlightFontObject("GameFontHighlightSmall")
-		b:SetPoint("TOPLEFT", 32 + (c - 1) * 121, -66)
+		b:SetPoint("TOPLEFT", F.CAST_X + (c - 1) * (F.CAST_W + F.CAST_GAP), -66)
+		-- (0.63.0) the skill-up arrow at the button's left (ESH.makeSkill, as the Classes window)
+		b.skill = ESH.makeSkill(b)
+		b.skill:SetPoint("LEFT", b, "LEFT", 2, 0)
+		b.skill:Hide()
 		b:SetScript("OnClick", function(self) if self.id then ESH.Enchants.cast(self.id) end end)
 		Tip(b, function(self)
 			local e = self.id and ESH.Enchants.get(self.id)
 			if not e then return end
 			local given = row.answer and ESH.Given and ESH.Given.has(row.answer.key, self.id)
-			return ("Casts %s, as Cast in the main window: the cursor then waits for the item, in your bags or the trade window's \"Will not be traded\" slot.%s\n\nYou offered it in your whisper to them.%s"):format(
+			-- (0.63.0) the skill-up it gives now, in its colour
+			local d = ESH.Enchants.skillUp(self.id)
+			local look = d and ESH.Enchants.SKILL_UP[d]
+			local skill = look and ("\n\n" .. ("|cff%02x%02x%02x"):format(look.rgb[1] * 255, look.rgb[2] * 255, look.rgb[3] * 255) .. look.what .. ".|r")
+				or "\n\n|cff999999No skill-up from it now.|r"
+			return ("Casts %s, as Cast in the main window: the cursor then waits for the item, in your bags or the trade window's \"Will not be traded\" slot.%s\n\nYou offered it in your whisper to them.%s%s"):format(
 				e.name, ESH.Enchants.windowOpen() and "" or " Enchanting is closed: Cast opens it, casts, and closes it again.",
-				given and " |cff66ccffMarked as given to them.|r" or "")
+				given and " |cff66ccffMarked as given to them.|r" or "", skill)
 		end)
 		b:Hide()
 		row.casts[c] = b
@@ -353,7 +383,8 @@ end
 
 -- Puts the answers into the rows (their Find buttons' macros), sizes the box and shows or hides it. Not in combat:
 -- then it waits for the end of combat.
-function F.layout()
+-- (0.63.0) keep: the box stays open with nobody in it (opened by hand: the main window's Answers button, /esh answers)
+function F.layout(keep)
 	if Locked() then F.layoutAfterCombat = true return end
 	local n = 0
 	for i, row in ipairs(ui.rows) do
@@ -371,22 +402,20 @@ function F.layout()
 		end
 	end
 	ESH.setFullHeight(frame, -TOP + math.max(n, 1) * ROW_H + 8)
-	if n == 0 then frame:Hide() end
+	ui.empty:SetShown(n == 0)
+	if n == 0 and not keep then frame:Hide() end
 end
 
 function F.open()
 	if ESH.paused then return end -- (0.61.0, S13)
 	if Locked() then F.showAfterCombat = true return end
-	if #F.list == 0 then
-		ESH.print("Nobody has answered your offers yet. The box opens by itself when someone does.")
-		return
-	end
+	-- (0.63.0) with nobody in it the box opens anyway (by hand), saying so, instead of a line in chat
 	local pos = ESH.db and ESH.db.findPos
 	if type(pos) == "table" and pos[1] then
 		frame:ClearAllPoints()
 		frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
 	end
-	F.layout()
+	F.layout(true)
 	frame:Show()
 	ESH.syncCollapsed(frame)
 	if frame.Raise then frame:Raise() end

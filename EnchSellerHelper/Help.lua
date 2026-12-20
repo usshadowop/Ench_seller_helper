@@ -170,15 +170,16 @@ H.TOPICS = {
 		"It only finds someone the game can see. Once found it reads Re-ping. If the game refuses the ping, the row says why and how long the cooldown has left.\n" ..
 		G .. "Reply" .. W .. ": opens your chat box with a whisper to them; nothing is sent until you press Enter.\n" ..
 		G .. "Gave" .. W .. ": what you have enchanted for them (see Given). Right-click it to correct it.\n" ..
-		G .. "Cast" .. W .. ": up to three buttons for the enchants your last whisper to them linked.\n\n" ..
+		G .. "Cast" .. W .. ": up to three buttons for the enchants your last whisper to them linked, each with its skill-up arrow (orange, yellow, green) as the main window shows it.\n\n" ..
+		"The main window's Answers button opens or closes the box at any time.\n\n" ..
 		"Up to 4 people, newest on top. In combat the box waits until combat ends to show new rows." },
 
 	{ key = "given", title = "Given and thank-you", text =
 		G .. "Given" .. W .. ": when you cast one of your enchants in a trade and the trade completes, the addon notes it against that person. " ..
 		"It shows as \"Gave: ...\" in the answers box and the whisper list's tooltip, and is kept between sessions. " ..
 		"A cancelled trade marks nothing. Right-click the Gave line to tick or untick by hand. /esh tradedebug prints every trade signal in chat, to check what the game sends.\n\n" ..
-		G .. "Thank-you whisper" .. W .. " (Settings): when you click Trade (accept) in a trade where you cast an enchant, the person gets your thank-you line as a whisper, once per trade. " ..
-		"It goes with that click, since the game lets addons send chat only from a click, so they get it even if they then cancel. " ..
+		G .. "Thank-you whisper" .. W .. " (Settings): once a trade where you cast an enchant is complete, the person gets your thank-you line as a whisper, once per trade. " ..
+		"The game lets addons send chat only from a click, so: when they have accepted already, your click on Trade finishes the trade and sends it. When you accept first, a small box comes up as the trade completes; Send thanks sends it, Not now sends nothing. A cancelled trade sends nothing. " ..
 		"{enchant} is the enchant's link, {name} their first name. An empty line sends nothing.\n\n" ..
 		G .. "No-materials warning" .. W .. " (Settings): before a line goes out with an enchant you cannot make now, a box asks Send anyway or Cancel." },
 

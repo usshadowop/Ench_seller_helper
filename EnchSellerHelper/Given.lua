@@ -164,6 +164,7 @@ local function Complete(t, how)
 	end
 	Debug("trade with %s finished (%s); enchants: %s", tostring(t.name), tostring(how), IDs(t))
 	if #any > 0 then ESH.print("Marked as given to %s: %s.", t.name, table.concat(any, ", ")) end
+	if G.thanksDue then G.thanksDue(t) end -- (0.63.0) the thank-you not sent yet: asked for with one click
 end
 G.complete = Complete
 
@@ -173,6 +174,7 @@ ESH.on("TRADE_ACCEPT_UPDATE", function(player, target)
 	if not t then return end
 	Debug("accept: you %s, them %s", tostring(player), tostring(target))
 	t.youAccepted = Yes(player)
+	t.theyAccepted = Yes(target) -- (0.63.0) your Trade click now finishes the trade (the thank-you goes with it)
 	t.accepted = Yes(player) and Yes(target)
 	G.readSlot()
 end)
@@ -229,11 +231,15 @@ end
 
 -------------------------------------------------------------------------------
 -- (0.41.0) The thank-you whisper, the owner's ask ("an auto whisper after applying an enchant"). A whisper may only
--- go out from a click (C_ChatInfo.SendChatMessage is HasRestrictions on Forever), never from the trade's events,
--- so it goes with your own click on the trade window's Trade button (TradeFrameTradeButton, TradeFrame.xml, forever
--- branch; hooked, so the game's accept runs first): when db.thanksOn is set and an enchant of yours was cast in
--- this trade, the partner gets db.thanksLine once ({enchant}: the enchant's link; {name}: their name). One line,
--- once per trade; nothing if the line is empty or will not fit.
+-- go out from a click (C_ChatInfo.SendChatMessage is HasRestrictions on Forever), never from the trade's events.
+-- (0.63.0) The owner's ask: only once the trade is complete, not when you click Trade after enchanting. So:
+--   * Your click on the trade window's Trade button (TradeFrameTradeButton, TradeFrame.xml, forever branch; hooked,
+--     so the game's accept runs first) sends it only when they had already accepted (TRADE_ACCEPT_UPDATE's second
+--     value): that click is the one that finishes the trade, and the window closes with it.
+--   * When you accept first, nothing goes then. Once the trade completes (Given's own completion check), a small box
+--     asks "Send thanks" with the line in it: one click sends it (no event may). A cancelled trade sends nothing.
+-- db.thanksOn on and an enchant of yours cast in this trade; db.thanksLine once ({enchant}: the enchant's link;
+-- {name}: their first name). One line, once per trade; nothing if the line is empty or will not fit.
 -------------------------------------------------------------------------------
 
 -- the thank-you line for a trade, or nil and why
@@ -252,17 +258,26 @@ function G.thanksFor(t)
 	return msg
 end
 
--- the Trade button's click (from the hook): the thank-you, when it is on and due
-function G.onAccept()
-	local t = G.trade
-	if not (t and ESH.db and ESH.db.thanksOn) or t.thanked or not next(t.cast) then return end
+local function Wanted(t) return t and ESH.db and ESH.db.thanksOn and not t.thanked and next(t.cast) ~= nil end
+
+-- sends the thank-you for a trade (from a click only), once
+function G.sendThanks(t)
+	if not Wanted(t) then return end
 	local msg, why = G.thanksFor(t)
-	if not msg then ESH.print("No thank-you sent: %s.", tostring(why)) t.thanked = true return end
+	t.thanked = true
+	if not msg then ESH.print("No thank-you sent: %s.", tostring(why)) return end
 	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
 	if not send then return end
 	send(msg, "WHISPER", nil, t.name)
-	t.thanked = true
 	Debug("thank-you whispered to %s", tostring(t.name))
+end
+
+-- the Trade button's click (from the hook): the thank-you, when this click finishes the trade
+function G.onAccept()
+	local t = G.trade
+	if not Wanted(t) then return end
+	if t.theyAccepted then G.sendThanks(t)
+	else Debug("you accepted first: the thank-you waits for the trade to complete") end
 end
 if TradeFrameTradeButton and TradeFrameTradeButton.HookScript then
 	TradeFrameTradeButton:HookScript("OnClick", function()
@@ -270,6 +285,58 @@ if TradeFrameTradeButton and TradeFrameTradeButton.HookScript then
 		G.onAccept()
 	end)
 	G.hooked = true
+end
+
+-- (0.63.0) The box after a completed trade whose thank-you did not go yet: the line, Send thanks and Not now.
+local ask = CreateFrame("Frame", "EnchSellerHelperThanksFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+ask:SetSize(380, 112)
+ask:SetPoint("TOP", UIParent, "TOP", 0, -220)
+ask:SetFrameStrata("DIALOG")
+ask:SetToplevel(true)
+ask:EnableMouse(true)
+ask:SetMovable(true)
+ask:RegisterForDrag("LeftButton")
+ask:SetScript("OnDragStart", ask.StartMoving)
+ask:SetScript("OnDragStop", ask.StopMovingOrSizing)
+ask:SetClampedToScreen(true)
+ask:Hide()
+ESH.backdrop(ask)
+if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperThanksFrame") end
+G.ask = ask
+do
+	local head = ask:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	head:SetPoint("TOPLEFT", 12, -10)
+	head:SetPoint("RIGHT", ask, "RIGHT", -12, 0)
+	head:SetJustifyH("LEFT")
+	head:SetWordWrap(false)
+	ask.head = head
+	local line = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	line:SetPoint("TOPLEFT", 12, -32)
+	line:SetPoint("RIGHT", ask, "RIGHT", -12, 0)
+	line:SetHeight(40)
+	line:SetJustifyH("LEFT")
+	line:SetJustifyV("TOP")
+	ask.line = line
+	local sendB = Button(ask, "Send thanks", 110, "EnchSellerHelperThanksSend")
+	sendB:SetPoint("BOTTOMRIGHT", ask, "BOTTOM", -4, 10)
+	sendB:SetScript("OnClick", function() local t = ask.trade; ask:Hide(); G.sendThanks(t) end)
+	Tip(sendB, "Whispers them this line now. Once per trade.")
+	local no = Button(ask, "Not now", 90, "EnchSellerHelperThanksNo")
+	no:SetPoint("BOTTOMLEFT", ask, "BOTTOM", 4, 10)
+	no:SetScript("OnClick", function() if ask.trade then ask.trade.thanked = true end ask:Hide() end)
+	Tip(no, "Sends nothing for this trade.")
+end
+
+-- the trade completed with the thank-you not sent (you accepted first): the box asks for the click
+function G.thanksDue(t)
+	if ESH.paused or not Wanted(t) then return end
+	local msg, why = G.thanksFor(t)
+	if not msg then ESH.print("No thank-you sent: %s.", tostring(why)) t.thanked = true return end
+	ask.trade = t -- a newer trade takes the box; the older one's thank-you is dropped
+	ask.head:SetText(("Trade with %s complete"):format(tostring(t.name)))
+	ask.line:SetText(msg)
+	ask:Show()
+	if ask.Raise then ask:Raise() end
 end
 
 function G.toggleDebug()

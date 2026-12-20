@@ -897,6 +897,12 @@ print("== the answers box: find whoever answers (0.15.0)")
 local Fd = ESH.Find
 local function whisperIn(text, sender) W.fire("CHAT_MSG_WHISPER", text, sender, "", "", sender, "", 0, 0, "", 0, 1, nil) end
 check(ESH.db.findPopup == true and ESH.db.findMark == true, "on to start with, with the star")
+-- (0.63.0, the owner's ask) the main window's Answers button opens the box, empty too, and closes it
+check(#Fd.list == 0 and not Fd.frame:IsShown(), "(nobody yet, the box closed)")
+W.click(EnchSellerHelperAnswersButton)
+check(Fd.frame:IsShown() and Fd.ui.empty:IsShown(), "(0.63.0) Answers opens the box, saying nobody has answered yet")
+W.click(EnchSellerHelperAnswersButton)
+check(not Fd.frame:IsShown(), "(0.63.0) and a second click closes it")
 W.now = W.now + 3 * 3600 -- earlier posts and whisper checks are long gone
 ESH.Whisper.prune()
 ESH.Window.hide()
@@ -1863,6 +1869,23 @@ do
 	W.fire("CHAT_MSG_WHISPER_INFORM", "on my way", "Zed")
 	F.paint()
 	check(row.casts[1].id == 7867, "a whisper with no link keeps what was offered")
+	-- (0.63.0, the owner's ask) the skill-up arrow on each Cast button, and buttons that do not run into each other
+	do
+		local E = ESH.Enchants
+		local oldSkill = E.skillUp
+		E.skillUp = function(id) if id == 7867 then return 0, 2 end end
+		F.paint()
+		check(row.casts[1].skill:IsShown() and row.casts[1].skill.text:GetText() == "2", "(0.63.0) Cast shows the orange skill-up arrow, with its 2")
+		W.tooltipLines = {}
+		row.casts[1]:GetScript("OnEnter")(row.casts[1])
+		check(table.concat(W.tooltipLines, "\n"):find("Orange: a skill-up every time", 1, true) ~= nil, "(0.63.0) and its tooltip says so")
+		E.skillUp = function() return nil end
+		F.paint()
+		check(not row.casts[1].skill:IsShown(), "(0.63.0) no arrow when it gives no skill-up")
+		E.skillUp = oldSkill
+		F.paint()
+		check(F.CAST_X + F.CASTS * F.CAST_W + (F.CASTS - 1) * F.CAST_GAP <= row:GetWidth(), "(0.63.0) three Cast buttons fit side by side in a row, with gaps")
+	end
 	W.crafted = {}
 	W.click(row.casts[1])
 	check((#W.crafted > 0 and W.crafted[#W.crafted].id == 7867) or (ESH.Enchants.pending and ESH.Enchants.pending.id == 7867), "Cast casts it, as the main window's Cast")
@@ -1971,13 +1994,47 @@ do
 	W.click(TradeFrameTradeButton)
 	check(#W.sent == sent0, "(0.41.0) nothing cast in this trade: no thank-you")
 	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	-- (0.63.0) the owner's ask: only once the trade is complete. You accept first: nothing goes yet
 	W.click(TradeFrameTradeButton)
+	check(#W.sent == sent0 and not G.ask:IsShown(), "(0.63.0) you accept first: no thank-you on the click, and no box yet")
+	W.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+	W.fire("TRADE_CLOSED")
+	check(#W.sent == sent0 and G.ask:IsShown() and G.ask.line:GetText():find("Thanks Zed! Enjoy ", 1, true), "(0.63.0) the trade completes: a box asks, with the line, and nothing is sent by the event")
+	W.click(EnchSellerHelperThanksSend)
 	check(#W.sent == sent0 + 1 and lastSent().target == "Zed" and lastSent().msg:find("Thanks Zed! Enjoy ", 1, true) and lastSent().msg:find("Minor Agility", 1, true), "(0.41.0) with an enchant cast: one thank-you to them, with its link")
-	W.run(3)
-	W.click(TradeFrameTradeButton)
+	check(not G.ask:IsShown(), "(0.63.0) and the box closes")
+	W.click(EnchSellerHelperThanksSend)
 	check(#W.sent == sent0 + 1, "(0.41.0) once per trade")
 	check(#W.violations == 0, "(0.41.0) from the click")
+	W.run(4)
+	-- (0.63.0) they accepted first: your Trade click finishes the trade, and the thank-you goes with it
+	W.fire("TRADE_SHOW")
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	W.fire("TRADE_ACCEPT_UPDATE", 0, 1)
+	W.click(TradeFrameTradeButton)
+	check(#W.sent == sent0 + 2 and lastSent().target == "Zed", "(0.63.0) they had accepted: the click that finishes the trade sends it")
+	W.click(TradeFrameTradeButton)
+	W.fire("TRADE_ACCEPT_UPDATE", 1, 1)
 	W.fire("TRADE_CLOSED")
+	check(#W.sent == sent0 + 2 and not G.ask:IsShown(), "(0.63.0) once: no box after it either")
+	W.run(4)
+	-- (0.63.0) a cancelled trade: no thank-you and no box
+	W.fire("TRADE_SHOW")
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	W.click(TradeFrameTradeButton)
+	W.fire("TRADE_REQUEST_CANCEL")
+	W.fire("TRADE_CLOSED")
+	W.run(4)
+	check(#W.sent == sent0 + 2 and not G.ask:IsShown(), "(0.63.0) cancelled: nothing sent, no box")
+	-- (0.63.0) Not now sends nothing
+	W.fire("TRADE_SHOW")
+	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+	W.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+	W.fire("TRADE_CLOSED")
+	check(G.ask:IsShown(), "(0.63.0) the box again")
+	W.click(EnchSellerHelperThanksNo)
+	W.click(EnchSellerHelperThanksSend)
+	check(#W.sent == sent0 + 2 and not G.ask:IsShown(), "(0.63.0) Not now: nothing sent")
 	W.run(4)
 	ESH.db.thanksOn = false
 	W.tradeTarget = {}
@@ -2877,9 +2934,9 @@ do
 	local special = {}
 	for _, n in ipairs(UISpecialFrames) do special[n] = true end
 	local missing, notFold, wins = {}, {}, ESH.windows()
-	-- the popups that want an answer do not fold (an enchant's message box, Whisper again?, no materials, the Gave pick)
+	-- the popups that want an answer do not fold (an enchant's message box, Whisper again?, no materials, the Gave pick; 0.63.0: the thank-you ask)
 	local POPUPS = { EnchSellerHelperAskFrame = true, EnchSellerHelperNoMatsFrame = true, EnchSellerHelperOwnMessageFrame = true,
-		EnchSellerHelperGaveFrame = true, EnchSellerHelperLinkTest = true }
+		EnchSellerHelperGaveFrame = true, EnchSellerHelperThanksFrame = true, EnchSellerHelperLinkTest = true }
 	for _, f in ipairs(W.frames) do
 		local n = f:GetName()
 		if n and n:find("^EnchSellerHelper") and f:GetParent() == UIParent and not n:find("Button$") then
