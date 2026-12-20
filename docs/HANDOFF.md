@@ -14,6 +14,10 @@ the CLAUDE.md marker still reads S22.
 20 Dec, later: 0.64.0 a Settings tick (`waveOn`) for a /wave (`C_ChatInfo.PerformEmote("WAVE")`) at your target after
 the Whisper target macro's whisper; never from the whisper list. Installed. Not seen in game.
 
+20 Dec, later still: 0.65.0 a Trade button on each answers box row (secure macro: target, /trade), lit green while
+`CheckInteractDistance(unit, 2)` says in range for a unit the game sees (target, mouseover, nameplate). Installed.
+Read "whisper window" as the answers box (where Find and Reply are). Not seen in game.
+
 ## Before that (left off at 0.62.0, 18 December 2026)
 
 18 Dec: the owner asked to check the addon against wow_addon_notes' standards (S1..S22). The marker is now in
