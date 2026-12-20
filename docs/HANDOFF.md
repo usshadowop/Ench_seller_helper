@@ -2,7 +2,16 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.62.0, 18 December 2026)
+## Start here (left off at 0.63.0, 20 December 2026)
+
+20 Dec: 0.63.0 (owner's asks, read "whisper menu" as the answers box from his screenshot): skill-up arrows on the
+answers box's Cast buttons and room so they no longer overlap (box 520 wide); an Answers button in the main window;
+the thank-you only once the trade completes (sent with the Trade click when they had accepted already, else a
+Send thanks box after completion). Installed to "Wow Add Ons" on Tyr. **Waiting on the owner from the game:** all of
+it. Asked whether to adopt S23 (red X on minimap when paused) and S25 (Log window); S24 is followed (memory), but
+the CLAUDE.md marker still reads S22.
+
+## Before that (left off at 0.62.0, 18 December 2026)
 
 18 Dec: the owner asked to check the addon against wow_addon_notes' standards (S1..S22). The marker is now in
 CLAUDE.md ("Notes read up to: S22"). Adopted: 0.60.0 the gaps (S5 "?" icons and yellow gear `media/Gear.tga`, S7
