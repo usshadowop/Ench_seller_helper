@@ -111,6 +111,47 @@ function F.macro(name)
 	return table.concat(lines, "\n")
 end
 
+-- (0.65.0, the owner's ask) The Trade button's slash commands: target them as Find does (no star, no ping), then
+-- /trade, the game's own command (Blizzard_ChatFrameBase/Shared/SlashCommands.lua, forever branch: InitiateTrade
+-- on your target). The game says "too far away" itself when they are out of trade range.
+function F.tradeMacro(name)
+	local lines = {}
+	for line in (F.macro(name) .. "\n"):gmatch("(.-)\n") do
+		if not line:find("^/tm") and not line:find("^/ping") then lines[#lines + 1] = line end
+	end
+	lines[#lines + 1] = "/trade"
+	return table.concat(lines, "\n")
+end
+
+-- (0.65.0) A unit token for someone in the box, when the game has them in sight now: your target, the player under
+-- your mouse, or a nameplate (friendly nameplates on). nil when none.
+function F.unitFor(key)
+	if not key then return nil end
+	local function Is(u) return UnitExists(u) and ESH.Nearby.key(UnitName(u)) == key end
+	if Is("target") then return "target" end
+	if Is("mouseover") then return "mouseover" end
+	for i = 1, 40 do
+		local u = "nameplate" .. i
+		if Is(u) then return u end
+	end
+	return nil
+end
+
+-- (0.65.0) Whether they are in trade range now: true, false, or nil when the game does not have them in sight.
+-- [doc] CheckInteractDistance(unit, distIndex) in the forever branch's PlayerScriptDocumentation.lua, no
+-- HasRestrictions; index 2 is the trade distance (general knowledge, unchecked for Forever). Some clients refuse it
+-- in combat, so it is called through pcall and reads "not known" then.
+F.TRADE_DIST = 2
+function F.inTradeRange(key)
+	local u = F.unitFor(key)
+	if not u or not CheckInteractDistance then return nil end
+	local ok, near = pcall(CheckInteractDistance, u, F.TRADE_DIST)
+	if not ok then return nil end
+	near = Plain(near)
+	if near == nil then return nil end
+	return near and true or false
+end
+
 -------------------------------------------------------------------------------
 -- The box
 -------------------------------------------------------------------------------
@@ -262,7 +303,7 @@ for i = 1, F.ROWS do
 
 	local name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	name:SetPoint("TOPLEFT", 0, -2)
-	name:SetPoint("RIGHT", row, "RIGHT", -150, 0)
+	name:SetPoint("RIGHT", row, "RIGHT", -210, 0) -- (0.65.0: 60 more, the Trade button)
 	name:SetJustifyH("LEFT")
 	name:SetWordWrap(false)
 	row.name = name
@@ -377,6 +418,31 @@ for i = 1, F.ROWS do
 		return a and ("Targets %s and pings them%s, so you can see where they stand. They must be near enough to be in sight. The ping%s shows to you and your group only.\n\nClick again to ping again: each ping needs its own click. The row says when the game refused the ping, and why."):format(
 			a.name, (ESH.db and ESH.db.findMark) and " and puts a star over them" or "", (ESH.db and ESH.db.findMark) and " and the star" or "")
 	end)
+	-- (0.65.0, the owner's ask) Trade: targets them and opens the trade window (secure, as Find). It lights up green
+	-- while they are in trade range, and greys out while they are not or the game cannot see them (F.paintRange).
+	local trade = CreateFrame("Button", "EnchSellerHelperFindTrade" .. i, row, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+	trade:SetSize(56, 20)
+	trade:SetPoint("TOPRIGHT", -146, 0)
+	trade:SetText("Trade")
+	trade:RegisterForClicks("LeftButtonUp")
+	trade:SetAttribute("type", "macro")
+	trade:SetAttribute("useOnKeyDown", false)
+	local glow = row:CreateTexture(nil, "BACKGROUND")
+	glow:SetPoint("TOPLEFT", trade, "TOPLEFT", -3, 3)
+	glow:SetPoint("BOTTOMRIGHT", trade, "BOTTOMRIGHT", 3, -3)
+	glow:SetColorTexture(0.2, 1, 0.2, 0.55)
+	glow:Hide()
+	row.tradeGlow = glow
+	Tip(trade, function()
+		local a = row.answer
+		if not a then return end
+		local near = row.inRange
+		return ("Targets %s and opens a trade with them (the game's /trade).\n\n%s"):format(a.name,
+			near == true and "|cff40ff40In trade range now.|r"
+			or near == false and "|cffff8040Not in trade range: get closer.|r"
+			or "|cff999999Not in sight, so the range is not known: target them (Find) or turn on friendly nameplates.|r")
+	end)
+	row.trade = trade
 	row.find, row.reply, row.dismiss = find, reply, dismiss
 	ui.rows[i] = row
 end
@@ -393,16 +459,19 @@ function F.layout(keep)
 		if a then
 			n = n + 1
 			row.find:SetAttribute("macrotext", F.macro(a.name))
+			row.trade:SetAttribute("macrotext", F.tradeMacro(a.name))
 			Label(row)
 			row:Show()
 			Paint(row)
 		else
 			row.find:SetAttribute("macrotext", nil)
+			row.trade:SetAttribute("macrotext", nil)
 			row:Hide()
 		end
 	end
 	ESH.setFullHeight(frame, -TOP + math.max(n, 1) * ROW_H + 8)
 	ui.empty:SetShown(n == 0)
+	F.paintRange()
 	if n == 0 and not keep then frame:Hide() end
 end
 
@@ -492,6 +561,32 @@ ESH.on("PLAYER_REGEN_ENABLED", function()
 	if hide and not show then frame:Hide() return end
 	if show then F.open() elseif lay then F.layout() end
 end)
+
+-- (0.65.0) the Trade buttons' light: green in trade range, grey text otherwise. Only textures and font strings
+-- change, so it runs in combat too (a secure button may not be enabled or disabled then).
+function F.paintRange()
+	for _, row in ipairs(ui.rows) do
+		local a = row.answer
+		local near = nil
+		if a then near = F.inTradeRange(a.key) end
+		row.inRange = near
+		row.tradeGlow:SetShown(near == true)
+		local fs = row.trade.GetFontString and row.trade:GetFontString()
+		if fs then
+			if near == true then fs:SetTextColor(0.25, 1, 0.25) else fs:SetTextColor(0.5, 0.5, 0.5) end
+		end
+	end
+end
+do
+	local wait = 0
+	frame:HookScript("OnUpdate", function(_, elapsed)
+		if ESH.paused then return end -- (S13: Pause.lua)
+		wait = wait - (elapsed or 0)
+		if wait > 0 then return end
+		wait = 0.25
+		F.paintRange()
+	end)
+end
 
 -- names, levels and "x min ago" change while the box is up
 table.insert(ESH.refreshers, function()

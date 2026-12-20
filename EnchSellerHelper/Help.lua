@@ -168,6 +168,7 @@ H.TOPICS = {
 		"anyone you whispered in the last 30 minutes, or anyone at all while the main window is open. Turn it off in Settings; /esh find opens it again.\n\n" ..
 		G .. "Find" .. W .. ": targets them and pings On My Way over them, plus a star if Settings says so, so you can spot them in a crowd. " ..
 		"It only finds someone the game can see. Once found it reads Re-ping. If the game refuses the ping, the row says why and how long the cooldown has left.\n" ..
+		G .. "Trade" .. W .. ": targets them and opens a trade (the game's /trade). It lights up green while they are in trade range; grey while they are too far, or when the game cannot see them (target them with Find, or turn on friendly nameplates).\n" ..
 		G .. "Reply" .. W .. ": opens your chat box with a whisper to them; nothing is sent until you press Enter.\n" ..
 		G .. "Gave" .. W .. ": what you have enchanted for them (see Given). Right-click it to correct it.\n" ..
 		G .. "Cast" .. W .. ": up to three buttons for the enchants your last whisper to them linked, each with its skill-up arrow (orange, yellow, green) as the main window shows it.\n\n" ..

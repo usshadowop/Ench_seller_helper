@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.64.0
+## 0.65.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A Trade button in the answers box that lights up in trade range.**
+
+- New: each person in the answers box has a Trade button, left of Find. A click targets them and opens a trade
+  (the game's own /trade). It works in combat too, like Find.
+- It lights up green (green frame, green text) while they are in trade range, and is grey while they are too far.
+  The addon can only measure the range for someone the game "sees": your target, the player under your mouse, or
+  one with a nameplate up. So with friendly nameplates off, it lights up once you have targeted them (Find).
+- A click while they are too far just gets the game's own "too far away" message.
+- Watch for: the green light switching at the right distance (the trade distance index is general knowledge, not
+  checked for Forever), and whether the range check still answers in combat (if not, it goes grey in combat).
+- Not tested in game. Saved settings: unchanged.
+
+## 0.64.0
+
+Build: `af3a152` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/af3a152244c311bd87d133aac62ddfec4daa0763.zip))
 
 **A /wave after the Whisper target macro.**
 

@@ -291,6 +291,9 @@ function W.runMacroText(text)
 				end
 			end
 			W.fire("PLAYER_TARGET_CHANGED")
+		elseif cmd == "trade" then
+			-- [source: Blizzard_ChatFrameBase/Shared/SlashCommands.lua, forever branch: /trade = InitiateTrade("target")]
+			if t then W.tradesOpened[#W.tradesOpened + 1] = t.name end
 		elseif cmd == "tm" then
 			local n = tonumber(rest:match("!(%d+)$"))
 			if t and n then W.marks[t.name] = n end
@@ -442,6 +445,10 @@ W.guids = {}
 function GetRealmName() return "Forever" end
 function GetNormalizedRealmName() return "Forever" end
 function UnitExists(u) return W.units[u] ~= nil end
+W.tradesOpened = {}
+-- [doc] PlayerScriptDocumentation (forever): CheckInteractDistance(unit, distIndex) -> bool. Here a unit's
+-- tradeRange field says whether it is in range (index 2, trade, by general knowledge).
+function CheckInteractDistance(u, i) local x = W.units[u]; return x ~= nil and i == 2 and x.tradeRange == true end
 function UnitName(u) local x = W.units[u]; if x then return x.name, x.realm end end
 function UnitIsPlayer(u) local x = W.units[u]; return x and x.player or false end
 function UnitIsUnit(a, b) return W.units[a] ~= nil and W.units[a] == W.units[b] end

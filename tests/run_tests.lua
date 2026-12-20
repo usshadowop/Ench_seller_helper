@@ -986,6 +986,25 @@ W.fire("PING_SYSTEM_ERROR", "Some other ping failed.")
 check(r1.why:GetText():find("pinged 3 times", 1, true), "(0.30.0) a ping error long after the click (your own ping key) does not touch the row")
 W.click(EnchSellerHelperFindReply1)
 check(W.tellTo == "Corwin" and #W.sent == sentBefore, "Reply opens a whisper to him in the chat box; nothing is sent to chat")
+-- (0.65.0, the owner's ask) Trade: targets him and opens a trade; lit green only in trade range
+check(EnchSellerHelperFindTrade1:IsProtected() and EnchSellerHelperFindTrade1:GetAttribute("macrotext") == "/cleartarget\n/targetexact Corwin\n/trade", "(0.65.0) Trade is a secure macro: target him, then /trade (no star, no ping)")
+W.units.nameplate5.tradeRange = false
+W.run(1)
+check(r1.inRange == false and not r1.tradeGlow:IsShown(), "(0.65.0) in sight but too far: Trade is not lit")
+W.units.nameplate5.tradeRange = true
+W.units.target.tradeRange = true
+W.run(1)
+check(r1.inRange == true and r1.tradeGlow:IsShown(), "(0.65.0) in trade range: Trade lights up")
+local opened = #W.tradesOpened
+W.click(EnchSellerHelperFindTrade1)
+check(#W.tradesOpened == opened + 1 and W.tradesOpened[#W.tradesOpened] == "Corwin" and #W.sent == sentBefore, "(0.65.0) a click opens a trade with him; nothing said in chat")
+W.units.nameplate5.tradeRange, W.units.target.tradeRange = nil, nil
+local savedT, savedP = W.units.target, W.units.nameplate5
+W.units.target, W.units.nameplate5 = nil, nil
+W.run(1)
+check(r1.inRange == nil and not r1.tradeGlow:IsShown(), "(0.65.0) not in sight: not lit, range unknown")
+W.units.target, W.units.nameplate5 = savedT, savedP
+check(#W.violations == 0, "(0.65.0) no restricted call")
 
 W.press(function() ESH.Whisper.whisper("Dalia", ESH.LIST) end)
 whisperIn("where are you?", "Dalia-Forever")
