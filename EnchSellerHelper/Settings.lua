@@ -34,7 +34,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 596 -- (0.61.0: 28 more, Pause; 0.59.0: 28 more, Only in capital cities; 0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 440, 624 -- (0.64.0: 28 more, Wave; 0.61.0: 28 more, Pause; 0.59.0: 28 more, Only in capital cities; 0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -293,9 +293,15 @@ local function Build(parent, prefix, top)
 		function() return ESH.db.requestsCityOnly end,
 		function(on) ESH.db.requestsCityOnly = on end)
 
+	-- (0.64.0, the owner's ask) a /wave after the Whisper target macro's whisper (Whisper.whisperTarget)
+	Check("Wave", top - 506, "/wave at them after the Whisper target macro whispers them",
+		"When the Whisper target macro (/esh whisper) whispers your target, you also /wave at them, in the same key press. Only the macro on your target: clicking names on the whisper list never waves. Nothing when the whisper does not go out (already whispered, no materials, no line).",
+		function() return ESH.db.waveOn end,
+		function(on) ESH.db.waveOn = on end)
+
 	-- (0.53.0) Feature explanations (Help.lua): a write-up of each feature, Auto mode first
 	local helpLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	helpLabel:SetPoint("TOPLEFT", 16, top - 510)
+	helpLabel:SetPoint("TOPLEFT", 16, top - 538)
 	helpLabel:SetText("Feature explanation")
 	local help = ESH.button(parent, "Open...", 70, prefix .. "Help")
 	help:SetPoint("LEFT", helpLabel, "RIGHT", 10, 0)
@@ -306,7 +312,7 @@ local function Build(parent, prefix, top)
 	helpHint:SetText("how each feature works")
 	Help(helpHint, "Feature explanation", "Opens a window with a short write-up of each feature of the addon (/esh help).")
 
-	set.bottom = top - 534 -- (0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
+	set.bottom = top - 562 -- (0.64.0: Wave; 0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
 	return set
 end
 

@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.63.0
+## 0.64.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A /wave after the Whisper target macro.**
+
+- New Settings tick, "/wave at them after the Whisper target macro whispers them" (off to start with). When the
+  macro whispers your target, you also wave at them in the same key press.
+- Only the macro on your target waves. Clicking names on the whisper list, Whisper next, /esh whisper Name and the
+  "Whisper again" box never wave. No wave when the whisper does not go out (already whispered, no materials).
+- Watch for: that the wave goes out in the same press as the whisper and is aimed at them (the game's emote call
+  is restricted to key presses and clicks, like chat; two in one press is not checked in game).
+- Not tested in game. Saved settings: one new setting, `waveOn`.
+
+## 0.63.0
+
+Build: `00cb232` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/00cb232d9207c27e7cd7ed798c08157aa254f60c.zip))
 
 **The answers box: skill-up arrows and room for the Cast buttons; an Answers button; the thank-you after the trade.**
 

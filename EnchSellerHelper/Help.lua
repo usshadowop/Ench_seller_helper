@@ -214,7 +214,7 @@ H.TOPICS = {
 	{ key = "macros", title = "Macros and key bindings", text =
 		G .. "Macros" .. W .. " (the Macros button, or /esh macros): makes an action-bar macro for Whisper target, Say, Yell or Trade and puts it on your cursor to drop on a bar. " ..
 		"Each is one /esh line and sends what the bar would (the ticked list, or the auto line with Auto on). " ..
-		"Whisper target whispers your target with the usual check. Making one again rewrites it in place, so it keeps its spot on your bars. " ..
+		"Whisper target whispers your target with the usual check; with Settings' /wave tick it also waves at them in the same press (only this macro, never the whisper list). Making one again rewrites it in place, so it keeps its spot on your bars. " ..
 		"Not in combat, and with the game's own macro window closed.\n\n" ..
 		G .. "Key bindings" .. W .. " (Options, Keybindings, AddOns, Ench Seller Helper):\n" ..
 		"- Open or close the window\n" ..

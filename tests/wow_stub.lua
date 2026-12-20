@@ -412,7 +412,13 @@ C_ChatInfo = {
 		W.sent[#W.sent + 1] = { msg = msg, chatType = chatType or "SAY", language = language, target = target, t = W.now }
 		if #msg > 255 then W.tooLong = (W.tooLong or 0) + 1 end
 	end,
+	-- [doc] ChatInfoDocumentation (forever): PerformEmote(emoteName, targetName, suppressMoveError), HasRestrictions
+	PerformEmote = function(emote, target)
+		restricted("PerformEmote")
+		W.emotes[#W.emotes + 1] = { emote = emote, target = target, t = W.now }
+	end,
 }
+W.emotes = {}
 -- W.channels[number] = name: the channels you are in. GetChannelName(number) answers 0 for one you are not in.
 W.channels = { [1] = "General - Stormwind City", [2] = "Trade - City", [4] = "LocalDefense - Stormwind City" }
 function GetChannelName(x)

@@ -681,6 +681,24 @@ W.run(3)
 W.press(function() W.slash("whisper Sable") end)
 check(lastSent().target == "Sable" and ESH.char.whispered.sable ~= nil, "/esh whisper <name> whispers that name, with the check")
 check(#W.violations == 0, "every whisper inside a press")
+-- (0.64.0, the owner's ask) the /wave tick: a wave at your target after the macro's whisper, never from the list
+check(ESH.db.waveOn == false and #W.emotes == 0, "(0.64.0) off to start with: no wave")
+ESH.Settings.open()
+W.click(EnchSellerHelperSettingsWave)
+ESH.Settings.close()
+check(ESH.db.waveOn == true, "(0.64.0) the Settings tick turns it on")
+W.units.target = { name = "Wren", player = true, faction = "Alliance", class = "MAGE", level = 30 }
+local sentW = #W.sent
+W.macro("ESH Whisper")
+check(#W.sent == sentW + 1 and lastSent().target == "Wren" and #W.emotes == 1 and W.emotes[1].emote == "WAVE", "(0.64.0) the macro whispers the target, then waves")
+W.run(3)
+W.macro("ESH Whisper")
+check(#W.emotes == 1, "(0.64.0) no wave when the whisper does not go out (already whispered: the box asks)")
+W.click(EnchSellerHelperAskCancel)
+W.press(function() wh.whisper("Lark", ESH.LIST) end)
+check(#W.emotes == 1, "(0.64.0) never from the whisper list")
+check(#W.violations == 0, "(0.64.0) the wave inside the press")
+ESH.db.waveOn = false
 W.units.target = nil
 ESH.setTemplate(7867, nil)
 W.slash("macros")

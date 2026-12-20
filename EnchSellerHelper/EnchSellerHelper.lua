@@ -73,6 +73,7 @@ local DEFAULTS = {
 	matPrices = {},      -- (0.26.0) [itemID] = copper: a material price you typed, used before the market's
 	ahScan = {},         -- (0.43.0) ["realm-faction"] = { at, asked, found, none, unloaded, prices = { [itemID] = { p, n, t } }, levels = { [itemID] = level } } (Scan.lua)
 	warnNoMats = true,   -- (0.42.0) ask before sending a line with an enchant you have no materials for (Settings)
+	waveOn = false,      -- (0.64.0) /wave at your target after the Whisper target macro whispers them (Whisper.wave)
 	thanksOn = false,    -- (0.41.0) whisper a thank-you when you click Trade in a trade you enchanted in (Given.lua)
 	thanksLine = "Thanks! Enjoy your {enchant}.",
 	autoOn = false,      -- (0.51.0) auto mode: the list bar, the macros and the whisper list pick the enchants themselves (Auto.lua)

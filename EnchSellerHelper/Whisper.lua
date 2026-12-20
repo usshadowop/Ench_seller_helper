@@ -170,8 +170,23 @@ function Wh.whisperTarget(name)
 			return false, "other faction"
 		end
 		name = p.name
+		-- (0.64.0, the owner's ask) a /wave at them after the whisper, when ticked (Settings, db.waveOn): only here,
+		-- the macro on your target, never from the whisper list. Same key press as the whisper.
+		local ok, why = Wh.whisper(name, ESH.LIST)
+		if ok and ESH.db and ESH.db.waveOn then Wh.wave() end
+		return ok, why
 	end
 	return Wh.whisper(name, ESH.LIST)
+end
+
+-- (0.64.0) /wave at your target. [doc] C_ChatInfo.PerformEmote(emoteName, targetName) is HasRestrictions in the
+-- forever branch's ChatInfoDocumentation.lua, so only inside the macro's key press or click; with no targetName
+-- the game aims it at your target (general knowledge, unchecked for Forever). DoEmote is the older global.
+function Wh.wave()
+	local perform = C_ChatInfo and C_ChatInfo.PerformEmote
+	if perform then perform("WAVE") return true end
+	if DoEmote then DoEmote("WAVE") return true end
+	return false
 end
 
 -------------------------------------------------------------------------------
