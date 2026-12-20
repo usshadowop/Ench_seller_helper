@@ -11,6 +11,9 @@ Send thanks box after completion). Installed to "Wow Add Ons" on Tyr. **Waiting 
 it. Asked whether to adopt S23 (red X on minimap when paused) and S25 (Log window); S24 is followed (memory), but
 the CLAUDE.md marker still reads S22.
 
+20 Dec, later: 0.64.0 a Settings tick (`waveOn`) for a /wave (`C_ChatInfo.PerformEmote("WAVE")`) at your target after
+the Whisper target macro's whisper; never from the whisper list. Installed. Not seen in game.
+
 ## Before that (left off at 0.62.0, 18 December 2026)
 
 18 Dec: the owner asked to check the addon against wow_addon_notes' standards (S1..S22). The marker is now in
