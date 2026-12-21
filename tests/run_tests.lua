@@ -2617,6 +2617,20 @@ do
 	check(lastSent() and lastSent().chatType == "YELL" and lastSent().msg == "WTS " .. order .. " - your mats", "the bar's Yell sends it, from the click")
 	check(ESH.label(ESH.LIST) == "your auto line", "it is called your auto line")
 
+	-- (0.67.0) orange and yellow together, the cheapest first; unpriced after the priced ones
+	local oldCost = ESH.Pricing.cost
+	local COST = { [7418] = 500, [13622] = 900 } -- yellow Minor Health cheapest, then orange Lesser Intellect; Minor Agility unpriced
+	ESH.Pricing.cost = function(id) return COST[id] end
+	local cheap = L(7418) .. " / " .. L(13622) .. " / " .. L(7867)
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "WTS " .. cheap .. " - your mats", "cheapest skill-up first, yellow or orange; an unpriced one after the priced")
+	COST[7867] = 900
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "WTS " .. L(7418) .. " / " .. L(7867) .. " / " .. L(13622) .. " - your mats", "same cost: more skill points first")
+	SKILL[7745] = { 2, 1 }
+	COST[7745] = 1 -- green, however cheap, comes after orange and yellow
+	check(A.candidates(nil)[4] == 7745, "green after orange and yellow, cheap or not")
+	SKILL[7745], COST[7745] = nil, nil
+	ESH.Pricing.cost = oldCost
+
 	-- a whisper keeps what the class wants
 	check(ESH.buildMessage("auto:MAGE", "WHISPER") == "WTS " .. L(13622) .. " - your mats", "a mage: only Intellect")
 	check(ESH.buildMessage("auto:ROGUE", "WHISPER") == "WTS " .. L(7867) .. " / " .. L(7745) .. " - your mats", "a rogue: Agility and the weapon enchant, best skill-up first")

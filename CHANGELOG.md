@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.66.0
+## 0.67.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Auto mode offers the cheapest skill-ups first.**
+
+- Auto mode now treats orange and yellow enchants as one group and puts the cheapest to make first (the raw cost of
+  its materials, the same figure the Price window starts from). Before, orange always came before yellow, and
+  within a colour the one with more skill points came first.
+- An orange or yellow enchant with no price for one of its materials goes after the priced ones. Two at the same
+  cost (or both unpriced): orange before yellow, then more skill points, then by name.
+- Green, then the ones that give no skill, follow as before. You still need the materials, and a whisper still
+  only gets what that class wants.
+- Watch for: prices come from your auction house scan, typed prices or TSM, so an enchant can move up or down the
+  line after a new scan.
+- Not tested in game. Saved settings unchanged.
+
+## 0.66.0
+
+Build: `c135ac3` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/c135ac35e9f75ae35db04ab4c736ba329c009516.zip))
 
 **A missing rod counts as missing materials.**
 

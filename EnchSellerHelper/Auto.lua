@@ -7,6 +7,9 @@
 	  while it is open, else your bags and the materials kept from the last read).
 	* Best skill-up first: orange, then yellow, then green (the arrow the main window shows, Enchants.skillUp), more
 	  skill points first within a colour, then the ones that give none; then by name.
+	  (0.67.0) The owner's ask: orange and yellow are one group, the cheapest first (Pricing.cost, the raw mat cost;
+	  an enchant with no price for a material comes after the priced ones), so the cheap skill-ups are offered first;
+	  on the same cost (or none known) orange before yellow, more points first, then by name. Green and none as before.
 	* A whisper to someone whose class is known: only the enchants that class wants (Classes.wants, the stats in
 	  Classes.WANTS: Intellect for a mage or a priest, Agility for a rogue ...). Say, Yell and Trade (and a whisper to
 	  someone of unknown class): every enchant, by the two rules above.
@@ -71,7 +74,10 @@ function A.candidates(class)
 				have = have + 1
 				if not Filters(class) or ESH.Classes.wants(class, id) then
 					local d, pts = E.skillUp(id)
-					info[id] = { rank = d or 3, pts = pts or 0, name = tostring(e.name or "") }
+					local rank = d or 3
+					local cost
+					if rank <= 1 and ESH.Pricing then cost = ESH.Pricing.cost(id) end
+					info[id] = { rank = rank, group = rank <= 1 and 0 or rank, cost = cost, pts = pts or 0, name = tostring(e.name or "") }
 					list[#list + 1] = id
 				end
 			end
@@ -79,6 +85,10 @@ function A.candidates(class)
 	end
 	table.sort(list, function(a, b)
 		local x, y = info[a], info[b]
+		if x.group ~= y.group then return x.group < y.group end
+		-- (0.67.0) orange and yellow: priced before unpriced, the cheapest first
+		if (x.cost ~= nil) ~= (y.cost ~= nil) then return x.cost ~= nil end
+		if x.cost and x.cost ~= y.cost then return x.cost < y.cost end
 		if x.rank ~= y.rank then return x.rank < y.rank end
 		if x.pts ~= y.pts then return x.pts > y.pts end
 		if x.name ~= y.name then return x.name < y.name end
@@ -190,7 +200,7 @@ function A.buildUI()
 	end
 	local auto = Tick("EnchSellerHelperAutoCheck", 8, "Auto",
 		"Auto mode: the bar's Say, Yell, Trade and Whisper (and the macros and the whisper list) pick the enchants themselves, nothing need be ticked:\n\n" ..
-		"|cffffffff1.|r only enchants you have the materials for now,\n|cffffffff2.|r best skill-up first (orange, yellow, green, then none),\n" ..
+		"|cffffffff1.|r only enchants you have the materials for now,\n|cffffffff2.|r skill-ups first: orange and yellow, the cheapest first; then green, then none,\n" ..
 		"|cffffffff3.|r a whisper to someone whose class is known: only the enchants their class wants.\n\n" ..
 		"As many go in as fit in 255 characters. The words around them are the button's line, {enchant} being where they go. Auto mode wins over class whispers.", "autoOn")
 	local price = Tick("EnchSellerHelperAutoPrice", 62, "Price", function()

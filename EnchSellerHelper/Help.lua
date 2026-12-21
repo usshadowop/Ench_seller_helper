@@ -24,7 +24,7 @@ H.TOPICS = {
 		"The " .. G .. "Auto" .. W .. " tick sits at the left of the bar above your enchants. With it ticked you no longer tick enchants: " ..
 		"each time the bar's Say, Yell, Trade or Whisper, a macro, or a name in the whisper list sends, the addon picks the enchants for that line itself:\n\n" ..
 		"1. Only enchants you have the materials for right now (the [n] after each name).\n" ..
-		"2. Best skill-up first: orange, then yellow, then green, then the ones that give no skill. More skill points first within a colour, then by name.\n" ..
+		"2. Skill-ups first: orange and yellow together, the cheapest to make first (raw mat cost; ones with no price for a material after the priced ones, orange before yellow on a tie). Then green, then the ones that give no skill.\n" ..
 		"3. A whisper to someone whose class is known lists only the enchants their class wants (the same stats that turn enchants gold in the Classes window). " ..
 		"Say, Yell, Trade, and a whisper to someone of unknown class, get every enchant.\n\n" ..
 		"As many go in as fit in chat's 255 characters: each enchant in turn goes in if the whole line still fits, otherwise it is skipped and the next one is tried.\n\n" ..
