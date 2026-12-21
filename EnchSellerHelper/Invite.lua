@@ -465,6 +465,7 @@ function I.whisper(w)
 	local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
 	if not send then return false end
 	send(msg, "WHISPER", nil, w.sender or w.name)
+	if ESH.Log then ESH.Log.sent("WHISPER", msg, w.sender or w.name) end -- (0.68.0, S25)
 	local recs = ESH.char and ESH.char.whispered
 	if recs then
 		local old = recs[w.key]

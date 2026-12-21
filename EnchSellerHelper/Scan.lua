@@ -135,6 +135,7 @@ function S.start()
 		return false, S.note
 	end
 	job = { ids = ids, asked = {}, loadUntil = GetTime() + S.LOAD_WAIT }
+	ESH.log("scan", "AH scan started: %d materials", #ids) -- (0.68.0, S25)
 	S.state, S.note = "loading", nil
 	S.visited = true
 	S.step()
@@ -229,8 +230,10 @@ function S.finish(answered)
 			h.asked = (job.found or 0) + (job.none or 0)
 			h.unloaded = job.unloaded or 0
 			S.note = nil
+			ESH.log("scan", "AH scan done: %d priced, %d with none listed", h.found, h.none) -- (0.68.0, S25)
 		else
 			S.note = "no answer from the auction house; try Scan now"
+			ESH.log("scan", "AH scan: %s", S.note)
 		end
 	end
 	job = nil
@@ -239,6 +242,7 @@ function S.finish(answered)
 end
 
 function S.stop(why)
+	if job then ESH.log("scan", "AH scan stopped: %s", tostring(why or "")) end -- (0.68.0, S25)
 	job = nil
 	S.state = "idle"
 	S.note = why

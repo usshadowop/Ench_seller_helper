@@ -571,7 +571,7 @@ do -- Find, All recipes, Open Enchanting
 	allText:SetText("All recipes")
 	ui.all = all
 
-	local open = Button(body, "Open Enchanting", 120, "EnchSellerHelperOpenButton")
+	local open = Button(body, "Open Enchanting", 110, "EnchSellerHelperOpenButton") -- (0.68.0: 120, less room for Log)
 	open:SetPoint("TOPRIGHT", -14, -185)
 	open:SetScript("OnClick", function() ESH.Enchants.open() end)
 	Tip(open, "Opens your Enchanting window. Your enchants are read each time it opens, so new ones you learn show up here.")
@@ -598,6 +598,11 @@ do -- Find, All recipes, Open Enchanting
 	local answers = Button(body, "Answers", 70, "EnchSellerHelperAnswersButton")
 	answers:SetPoint("RIGHT", mats, "LEFT", -6, 0)
 	answers:SetScript("OnClick", function() ESH.Find.toggle() end)
+	-- (0.68.0, S25) the log (Log.lua)
+	local log = Button(body, "Log", 40, "EnchSellerHelperLogButton")
+	log:SetPoint("RIGHT", answers, "LEFT", -6, 0)
+	log:SetScript("OnClick", function() ESH.Log.toggle() end)
+	Tip(log, "The log: everything the addon did and saw, with the time: lines sent, whispers in and out, invites, requests, trades, gold, AH scans, settings changed, pause, commands, errors. A tick box per kind, Find, Clear. /esh log opens it too.")
 	Tip(answers, "Opens or closes the answers box: whoever answered your offers, with Find (target and ping them), Reply, what you gave them, and a Cast button for each enchant you offered them, with its skill-up arrow.")
 	Tip(mats, "Every material your recipes take, with its price and where the price comes from, and when the auction house was last scanned. With this window open at the auction house, the addon scans the materials' prices by itself.")
 	Tip(settings, "The settings (the cog in the title bar opens them too): the window's size, open the whisper list with this window, the answers box, the minimap button, how long whisper checks last, how long people stay on the whisper list, the Trade channel, the universal cut.")

@@ -229,13 +229,28 @@ H.TOPICS = {
 		G .. "Minimap button" .. W .. ": left-click opens or closes the main window, right-click the settings; drag it around the minimap's edge. Hide it in Settings or with /esh minimap off.\n\n" ..
 		G .. "Title bar" .. W .. ": the cog opens Settings, the - / + folds a window to its title bar (it keeps working), the gold - / + on the main window folds every open window at once (click again to unfold them all; /esh windows minimize | expand), the X closes it. The settings window's title shows the version you are running. " ..
 		"Escape closes every window at once; each window remembers where you dragged it, and the one you clicked last is in front. Every option in Settings has a ? icon: hover it for what the option does.\n\n" ..
-		G .. "Pause" .. W .. " (first in Settings, /esh pause): the whole addon off until unticked, no /reload: nothing runs (no chat scanning, no auto invite) and no window opens; the minimap button opens Settings.\n\n" ..
+		G .. "Pause" .. W .. " (first in Settings, /esh pause): the whole addon off until unticked, no /reload: nothing runs (no chat scanning, no auto invite) and no window opens but Settings, the explanations and the log; the minimap button wears a red X and opens Settings.\n\n" ..
 		G .. "Hovering" .. W .. ": almost every button and box explains itself when you hold the mouse over it. Hover a line's length or the preview line to see the whole message.\n\n" ..
 		G .. "Settings" .. W .. ": open the whisper list with the window, the minimap button, the answers box and its star, how long whisper checks last, " ..
 		"how long people stay on the whisper list, the Trade channel, the universal cut, Price modifier, the window's size (70% to 150%), " ..
 		"the thank-you whisper, the no-materials warning, and auto invite. The same settings are in Escape, Options, AddOns, Ench Seller Helper.\n\n" ..
 		G .. "Rules the addon keeps" .. W .. ": it sends chat only from your click or key press, one line per press, never splits a long line, " ..
 		"and always asks before whispering someone it has already whispered." },
+
+	{ key = "log", title = "Log", text =
+		"Everything the addon did and saw, one timed line each, so you can check later what went out and what came in.\n\n" ..
+		G .. "Open it" .. W .. ": the Log button on the main window, or /esh log. It opens while paused too (it only reads).\n\n" ..
+		G .. "What goes in" .. W .. ":\n" ..
+		"- Sent: every line the addon sent (Say, Yell, Trade, whispers, the thank-you, auto invite's whisper, the /wave, the zone /who)\n" ..
+		"- Whispers: every whisper to you, and the ones you type yourself\n" ..
+		"- Invites: who auto invite invited for what, and who it did not and why\n" ..
+		"- Requests: enchant requests counted from chat\n" ..
+		"- Trades: trades opened, enchants marked as given\n" ..
+		"- Gold: every change to your money, with the new total\n" ..
+		"- AH scan, Settings (old and new value), Pause, Commands (/esh ...), Messages (what the addon printed) and Errors (lines not sent, and why)\n\n" ..
+		G .. "The window" .. W .. ": newest at the bottom. Scroll up with the wheel or the bar; untick a kind to hide it; Find shows only lines with that text; hover a line to read all of it. " ..
+		"Another character's lines show their name. Clear (click twice) forgets it all.\n\n" ..
+		G .. "Kept" .. W .. ": the newest 3000 lines, for every character, between sessions (in the saved settings file)." },
 }
 
 -- (0.56.1, the owner's ask: "make the variables yellow") every {word} on the Auto line page in yellow

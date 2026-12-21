@@ -3,9 +3,30 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.67.0
+## 0.68.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A log window, and a red X on the minimap button while paused (shared standards S25 and S23).**
+
+- New **Log** button on the main window (between Answers and Open Enchanting, which got a little narrower), and
+  `/esh log`. It lists everything the addon did and saw, one timed line each: lines it sent (Say, Yell, Trade,
+  whispers, the thank-you, auto invite's whisper, the /wave, the zone /who), whispers to you and the ones you type,
+  auto invites, enchant requests it counted, trades opened and enchants marked given, every change to your gold
+  with the new total, AH scans, any setting changed (old and new value), pause, every /esh command, what the addon
+  printed in chat, and lines not sent with the reason.
+- A tick box per kind, a Find box, Clear (click twice). Newest at the bottom; scroll up with the wheel or the bar
+  and it stays where you are while new lines come in. Hover a line to read all of it. It opens while paused too,
+  since it only reads.
+- Kept between sessions for every character (the newest 3000 lines), so a chat can read it from the WTF file.
+- While paused, the minimap button now wears a red X over its icon; it goes when you untick Pause.
+- Watch for: the gold line counts every money change, vendor and repairs included. A setting is noticed when the
+  addon redraws, so one typed in a box shows up in the log once the window updates.
+- Not tested in game. Saved settings: new `log` and `logHide` (older builds ignore them).
+
+## 0.67.0
+
+Build: `43fbb4c` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/43fbb4c697b142246c9fc1f851c4c73dda0d0fbb.zip))
 
 **Auto mode offers the cheapest skill-ups first.**
 

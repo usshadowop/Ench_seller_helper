@@ -137,6 +137,7 @@ ESH.on("TRADE_SHOW", function()
 	G.trade = key and { key = key, name = full, cast = {} } or nil
 	G.closed = nil
 	Debug("trade opened with %s", tostring(full or name))
+	ESH.log("trade", "trade opened with %s", tostring(full or name)) -- (0.68.0, S25)
 end)
 
 ESH.on("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
@@ -269,6 +270,7 @@ function G.sendThanks(t)
 	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
 	if not send then return end
 	send(msg, "WHISPER", nil, t.name)
+	if ESH.Log then ESH.Log.sent("WHISPER", msg, t.name) end -- (0.68.0, S25)
 	Debug("thank-you whispered to %s", tostring(t.name))
 end
 

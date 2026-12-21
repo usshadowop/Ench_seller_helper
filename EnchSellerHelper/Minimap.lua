@@ -7,6 +7,7 @@
 	* The icon is the one the AddOns list shows for the addon (the .toc's IconTexture, Trade_Engraving).
 	* The layout is the one every minimap button uses (LibDBIcon), as Item Sniper's Minimap.lua has it in game: a 31x31
 	  button, the dark disc 24x24 and the icon 18x18 centred, the ring 50x50 from the top left corner.
+	* (0.68.0, S23) While paused a red X sits over the icon (MM.paintPaused, btn.cross); gone when Pause is unticked.
 	* It starts at 235 degrees (west-south-west), clear of Item Sniper's button (200 degrees to start with).
 
 	Saved: EnchSellerHelperDB.minimap = { show = true|false, angle = degrees around the minimap, 0 = east, 90 = north }.
@@ -55,7 +56,24 @@ do
 	border:SetSize(50, 50)
 	border:SetPoint("TOPLEFT", btn, "TOPLEFT")
 	btn.border, btn.bg = border, bg
+	-- (0.68.0, S23) a red X over the icon while paused: two bars drawn by the addon, one sublevel under the ring
+	btn.cross = {}
+	for i, deg in ipairs({ 45, -45 }) do
+		local bar = btn:CreateTexture(nil, "OVERLAY", nil, -1)
+		bar:SetColorTexture(1, 0.1, 0.1, 0.95)
+		bar:SetSize(24, 4)
+		bar:SetPoint("CENTER", btn, "CENTER")
+		if bar.SetRotation then bar:SetRotation(math.rad(deg)) end
+		bar:Hide()
+		btn.cross[i] = bar
+	end
 end
+
+-- (0.68.0, S23) the red X shown while paused, hidden otherwise; on every refresh (ESH.setPaused makes one)
+function MM.paintPaused()
+	for _, bar in ipairs(btn.cross) do bar:SetShown(ESH.paused and true or false) end
+end
+table.insert(ESH.refreshers, MM.paintPaused)
 btn:Hide()
 MM.button = btn
 
@@ -75,6 +93,7 @@ function MM.refresh()
 	if not m then return end
 	MM.place()
 	btn:SetShown(m.show and true or false)
+	MM.paintPaused()
 end
 
 function MM.set(on)

@@ -106,6 +106,9 @@ function ESH.print(fmt, ...)
 	DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffEnch Seller:|r " .. text)
 end
 
+-- (0.68.0, S25) one line in the log (Log.lua fills it in; until then nothing)
+function ESH.log() end
+
 function ESH.version()
 	local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 	return get and get(ESH.name, "Version") or "?"
@@ -663,6 +666,7 @@ function ESH.send(recipeID, kind, target, opts)
 	if not SendChat(msg, chatType, to) then return false, "no chat" end
 	recent[key] = GetTime()
 	ESH.lastSent[kind] = time()
+	if ESH.Log then ESH.Log.sent(kind, msg, kind == "WHISPER" and to or nil) end -- (0.68.0, S25)
 	return true
 end
 
@@ -703,13 +707,14 @@ function ESH.slash(msg)
 	if not ESH.loaded then ESH.print("still loading.") return end
 	local cmd, rest = ESH.trim(msg):match("^(%S*)%s*(.-)$")
 	cmd = (cmd or ""):lower()
+	ESH.log("command", "/esh %s", ESH.trim(msg)) -- (0.68.0, S25)
 	-- (0.61.0, S13) paused: only the switch, the settings, help and the version answer; a bare /esh opens the settings
 	if ESH.paused then
 		if cmd == "" or cmd == "show" then
 			if ESH.Settings then ESH.Settings.open() end
 			return
 		end
-		local ok = { pause = true, settings = true, options = true, config = true, help = true, features = true, ["?"] = true, version = true }
+		local ok = { pause = true, settings = true, options = true, config = true, help = true, features = true, ["?"] = true, version = true, log = true }
 		if not ok[cmd] then ESH.print(ESH.PAUSE_LINE) return end
 	end
 	if cmd == "pause" then -- (0.61.0) Pause.lua
@@ -784,6 +789,8 @@ function ESH.slash(msg)
 		if ESH.LinkTest then ESH.LinkTest.toggle() end
 	elseif cmd == "help" or cmd == "features" then -- (0.53.0) Help.lua
 		if ESH.Help then ESH.Help.slash(rest) end
+	elseif cmd == "log" then -- (0.68.0, S25) Log.lua
+		if ESH.Log then ESH.Log.slash(rest) end
 	elseif cmd == "version" then
 		ESH.print("version %s", ESH.version())
 	else

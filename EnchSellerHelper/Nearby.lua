@@ -152,6 +152,7 @@ function N.scanZone()
 	if F.SetWhoToUi then F.SetWhoToUi(true) end
 	N.whoAt, N.whoPending, N.whoZone = GetTime(), GetTime(), zone
 	F.SendWho(filter, Enum and Enum.SocialWhoOrigin and Enum.SocialWhoOrigin.Social or nil)
+	ESH.log("sent", "/who %s", filter) -- (0.68.0, S25)
 	ESH.refresh()
 	return true
 end

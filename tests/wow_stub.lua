@@ -22,6 +22,8 @@ W.sent = {}             -- chat lines sent: { msg, chatType, language, target, t
 function GetTime() return W.now end
 function time() return 1700000000 + math.floor(W.now) end
 function date() return "d" end
+-- your money in copper [general knowledge: GetMoney(), unchecked for Forever]; W.money sets it
+function GetMoney() return W.money or 0 end
 function InCombatLockdown() return W.combat or false end -- W.combat: in combat
 function GetBuildInfo() return "1.60.1", "71139", "Nov 25 2026", 16001 end
 C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and W.version or nil end } -- W.version: from the .toc

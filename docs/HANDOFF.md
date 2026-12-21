@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.67.0, 21 December 2026)
+## Start here (left off at 0.68.0, 21 December 2026)
 
 20 Dec: 0.63.0 (owner's asks, read "whisper menu" as the answers box from his screenshot): skill-up arrows on the
 answers box's Cast buttons and room so they no longer overlap (box 520 wide); an Answers button in the main window;
@@ -26,7 +26,13 @@ requirements on Forever, and whether a better rod stands in for a lower one (`to
 21 Dec, later: 0.67.0 (owner's ask) auto mode puts orange and yellow together, cheapest raw mat cost first
 (`Pricing.cost`; unpriced after priced; tie: orange, points, name); green and none after, as before. Read as one
 group, not orange-then-yellow each by price; asked the owner to say if he wants the latter. Installed. Not seen in
-game. S23 / S25 asked again, unanswered.
+game.
+
+21 Dec, later still: the owner adopted S23 and S25; 0.68.0 builds both. S23: red X on the minimap button while
+paused (`Minimap.paintPaused`). S25: Log.lua, the log window (Log button, `/esh log`), `db.log` (newest 3000) and
+`db.logHide`; kinds in `Log.ORDER`. CLAUDE.md marker now S25. Installed. Not seen in game: the rotated bars' look,
+the log window's layout, whether CHAT_MSG_WHISPER_INFORM fires for the addon's own whispers on Forever (the log
+skips the echo of a whisper it just logged as sent).
 
 ## Before that (left off at 0.62.0, 18 December 2026)
 

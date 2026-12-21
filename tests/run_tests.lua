@@ -3204,6 +3204,105 @@ do
 	check(not ESH.paused, "(resumed)")
 end
 
+print("== the red X on the minimap button while paused (0.68.0: wow_addon_notes S23)")
+do
+	local MM = ESH.Minimap
+	local cross = MM.button.cross
+	check(type(cross) == "table" and #cross == 2, "two bars make the X")
+	check(not cross[1]:IsShown() and not cross[2]:IsShown(), "hidden while running")
+	W.slash("pause on")
+	check(cross[1]:IsShown() and cross[2]:IsShown(), "shown while paused")
+	W.slash("pause off")
+	check(not cross[1]:IsShown() and not cross[2]:IsShown(), "gone again when resumed")
+	ESH.setPaused(true, true)
+	check(cross[1]:IsShown(), "a quiet pause shows it too")
+	ESH.setPaused(false, true)
+	check(not cross[1]:IsShown(), "(resumed)")
+end
+
+print("== the log (0.68.0: wow_addon_notes S25)")
+do
+	local L = ESH.Log
+	local function has(kind, pat)
+		for i = #ESH.db.log, 1, -1 do
+			local e = ESH.db.log[i]
+			if e.k == kind and tostring(e.m):find(pat, 1, true) then return e end
+		end
+	end
+	check(L ~= nil and type(ESH.db.log) == "table" and #ESH.db.log > 0, "the log is kept in the saved settings, and has lines already")
+	local e = ESH.db.log[#ESH.db.log]
+	check(type(e.t) == "number" and type(e.k) == "string" and type(e.m) == "string", "each line: time, kind, text")
+	check(has("pause", "paused") and has("pause", "resumed"), "pause and resume are in it")
+	check(has("command", "/esh pause on"), "every /esh typed is in it")
+	-- a line sent
+	W.sent = {}
+	local anyID
+	for id, x in pairs(ESH.char.enchants) do if x.enchant then anyID = id break end end
+	W.now = W.now + 5 -- (past the double-click guard)
+	W.press(function() ESH.send(anyID, "SAY", nil, { force = true }) end)
+	check(#W.sent == 1 and has("sent", "Say: " .. W.sent[1].msg), "a line sent is in it, word for word (" .. #W.sent .. " sent)")
+	-- whispers in and out
+	W.fire("CHAT_MSG_WHISPER", "how much for boots agi?", "Buyerone")
+	check(has("whisper", "from Buyerone: how much for boots agi?"), "a whisper to you")
+	W.fire("CHAT_MSG_WHISPER_INFORM", "10s and your mats", "Buyerone")
+	check(has("whisper", "to Buyerone: 10s and your mats"), "a whisper you typed yourself")
+	-- gold
+	W.money = 10000
+	W.fire("PLAYER_LOGIN")
+	W.money = 12345
+	W.fire("PLAYER_MONEY")
+	check(has("gold", "+2345") or has("gold", "+23s 45c"), "money in, with the new total: " .. tostring(ESH.db.log[#ESH.db.log].m))
+	-- a setting
+	local was = ESH.db.forgetAfter
+	W.slash("forget 42")
+	check(has("setting", "forgetAfter: " .. tostring(was) .. " -> 42"), "a setting changed: old and new")
+	W.slash("forget " .. tostring(was))
+	-- an error
+	ESH.print("Not sent: testing")
+	check(has("error", "Not sent: testing"), "a line not sent is an error")
+	-- the window
+	check(EnchSellerHelperLogButton ~= nil, "a Log button on the main window")
+	W.click(EnchSellerHelperLogButton)
+	check(L.frame:IsShown(), "it opens the log")
+	local shown = L.ui.rows[#L.ui.rows]
+	check(shown:IsShown() and shown.text:GetText():find("Not sent: testing", 1, true) ~= nil, "the newest line at the bottom")
+	W.click(EnchSellerHelperLogKind_error)
+	check(ESH.db.logHide.error == true and not L.ui.rows[#L.ui.rows].text:GetText():find("Not sent: testing", 1, true), "unticking a kind hides it")
+	W.click(EnchSellerHelperLogKind_error)
+	check(not ESH.db.logHide.error, "ticking it again shows it")
+	EnchSellerHelperLogFind:SetText("buyerone")
+	local all = true
+	for _, x in ipairs(L.ui.list) do if not x.m:lower():find("buyerone", 1, true) then all = false end end
+	check(#L.ui.list >= 2 and all, "Find shows only lines with that text")
+	EnchSellerHelperLogFind:SetText("")
+	-- scrolling
+	for i = 1, 60 do ESH.log("message", "filler %d", i) end
+	L.frame:GetScript("OnMouseWheel")(L.frame, 1)
+	check(L.ui.offset == 3 and not L.ui.rows[#L.ui.rows].text:GetText():find("filler 60", 1, true), "the wheel scrolls up")
+	ESH.log("message", "newest while scrolled")
+	check(L.ui.offset == 3, "a new line does not pull you back down while you read")
+	L.frame:GetScript("OnMouseWheel")(L.frame, -5)
+	check(L.ui.offset == 0 and L.ui.rows[#L.ui.rows].text:GetText():find("newest while scrolled", 1, true), "wheel down: back at the newest")
+	-- kept to its cap
+	local n0 = #ESH.db.log
+	for i = 1, L.MAX + 150 - n0 do ESH.log("message", "cap %d", i) end
+	check(#ESH.db.log <= L.MAX + 100, "the newest " .. L.MAX .. " kept (" .. #ESH.db.log .. ")")
+	-- paused: it still opens (it only reads)
+	W.slash("pause on")
+	W.slash("log")
+	W.slash("log")
+	check(L.frame:IsShown(), "/esh log opens it while paused")
+	W.slash("pause off")
+	-- Clear asks first
+	W.click(EnchSellerHelperLogClear)
+	check(#ESH.db.log > 0 and EnchSellerHelperLogClear:GetText() == "Sure?", "Clear asks first")
+	W.click(EnchSellerHelperLogClear)
+	check(#ESH.db.log == 0, "a second click clears it")
+	check(#W.violations == 0, "no restricted call along the way")
+	L.frame:Hide()
+	check(ESH.Help and ESH.Help.TOPICS[#ESH.Help.TOPICS].key == "log", "the feature explanations have a Log page")
+end
+
 print("== Minimize all (0.62.0: wow_addon_notes S16)")
 do
 	local all = EnchSellerHelperMinimizeAll

@@ -109,6 +109,7 @@ function R.heard(kind, text, sender)
 		if last and now - last < R.REPEAT_MINUTES * 60 then return "repeat" end
 		R.recent[rk] = now
 		d.log[#d.log + 1] = { t = now, id = id, label = label, who = full, kind = kind, text = text:sub(1, 255) }
+		ESH.log("request", "%s (%s) asked for %s: %s", tostring(full), kind, tostring(label), text) -- (0.68.0, S25)
 		Cut(d.log, R.MAX_LOG)
 		R.paint()
 		return "ask"
@@ -121,6 +122,7 @@ function R.heard(kind, text, sender)
 		if o.key == key and o.plain == plain then return "repeat" end
 	end
 	d.other[#d.other + 1] = { t = now, who = full, key = key, kind = kind, text = text:sub(1, 255), plain = plain }
+	ESH.log("request", "%s (%s) asked for an enchanter, none of yours named: %s", tostring(full), kind, text) -- (0.68.0, S25)
 	Cut(d.other, R.MAX_OTHER)
 	R.paint()
 	return "other"

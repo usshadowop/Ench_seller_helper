@@ -184,8 +184,8 @@ end
 -- the game aims it at your target (general knowledge, unchecked for Forever). DoEmote is the older global.
 function Wh.wave()
 	local perform = C_ChatInfo and C_ChatInfo.PerformEmote
-	if perform then perform("WAVE") return true end
-	if DoEmote then DoEmote("WAVE") return true end
+	if perform then perform("WAVE"); ESH.log("sent", "/wave at your target") return true end
+	if DoEmote then DoEmote("WAVE"); ESH.log("sent", "/wave at your target") return true end
 	return false
 end
 

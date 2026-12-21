@@ -45,6 +45,7 @@ function ESH.setPaused(on, quiet)
 	if ESH.db then ESH.db.paused = on end
 	if ESH.paused == on then ESH.refresh() return end
 	ESH.paused = on
+	if quiet then ESH.log("pause", on and "paused" or "resumed") end -- (0.68.0, S25: the printed line is logged otherwise)
 	local Find = ESH.Find
 	if on then
 		if ESH.Scan and ESH.Scan.busy and ESH.Scan.busy() then ESH.Scan.stop("paused") end
