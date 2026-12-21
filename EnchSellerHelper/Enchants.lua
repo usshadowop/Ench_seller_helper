@@ -27,6 +27,10 @@
 	  false: none) and its reagents (C_TradeSkillUI.GetRecipeSchematic: the required Basic slots, { items, need }).
 	  E.count gives the game's own number while Enchanting is open, and otherwise counts from the kept reagents and
 	  what is in your bags (C_Item.GetItemCount), so it follows your bags with the window closed.
+	* (0.66.0) A rod counts as a material: the game gives the rod a recipe needs as a Totem requirement
+	  (C_TradeSkillUI.GetRecipeRequirements), not a reagent. A read keeps their names (enchants[id].tools);
+	  E.missingTool names the one you lack (the game's own "met" while Enchanting is open, else your bags by name), and
+	  E.count is 0 without it. So auto mode skips it, the [n] goes, and the no-materials box names the rod.
 	* An enchant is a recipe the game flags isEnchantingRecipe, or one named "Enchant <slot> - <effect>"; its slot
 	  heads its group in the window. Rods, wands and oils are recipes but not enchants: they show only with
 	  "All recipes" ticked.
@@ -170,6 +174,59 @@ local function Reagents(T, id)
 	return #list > 0 and list or nil
 end
 
+-- (0.66.0) the tools a recipe needs, as names: the rods ("Runed Copper Rod"), which the game gives as a Totem
+-- requirement, not as a reagent [doc: TradeSkillUIDocumentation / TradeSkillUITypesDocumentation, forever branch:
+-- GetRecipeRequirements(recipeID) -> { { name, met, type } }, Enum.RecipeRequirementType SpellFocus 0, Totem 1,
+-- Area 2]. A list (empty: none), and with live true whether each is met: { { name, met } }. nil: not given.
+local TOTEM = Enum and Enum.RecipeRequirementType and Enum.RecipeRequirementType.Totem or 1
+local function Tools(T, id, live)
+	if not (T and T.GetRecipeRequirements) then return nil end
+	local ok, reqs = pcall(T.GetRecipeRequirements, id)
+	if not ok or type(reqs) ~= "table" then return nil end
+	local list = {}
+	for _, r in ipairs(reqs) do
+		if type(r) == "table" and r.type == TOTEM and type(r.name) == "string" and r.name ~= "" then
+			list[#list + 1] = live and { name = r.name, met = r.met } or r.name
+		end
+	end
+	return list
+end
+
+-- (0.66.0) whether an item of that name is in your bags (backpack and the bags on your bar), by each slot's link
+local function HaveNamed(name)
+	local B = C_Container
+	if not (B and B.GetContainerNumSlots and B.GetContainerItemInfo) then return nil end
+	local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
+	for bag = 0, last do
+		for slot = 1, tonumber(B.GetContainerNumSlots(bag)) or 0 do
+			local info = B.GetContainerItemInfo(bag, slot)
+			if type(info) == "table" then
+				local n = type(info.hyperlink) == "string" and info.hyperlink:match("|h%[(.-)%]|h")
+				if not n and info.itemID then n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(info.itemID) end
+				if n == name then return true end
+			end
+		end
+	end
+	return false
+end
+
+-- (0.66.0) a read keeps the names. When the game says a rod is there but none of that name is in your bags,
+-- something else stands in for it (a better rod, it may be: not known for Forever), so with Enchanting closed that
+-- rod is not checked again (ESH.char.toolStandIn[name]) rather than wrongly said to be missing.
+local function ToolsRead(T, id)
+	local live = Tools(T, id, true)
+	if not live then return nil end
+	local names = {}
+	for _, t in ipairs(live) do
+		names[#names + 1] = t.name
+		if ESH.char and t.met and HaveNamed(t.name) == false then
+			ESH.char.toolStandIn = ESH.char.toolStandIn or {}
+			ESH.char.toolStandIn[t.name] = true
+		end
+	end
+	return names
+end
+
 -- the skill-up a read found: { d, n }, false for none
 local function SkillUp(info)
 	local d = tonumber(info.relativeDifficulty)
@@ -205,6 +262,7 @@ function E.read()
 				enchant = (info.isEnchantingRecipe or slot ~= nil) and true or false,
 				skillUp = SkillUp(info),
 				reagents = Reagents(T, id) or (old and old.reagents),
+				tools = ToolsRead(T, id) or (old and old.tools), -- (0.66.0) the rod it needs
 				var = old and old.var, -- (0.24.0) kept: lines name the enchant by it
 			}
 		end
@@ -414,9 +472,37 @@ local function Have(itemID)
 	return tonumber(n) or 0
 end
 
+-- (0.66.0) The rod a recipe needs that you do not have, as its name; nil when none is missing or not known. With
+-- Enchanting open the game says (GetRecipeRequirements' met); closed, your bags by the kept names (E.read).
+function E.missingTool(recipeID)
+	local T = C_TradeSkillUI
+	if E.windowOpen() then
+		local live = Tools(T, recipeID, true)
+		if live then
+			for _, t in ipairs(live) do if t.met == false then return t.name end end
+			return nil
+		end
+	end
+	local e = E.get(recipeID)
+	local stand = ESH.char and ESH.char.toolStandIn or {}
+	for _, name in ipairs(e and type(e.tools) == "table" and e.tools or {}) do
+		if not stand[name] and HaveNamed(name) == false then return name end
+	end
+	return nil
+end
+
 -- How many you can make: the Enchanting window's own number while it is open ("window"), else from the kept
 -- reagents and your bags ("bags"). nil when not known (no reagents kept yet: open Enchanting once).
+-- (0.66.0) A rod counts as a material: without the rod it needs, 0.
+local Count
 function E.count(recipeID)
+	local n, from = Count(recipeID)
+	if n and n > 0 and E.missingTool(recipeID) then return 0, from end
+	return n, from
+end
+
+-- the count from materials alone (before 0.66.0, E.count)
+function Count(recipeID)
 	local T = C_TradeSkillUI
 	if T and T.GetCraftableCount and E.windowOpen() then
 		local ok, n = pcall(T.GetCraftableCount, recipeID)
@@ -432,6 +518,12 @@ function E.count(recipeID)
 		can = can and math.min(can, k) or k
 	end
 	return can or 0, "bags"
+end
+
+-- (0.66.0) The names of the rods a recipe needs, as the last read kept them ({} when none or not known)
+function E.tools(recipeID)
+	local e = E.get(recipeID)
+	return e and type(e.tools) == "table" and e.tools or {}
 end
 
 -- The kept reagents with names: { { name, need, have }, ... } (for the tooltip)

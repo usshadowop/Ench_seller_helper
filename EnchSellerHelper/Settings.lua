@@ -260,7 +260,7 @@ local function Build(parent, prefix, top)
 		function(on) ESH.db.thanksOn = on end)
 	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)
 	Check("WarnNoMats", top - 394, "Warn before advertising an enchant you have no materials for",
-		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
+		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials or no rod in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
 		function() return ESH.db.warnNoMats end,
 		function(on) ESH.db.warnNoMats = on end)
 	Box("ThanksLine", top - 366, "Line", 330, "",

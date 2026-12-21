@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.65.0
+## 0.66.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A missing rod counts as missing materials.**
+
+- An enchant that needs a rod (Runed Copper Rod and the like) now counts as "can make 0" when you do not have the
+  rod, the same as when you are out of dust. So auto mode does not pick it, the [n] after its name goes, and Say,
+  Yell, Trade or a whisper about it brings up the same no-materials box, which now names the rod:
+  "Bracer - Minor Health (no Runed Copper Rod)". Send anyway still works.
+- The enchant name's tooltip lists the rod under the materials, red when you have none, and the Cast button's
+  tooltip says which rod is missing.
+- How it knows: the addon learns which rod each enchant needs when you open Enchanting (so open it once after
+  updating). While Enchanting is open it goes by the game's own check; while it is closed, it looks for an item of
+  that rod's name in your bags.
+- Watch for: if the game lets a better rod stand in for a lower one, the addon notices that the next time you open
+  Enchanting and then stops checking that lower rod by name. Whether Forever does that is not known.
+- Not tested in game. Saved settings: each enchant now also keeps the rods it needs (older builds ignore it).
+
+## 0.65.0
+
+Build: `612179f` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/612179fa2a2bd499c08e7511b03fa14dd83b3cf0.zip))
 
 **A Trade button in the answers box that lights up in trade range.**
 

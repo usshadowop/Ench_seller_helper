@@ -785,7 +785,9 @@ local function MakeRow(i)
 			-- (0.22.0) the game casts it only with Enchanting open
 			lines[#lines + 1] = "Enchanting is closed: Cast opens it, casts, and closes it again once the enchant is on (or you cancel)."
 		end
-		if n then lines[#lines + 1] = (n > 0 and ("You can make %d."):format(n)) or "|cffff6060You are out of materials for it.|r" end
+		local rod = ESH.Enchants.missingTool(id) -- (0.66.0)
+		if rod then lines[#lines + 1] = ("|cffff6060You have no %s: it needs one.|r"):format(rod)
+		elseif n then lines[#lines + 1] = (n > 0 and ("You can make %d."):format(n)) or "|cffff6060You are out of materials for it.|r" end
 		return table.concat(lines, "\n\n")
 	end)
 	row.cast = cast
@@ -846,6 +848,12 @@ local function MakeRow(i)
 			for _, m in ipairs(ESH.Enchants.materials(id)) do
 				local short = m.have < (tonumber(m.need) or 0)
 				GameTooltip:AddLine(("  %d x %s  (you have %d)"):format(m.need, m.name, m.have), short and 1 or 0.8, short and 0.4 or 0.8, short and 0.4 or 0.8, true)
+			end
+			-- (0.66.0) the rod it needs, red when you have none
+			local rod = ESH.Enchants.missingTool(id)
+			for _, t in ipairs(ESH.Enchants.tools(id)) do
+				local miss = t == rod
+				GameTooltip:AddLine(("  %s  (%s)"):format(t, miss and "you have none" or "you have it"), miss and 1 or 0.8, miss and 0.4 or 0.8, miss and 0.4 or 0.8, true)
 			end
 		else
 			GameTooltip:AddLine("Open your Enchanting window once to count how many you can make.", 0.6, 0.6, 0.6, true)

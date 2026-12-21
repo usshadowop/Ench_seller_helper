@@ -1840,6 +1840,64 @@ do
 	check(not LT.frame:IsShown(), "and closes it again")
 end
 
+print("== a missing rod counts as missing materials (0.66.0)")
+do
+	if not win.isShown() then W.slash("") end
+	local E = ESH.Enchants
+	W.itemNames[10940], W.itemNames[6218], W.itemNames[16207] = "Strange Dust", "Runed Copper Rod", "Runed Arcanite Rod"
+	W.bags = { [10940] = 13 }
+	local R = {
+		[7418] = { name = "Enchant Bracer - Minor Health", isEnchantingRecipe = true, reagents = { { item = 10940, need = 1 } }, tools = { "Runed Copper Rod" } },
+		[7745] = { name = "Enchant 2H Weapon - Minor Impact", isEnchantingRecipe = true, reagents = { { item = 10940, need = 4 } } },
+	}
+	W.trade = { prof = { professionID = 333, professionName = "Enchanting", skillLevel = 160, maxSkillLevel = 225 }, recipes = R }
+	W.fire("TRADE_SKILL_SHOW")
+	W.run(3)
+	check(E.get(7418).tools and E.get(7418).tools[1] == "Runed Copper Rod" and #E.get(7745).tools == 0, "a read keeps the rod a recipe needs")
+	check(E.count(7418) == 0 and E.missingTool(7418) == "Runed Copper Rod" and E.count(7745) == 3, "Enchanting open, no rod: 0, as the game says (the other enchant is not touched)")
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+	check(E.count(7418) == 0 and select(2, E.count(7418)) == "bags" and not rowFor(7418).count:IsShown(), "closed, no rod in your bags: 0, no [n]")
+	W.tooltipLines = {}
+	rowFor(7418).name._scripts.OnEnter(rowFor(7418).name)
+	check(table.concat(W.tooltipLines, "|"):find("Runed Copper Rod  (you have none)", 1, true), "the name's tooltip names the rod, red")
+	-- the no-materials box, for Say and for a whisper
+	ESH.db.warnNoMats = true
+	W.run(3)
+	local before = #W.sent
+	W.click(rowFor(7418).send.SAY)
+	check(#W.sent == before and ESH.matsBox:IsShown() and ESH.matsBox.text:GetText():find("Bracer - Minor Health (no Runed Copper Rod)", 1, true), "Say: the same no-materials box, naming the rod")
+	W.click(EnchSellerHelperNoMatsCancel)
+	wh.open(7418)
+	ESH.char.whispered.rodless = nil
+	W.run(3)
+	W.press(function() wh.whisper("Rodless", 7418) end)
+	check(#W.sent == before and ESH.matsBox:IsShown() and ESH.char.whispered.rodless == nil, "a whisper waits for the box too")
+	W.click(EnchSellerHelperNoMatsCancel)
+	wh.close()
+	-- with the rod
+	W.bags[6218] = 1
+	W.fire("BAG_UPDATE_DELAYED")
+	check(E.count(7418) == 13 and E.missingTool(7418) == nil and rowFor(7418).count:GetText() == "[13]", "the rod in your bags: [13] again")
+	W.run(3)
+	W.click(rowFor(7418).send.SAY)
+	check(#W.sent == before + 1 and not ESH.matsBox:IsShown(), "and it sends with no box")
+	-- the game takes another item for the rod (a better rod, say): learned at a read, not said missing when closed
+	W.bags = { [10940] = 13, [16207] = 1 }
+	W.toolMet["Runed Copper Rod"] = true
+	W.trade = { prof = { professionID = 333, professionName = "Enchanting", skillLevel = 160, maxSkillLevel = 225 }, recipes = R }
+	W.fire("TRADE_SKILL_SHOW")
+	W.run(3)
+	check(E.count(7418) == 13 and ESH.char.toolStandIn["Runed Copper Rod"], "open: the game says met with no Copper Rod in the bags, and that is kept")
+	W.trade = nil
+	W.fire("TRADE_SKILL_CLOSE")
+	check(E.count(7418) == 13, "closed: not said missing")
+	W.toolMet, ESH.char.toolStandIn = {}, nil
+	W.bags = {}
+	W.fire("BAG_UPDATE_DELAYED")
+	check(#W.violations == 0, "(every send from a click)")
+end
+
 print("== a warning before advertising an enchant you have no materials for (0.42.0)")
 do
 	if not win.isShown() then W.slash("") end

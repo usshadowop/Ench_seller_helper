@@ -540,6 +540,23 @@ C_TradeSkillUI = {
 		end
 		return { recipeID = id, outputItemID = nil, reagentSlotSchematics = slots }
 	end,
+	-- (0.66.0) [doc: TradeSkillUIDocumentation / TradeSkillUITypesDocumentation, forever branch] the rods a recipe
+	-- needs: { { name, met, type = Enum.RecipeRequirementType.Totem } }. Here a recipe's tools = { "Runed Copper Rod" },
+	-- met when an item of that name is in your bags (W.bags with W.itemNames), or W.toolMet[name] says otherwise.
+	-- Whether GetCraftableCount counts the rod is not known; here it does not (the owner's report: auto picked it).
+	GetRecipeRequirements = function(id)
+		local r = T() and T().recipes[id]
+		local out = {}
+		for _, name in ipairs(r and r.tools or {}) do
+			local met = W.toolMet[name]
+			if met == nil then
+				met = false
+				for item, n in pairs(W.bags) do if n > 0 and W.itemNames[item] == name then met = true end end
+			end
+			out[#out + 1] = { name = name, met = met, type = Enum.RecipeRequirementType.Totem }
+		end
+		return out
+	end,
 	GetCraftableCount = function(id)
 		local r = T() and T().recipes[id]
 		if not r then return 0 end
@@ -582,7 +599,27 @@ function W.recipeLink(id, name) return "|cffffd000|Henchant:" .. id .. "|h[" .. 
 
 -- Items in your bags: W.bags[itemID] = count; W.itemNames[itemID] = name [doc: ItemDocumentation, forever branch:
 -- C_Item.GetItemCount(item, includeBank, ...) counts your bags unless asked for more; C_Item.GetItemNameByID]
-W.bags, W.itemNames = {}, {}
+W.bags, W.itemNames, W.toolMet = {}, {}, {}
+-- (0.66.0) [doc: ContainerDocumentation / ContainerSharedDocumentation, forever branch] your bags slot by slot:
+-- here every item of W.bags in the backpack (bag 0), one slot each, with its link "|h[Name]|h" when W.itemNames
+-- has the name; the other bags empty.
+NUM_BAG_SLOTS, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4, 5
+local function BagList()
+	local ids = {}
+	for id, n in pairs(W.bags) do if n > 0 then ids[#ids + 1] = id end end
+	table.sort(ids)
+	return ids
+end
+C_Container = {
+	GetContainerNumSlots = function(bag) return bag == 0 and 16 + #BagList() or (bag <= 4 and 12 or 0) end,
+	GetContainerItemInfo = function(bag, slot)
+		if bag ~= 0 then return nil end
+		local id = BagList()[slot]
+		if not id then return nil end
+		local name = W.itemNames[id]
+		return { itemID = id, stackCount = W.bags[id], hyperlink = name and ("|cffffffff|Hitem:" .. id .. "|h[" .. name .. "]|h|r") or nil }
+	end,
+}
 C_Item = {
 	GetItemCount = function(id) return W.bags[id] or 0 end,
 	GetItemNameByID = function(id) return W.itemNames[id] end,
@@ -633,6 +670,7 @@ function W.answerAH()
 	W.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 end
 Enum.AuctionHouseSortOrder = { Price = 0, Name = 1 }
+Enum.RecipeRequirementType = { SpellFocus = 0, Totem = 1, Area = 2 } -- (0.66.0) [doc: TradeSkillUITypesDocumentation, forever branch]
 
 -------------------------------------------------------------------------------
 -- (0.51.0) groups and invites

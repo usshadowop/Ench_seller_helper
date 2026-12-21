@@ -573,7 +573,8 @@ end
 
 -- Sends an enchant's message (ESH.LIST: the ticked list's): kind is "SAY", "YELL", "TRADE" or "WHISPER" (target:
 -- the name to whisper). Returns true when the line went out.
--- (0.42.0) the owner's ask: the enchants in a line you have no materials for (Enchants.count says 0; not known:
+-- (0.42.0) the owner's ask: the enchants in a line you have no materials for (Enchants.count says 0, also for a
+-- missing rod since 0.66.0; not known:
 -- not counted), as names
 function ESH.outOfMats(msg)
 	local out = {}
@@ -581,7 +582,9 @@ function ESH.outOfMats(msg)
 		local n = ESH.Enchants.count(id)
 		if n ~= nil and n <= 0 then
 			local e = ESH.Enchants.get(id)
-			out[#out + 1] = (tostring(e and e.name or id):gsub("^Enchant%s+", ""))
+			local name = tostring(e and e.name or id):gsub("^Enchant%s+", "")
+			local rod = ESH.Enchants.missingTool(id) -- (0.66.0) a missing rod counts as no materials, and is named
+			out[#out + 1] = rod and ("%s (no %s)"):format(name, rod) or name
 		end
 	end
 	return out
