@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.63.0, 20 December 2026)
+## Start here (left off at 0.66.0, 21 December 2026)
 
 20 Dec: 0.63.0 (owner's asks, read "whisper menu" as the answers box from his screenshot): skill-up arrows on the
 answers box's Cast buttons and room so they no longer overlap (box 520 wide); an Answers button in the main window;
@@ -17,6 +17,11 @@ the Whisper target macro's whisper; never from the whisper list. Installed. Not 
 20 Dec, later still: 0.65.0 a Trade button on each answers box row (secure macro: target, /trade), lit green while
 `CheckInteractDistance(unit, 2)` says in range for a unit the game sees (target, mouseover, nameplate). Installed.
 Read "whisper window" as the answers box (where Find and Reply are). Not seen in game.
+
+21 Dec: 0.66.0 a missing rod counts as missing materials (`Enchants.missingTool`, from
+`C_TradeSkillUI.GetRecipeRequirements`' Totem entries; closed window: bags by name). `count` 0 without it, so auto
+mode, the [n] and the no-materials box follow. Installed. Not seen in game: whether the game lists rods as Totem
+requirements on Forever, and whether a better rod stands in for a lower one (`toolStandIn` learns it).
 
 ## Before that (left off at 0.62.0, 18 December 2026)
 
