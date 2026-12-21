@@ -2,7 +2,7 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.66.0, 21 December 2026)
+## Start here (left off at 0.67.0, 21 December 2026)
 
 20 Dec: 0.63.0 (owner's asks, read "whisper menu" as the answers box from his screenshot): skill-up arrows on the
 answers box's Cast buttons and room so they no longer overlap (box 520 wide); an Answers button in the main window;
@@ -22,6 +22,11 @@ Read "whisper window" as the answers box (where Find and Reply are). Not seen in
 `C_TradeSkillUI.GetRecipeRequirements`' Totem entries; closed window: bags by name). `count` 0 without it, so auto
 mode, the [n] and the no-materials box follow. Installed. Not seen in game: whether the game lists rods as Totem
 requirements on Forever, and whether a better rod stands in for a lower one (`toolStandIn` learns it).
+
+21 Dec, later: 0.67.0 (owner's ask) auto mode puts orange and yellow together, cheapest raw mat cost first
+(`Pricing.cost`; unpriced after priced; tie: orange, points, name); green and none after, as before. Read as one
+group, not orange-then-yellow each by price; asked the owner to say if he wants the latter. Installed. Not seen in
+game. S23 / S25 asked again, unanswered.
 
 ## Before that (left off at 0.62.0, 18 December 2026)
 
