@@ -19,8 +19,11 @@ your branch up to the newest `main`:
 Do it again before each of those steps, not only once at the start: other chats move `main` while you work. When
 you tell the owner what you looked at, name the version.
 
-`docs/CODE-OVERVIEW.md` maps the code (files, saved data, main flows); `docs/WOW-ADDON-QUICKSTART.md` (copied from
-Item Sniper) has the client and API findings (restricted calls, chat, items) that hold for any addon.
+**Start at `ADDON-MAP.md` in `usshadowop/wow_addon_notes` (S26):** one page on what each of the owner's addons does
+and what to read for the job. The client and API findings that hold for any addon are in that repository's
+`WOW-ADDON-QUICKSTART.md`, read by section as the map's section 5 says (`docs/WOW-ADDON-QUICKSTART.md` here is an
+old copy from Item Sniper: do not read it). `docs/CODE-OVERVIEW.md` maps the code (files, saved data, main flows):
+`grep -n` for the file in hand rather than reading the page.
 **Notes read up to: S25** (`usshadowop/wow_addon_notes`, `STANDARDS.md`; 21 Dec 2026). A chat starting here compares
 this with the newest entry there, lists the newer ones to the owner, and asks which to adopt before changing
 anything; then moves this marker. The owner's answers on S1..S22: adopted all but S14/S18 (saved and default window
