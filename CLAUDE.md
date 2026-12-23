@@ -12,7 +12,7 @@ Names for those rules: `<Addon>` is `EnchSellerHelper` (`EnchSellerHelper/EnchSe
 The addon lists the player's enchants and announces them with a click (say, yell, Trade chat, or a whisper to the
 people around them, with a check so nobody is whispered twice).
 
-**Notes read up to: S25** (`usshadowop/wow_addon_notes`, `STANDARDS.md`; 21 Dec 2026). A chat starting here compares
+**Notes read up to: S30** (`usshadowop/wow_addon_notes`, `STANDARDS.md`; 23 Dec 2026; S29 Close all and S30 second click closes were built in 0.69.0). A chat starting here compares
 this with the newest entry there, lists the newer ones to the owner, and asks which to adopt before changing
 anything; then moves this marker. The owner's answers on S1..S22: adopted all but S14/S18 (saved and default window
 layouts, not taken up for now); S20: chat scanning (Requests) and auto invite keep running with every window closed

@@ -275,7 +275,7 @@ local function Build(parent, prefix, top)
 		function(on) if ESH.Invite then ESH.Invite.setOn(on) else ESH.db.inviteOn = on end end)
 	local more = ESH.button(parent, "More...", 64, prefix .. "AutoInviteMore")
 	more:SetPoint("LEFT", invite.help, "RIGHT", 8, 0)
-	more:SetScript("OnClick", function() if ESH.Invite then ESH.Invite.open() end end)
+	more:SetScript("OnClick", function() if ESH.Invite then ESH.Invite.toggle() end end) -- (0.69.0, S30: a second click closes it; the same below)
 	Tip(more, "Opens the Auto invite window: what it watches, the whisper line, who is waiting for it (/esh invite).")
 
 	-- (0.58.0) enchant requests (Requests.lua): the counts are in its own window
@@ -286,7 +286,7 @@ local function Build(parent, prefix, top)
 		function(on) if ESH.Requests then ESH.Requests.setOn(on) else ESH.db.requestsOn = on end end)
 	local reqMore = ESH.button(parent, "Open...", 64, prefix .. "RequestsOpen")
 	reqMore:SetPoint("LEFT", requests.help, "RIGHT", 8, 0)
-	reqMore:SetScript("OnClick", function() if ESH.Requests then ESH.Requests.open() end end)
+	reqMore:SetScript("OnClick", function() if ESH.Requests then ESH.Requests.toggle() end end)
 	Tip(reqMore, "Opens the Enchant requests window: each enchant asked for in the last hour, day, week or ever (/esh requests).")
 	Check("RequestsCityOnly", top - 478, "    ... only in capital cities",
 		"Count only while you are in Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge or Darnassus. Unticked: everywhere. The same tick as Only in cities in the Enchant requests window.",
@@ -305,7 +305,7 @@ local function Build(parent, prefix, top)
 	helpLabel:SetText("Feature explanation")
 	local help = ESH.button(parent, "Open...", 70, prefix .. "Help")
 	help:SetPoint("LEFT", helpLabel, "RIGHT", 10, 0)
-	help:SetScript("OnClick", function() if ESH.Help then ESH.Help.open() end end)
+	help:SetScript("OnClick", function() if ESH.Help then ESH.Help.toggle() end end)
 	Tip(help, "A short write-up of each feature: auto mode, the lines and their buttons, the words you can put in a line, pricing, the AH scan, the whisper list, class whispers, the answers box, auto invite, macros and more (/esh help).")
 	local helpHint = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	helpHint:SetPoint("LEFT", help, "RIGHT", 8, 0)
@@ -383,7 +383,7 @@ do
 
 	local open = ESH.button(pcontent, "Open Ench Seller Helper", 180, "EnchSellerHelperOptionsOpenWindow")
 	open:SetPoint("TOPLEFT", 16, pui.bottom) -- (0.48.1: from Build, so it stays under the last setting; 0.45.0 moved the warning onto it)
-	open:SetScript("OnClick", function() ESH.Window.show() end)
+	open:SetScript("OnClick", function() ESH.Window.toggle() end)
 	Tip(open, "Opens the addon's window (your enchants), as /esh or the minimap button do.")
 	pcontent:SetHeight(-pui.bottom + 32)
 end

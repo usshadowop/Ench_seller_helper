@@ -175,6 +175,18 @@ function ESH.paintMinimizeAll()
 	if t and t.SetVertexColor then t:SetVertexColor(1, 0.82, 0) end -- gold, to tell it from the window's own - / +
 end
 
+-- (0.69.0, S29) Close all: every shown top-level window of the addon closes, the main one too, exactly as one press
+-- of Escape does (S21): every frame of ours in UISpecialFrames is hidden, stand-ins included (a stand-in closes its
+-- secure window out of combat and keeps it for after the fight). By S20 the addon then sleeps. Returns how many.
+function ESH.closeAll()
+	local n = 0
+	for _, name in ipairs(UISpecialFrames or {}) do
+		local f = type(name) == "string" and name:find("^EnchSellerHelper") and _G[name]
+		if type(f) == "table" and f.IsShown and f:IsShown() then n = n + 1; f:Hide() end
+	end
+	return n
+end
+
 -- Puts a window back the way it was left (db.collapsed): each time it is shown.
 -- (0.60.0) a window whose height follows what it shows (the answers box, the AH mats window): the height it has
 -- unfolded; while folded it stays as tall as its title bar
@@ -355,6 +367,21 @@ do -- the title, the default message and its preview
 			"Minimize all: fold every open Ench Seller Helper window to its title bar. They stay open and keep working; click again to expand them all."
 	end)
 	ui.minimizeAll = all
+
+	-- (0.69.0, S29: wow_addon_notes WOW-ADDON-QUICKSTART.md 11, "Close all") 20 px left of Minimize all, the game's X
+	-- art tinted the same gold: closes every open window of the addon, this one too, as Escape does. /esh windows close.
+	local closeAll = CreateFrame("Button", "EnchSellerHelperCloseAll", win)
+	closeAll:SetSize(16, 16)
+	closeAll:SetPoint("TOPRIGHT", ESH.TITLE_X2 - 40, -7)
+	closeAll:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+	closeAll:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
+	closeAll:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", "ADD")
+	for _, t in ipairs({ closeAll:GetNormalTexture(), closeAll:GetPushedTexture() }) do
+		if t and t.SetVertexColor then t:SetVertexColor(1, 0.82, 0) end
+	end
+	closeAll:SetScript("OnClick", function() ESH.closeAll() end)
+	Tip(closeAll, "Close all: every open Ench Seller Helper window closes, this one too (what Escape does). Also /esh windows close.")
+	ui.closeAll = closeAll
 
 	-- (0.57.1, the owner: the tooltips covered the line boxes, so typing was hard) every tooltip of the lines and
 	-- their buttons opens under the lines (below the preview), lined up with what the mouse is on, never over them;
@@ -652,7 +679,7 @@ do -- the list bar: what is ticked, and the buttons that send it all in one line
 	Tip(untick, "Empty the ticked list.")
 	local whisper = Button(body, "Whisper", 66, "EnchSellerHelperListWhisper")
 	whisper:SetPoint("RIGHT", untick, "LEFT", -10, 0)
-	whisper:SetScript("OnClick", function() ESH.Whisper.open(ESH.LIST) end)
+	whisper:SetScript("OnClick", function() ESH.Whisper.toggleFor(ESH.LIST) end)
 	Tip(whisper, "Opens the whisper list for the ticked list: click a name to whisper them every ticked enchant in one line; a check marks who you have whispered.")
 	ui.listSend = { WHISPER = whisper }
 	local prev = whisper
@@ -742,7 +769,10 @@ local function MakeRow(i)
 	-- the buttons, right to left
 	local msg = Button(row, "Msg", 44)
 	msg:SetPoint("RIGHT", 0, 0)
-	msg:SetScript("OnClick", function(self) Win.editMessage(self:GetParent().id) end)
+	msg:SetScript("OnClick", function(self) -- (0.69.0, S30) a second click on the same enchant's closes the box, as Cancel does
+		local id = self:GetParent().id
+		if Win.box:IsShown() and Win.box.id == id then Win.box:Hide() else Win.editMessage(id) end
+	end)
 	Tip(msg, function(self)
 		local id = self:GetParent().id
 		local t, own, from = ESH.template(id)
@@ -753,7 +783,7 @@ local function MakeRow(i)
 	row.msg = msg
 	local whisper = Button(row, "Whisper", 66)
 	whisper:SetPoint("RIGHT", msg, "LEFT", -4, 0)
-	whisper:SetScript("OnClick", function(self) ESH.Whisper.open(self:GetParent().id) end)
+	whisper:SetScript("OnClick", function(self) ESH.Whisper.toggleFor(self:GetParent().id) end)
 	Tip(whisper, "Opens the whisper list: the people around you. Click a name to whisper them this enchant's message; a check marks who you have whispered.")
 	row.whisper = whisper
 	local prev = whisper
@@ -771,7 +801,7 @@ local function MakeRow(i)
 	price:SetNormalFontObject("GameFontNormalSmall")
 	price:SetHighlightFontObject("GameFontHighlightSmall")
 	price:SetPoint("RIGHT", prev, "LEFT", -6, 0)
-	price:SetScript("OnClick", function(self) ESH.Pricing.open(self:GetParent().id) end)
+	price:SetScript("OnClick", function(self) ESH.Pricing.toggleFor(self:GetParent().id) end)
 	Tip(price, function(self) return ESH.Pricing.tip(self:GetParent().id) end)
 	row.price = price
 	prev = price

@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.68.0
+## 0.69.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Close all windows, and buttons that close what they opened (your two asks of 2026-12-23; shared standards S29 and S30).**
+
+- **Close all**: a gold X on the main window's title bar, left of the gold Minimize all button. One click closes every
+  open Ench Seller Helper window, the main one too, exactly as Escape does. Also `/esh windows close`. The answers box
+  cannot close in combat: click again after the fight.
+- **Altered: a second click closes.** Whisper, Price and Msg (on an enchant's row), Whisper (the ticked list and the
+  Price box), More... and Open... (settings) and Open Ench Seller Helper (the Options > AddOns page) now close the
+  window they opened; before, the second click did nothing you could see. On another enchant's row the same button
+  still switches the window to that enchant. A second click on Msg closes without saving, as Cancel does.
+- Ping on the whisper list still pings on every click: it is a job, not an open button.
+- Not tested in game (the fake client only; a new test clicks every button twice). Saved settings unchanged.
+
+## 0.68.0
+
+Build: `a28e0c9` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/a28e0c9ede512acebb4909995d0aedaabb733a15.zip))
 
 **A log window, and a red X on the minimap button while paused (shared standards S25 and S23).**
 

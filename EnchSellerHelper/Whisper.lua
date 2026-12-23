@@ -787,4 +787,8 @@ function Wh.open(recipeID)
 	ESH.Window.refresh()
 end
 function Wh.close() panel:Hide() end
+-- (0.69.0, S30) the Whisper buttons: a second click on the same one closes the list; another enchant's switches it
+function Wh.toggleFor(recipeID)
+	if panel:IsShown() and (recipeID == nil or Wh.recipeID == recipeID) then Wh.close() else Wh.open(recipeID) end
+end
 function Wh.isOpen() return panel:IsShown() and true or false end

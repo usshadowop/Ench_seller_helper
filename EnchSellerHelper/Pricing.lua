@@ -573,7 +573,7 @@ do
 		local b = ESH.button(body, ESH.KINDS[kind], kind == "WHISPER" and 70 or 56, "EnchSellerHelperPrice" .. ESH.KINDS[kind])
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("BOTTOMLEFT", 12, 12) end
 		if kind == "WHISPER" then
-			b:SetScript("OnClick", function() if Pr.id then ESH.Whisper.open("price:" .. Pr.id) end end)
+			b:SetScript("OnClick", function() if Pr.id then ESH.Whisper.toggleFor("price:" .. Pr.id) end end)
 			ESH.tip(b, "Opens the whisper list with the price line: click a name to whisper it (a check marks who you whispered).")
 		else
 			b:SetScript("OnClick", function() if Pr.id then ESH.send("price:" .. Pr.id, kind) end end)
@@ -662,6 +662,10 @@ function Pr.open(recipeID)
 	Pr.paint()
 end
 function Pr.close() box:Hide() end
+-- (0.69.0, S30) the Price button: a second click on the same enchant's closes the box; another enchant's switches it
+function Pr.toggleFor(recipeID)
+	if box:IsShown() and Pr.id == recipeID then Pr.close() else Pr.open(recipeID) end
+end
 function Pr.isOpen() return box:IsShown() and true or false end
 box:SetScript("OnHide", function()
 	for _, m in ipairs(ui.mats) do m.edit:ClearFocus() end
