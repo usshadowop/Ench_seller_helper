@@ -113,4 +113,4 @@ People who only yell or post in Trade chat are not added: those reach far beyond
 ## For developers
 
 `CLAUDE.md` has the rules for changes (versions, changelog, tests). `docs/CODE-OVERVIEW.md` maps the code;
-`docs/WOW-ADDON-QUICKSTART.md` collects what is known about the Forever client. Tests: `python3 tests/run.py`.
+What is known about the Forever client is in the shared notes (`usshadowop/wow_addon_notes`). Tests: `python3 tests/run.py`.
