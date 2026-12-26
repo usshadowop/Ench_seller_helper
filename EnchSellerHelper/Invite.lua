@@ -124,6 +124,8 @@ local COMMON = { stamina = true, strength = true, agility = true, intellect = tr
 local SELLER = { wts = true, selling = true, lfw = true, tips = true, tip = true }
 local SELLER_PHRASES = { "lf work", "lf customers", "your mats", "ur mats", "you mats", "can enchant", "enchanter here" }
 
+I.GRADES, I.SLOTS = GRADES, SLOT_ALIAS
+
 local index -- { enchants = { { id, slot, grade, words = { ... }, label } }, vocab = { word = true }, slotsOf = { word = n } , links = { [id] = true } }
 local cache = {} -- [raw word] = known word or false
 local indexFor   -- the enchants table and count it was built from
@@ -230,7 +232,9 @@ end
 I.seller = Seller -- (0.58.0) Requests.lua skips other sellers' lines the same way
 
 -- The enchant a chat line asks for: its recipeID and name, or nil. Fast: one pass over the words, a cached lookup each.
-function I.match(text)
+-- fits (0.70.0, Requests.lua): a function(label, id) an enchant must also pass, for the rank the line names; auto
+-- invite passes none.
+function I.match(text, fits)
 	if type(text) ~= "string" or text == "" then return nil end
 	local idx = Build()
 	if #idx.enchants == 0 then return nil end
@@ -266,7 +270,7 @@ function I.match(text)
 				gradeOK = false
 				for _, g in ipairs(grades) do if g == ent.grade then gradeOK = true end end
 			end
-			if slotOK and gradeOK then
+			if slotOK and gradeOK and (not fits or fits(ent.label, ent.id)) then
 				local score = #ent.words + (ent.grade and has[ent.grade] and 1 or 0)
 				if not bestScore or score > bestScore then best, bestScore = ent, score end
 			end

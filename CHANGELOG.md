@@ -3,9 +3,29 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.69.0
+## 0.70.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Enchant requests counts only asks for the rank you have, and no adverts (your ask of 2026-12-26: fix the counts).**
+
+- **Altered: the rank must be yours.** "+9 agi to bracers", "excellent stamina to shield" and "Enchant Cloak -
+  Agility" were counted as Minor Agility and Minor Stamina. They now go with the lines that name none of your
+  enchants. A line that names no rank ("agi to cloak") still counts for the one you have.
+- **Altered: other enchanters' adverts are not requests.** "[Enchanting] Fiery / Insight / ...", "free [Enchant ...]",
+  "LFW", price lists and the like are not counted at all.
+- **The old counts are read again once**, at the first login with this version: adverts are taken out, other ranks
+  moved to the lines that name none of yours (that list keeps its newest 40). On a copy of your saved file about
+  three in four of the 502 counted lines were one or the other.
+- `/esh requests test <line>` says what a line counts as.
+- Auto invite is unchanged: it still matches as before, ranks and adverts included.
+- What your own rank gives (+1, +3) is read from the game's description of the enchant; where the game gives none, a
+  Minor enchant is taken to give at most 3 and a Lesser one at most 5. Not tested in game (the fake client and a copy
+  of your saved file only). Saved settings: `requests.ranked` is new.
+
+## 0.69.0
+
+Build: `c17de77` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/c17de77ff6616515e2f0d350c8651096998bdabe.zip))
 
 **Close all windows, and buttons that close what they opened (your two asks of 2026-12-23; shared standards S29 and S30).**
 

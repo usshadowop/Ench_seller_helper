@@ -2,7 +2,12 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.68.0, 21 December 2026)
+## Start here (left off at 0.70.0, 26 December 2026)
+
+26 Dec: 0.70.0 Enchant requests counts only your own rank (`Requests.fits`, `R.amount`) and no adverts (`R.advert`);
+`R.recount` re-reads the saved counts once (`db.requests.ranked`). Auto invite still uses `Invite.match` without the
+rank check: ask the owner before giving it the same (S22). Not seen in game: whether `C_Spell.GetSpellDescription`
+of a recipe id gives the enchant's number on Forever.
 
 20 Dec: 0.63.0 (owner's asks, read "whisper menu" as the answers box from his screenshot): skill-up arrows on the
 answers box's Cast buttons and room so they no longer overlap (box 520 wide); an Answers button in the main window;

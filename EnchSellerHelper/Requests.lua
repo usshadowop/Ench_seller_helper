@@ -7,6 +7,9 @@
 	  in a city (R.inCity: ESH.locCode's UC / TB / Org, or a zone in R.CITY_ZONES).
 	* A line counts as asking for an enchant when auto invite's matcher says so (Invite.match: your own learned
 	  enchants, fuzzy, seller lines skipped). It sends nothing, invites nobody and prints nothing: it only counts.
+	* (0.70.0) The rank must be yours too (R.fits): "+9 agi to bracers", "excellent stamina to shield" or "Enchant Cloak -
+	  Agility" is not Minor Agility or Minor Stamina; such a line goes with those that name none of your enchants. A
+	  line that names no rank ("agi to cloak") still counts. Other sellers' adverts (R.advert) count as nothing.
 	* The same person asking for the same enchant again within R.REPEAT_MINUTES (15) is one ask (Trade spam).
 	* A line that asks for an enchanter but names none of your enchants ("LF enchanter for cloak agi", "need
 	  someone to enchant my shield") is kept apart (R.other, the newest R.MAX_OTHER): enchants you may not have.
@@ -87,6 +90,122 @@ function R.asksForEnchanter(plain)
 	return plain:find("%?") ~= nil
 end
 
+-------------------------------------------------------------------------------
+-- (0.70.0) The rank a line asks for, and adverts
+-------------------------------------------------------------------------------
+
+-- every rank word an enchant's name can carry (auto invite's, and those it does not know)
+local RANKS = { excellent = true, inferior = true, advanced = true }
+for w in pairs(ESH.Invite.GRADES) do RANKS[w] = true end
+-- words that can stand between the rank or the number and the effect ("9 to agi" does not happen; "4 all stats" does)
+local BETWEEN = { all = true, to = true, on = true, ["in"] = true, enchant = true }
+-- the most a rank gives when the game does not say what yours does: a higher number is another rank [unverified]
+local RANK_MOST = { minor = 3, lesser = 5 }
+
+-- what the enchant adds, from the game's own words for it ("... increase Agility by 1."), or nil
+local amounts = {}
+function R.amount(id)
+	if not id then return nil end
+	if amounts[id] == nil then
+		local ok, text
+		if C_Spell and C_Spell.GetSpellDescription then ok, text = pcall(C_Spell.GetSpellDescription, id) end
+		text = ok and Plain(text) or nil
+		if type(text) ~= "string" or text == "" then return nil end -- (not loaded yet: asked again next time)
+		amounts[id] = tonumber(text:match("by %+?(%d+)") or text:match("%+(%d+)")) or false
+	end
+	return amounts[id] or nil
+end
+
+-- "Enchant Bracer - Minor Agility" -> its name in lower case, its slot, its rank words, its effect words
+local parsed = {}
+local function Parse(label)
+	local e = parsed[label]
+	if e then return e end
+	e = { name = ESH.Invite.plain(label), ranks = {}, words = {} }
+	local slot, effect = e.name:match("^enchant (.-) %- (.+)$")
+	e.slot = slot and slot:gsub("[^%w]", "")
+	for w in (effect or e.name):gmatch("[%w]+") do
+		if RANKS[w] then e.ranks[w] = true else e.words[w] = true end
+	end
+	parsed[label] = e
+	return e
+end
+
+-- Is it this enchant's rank the line asks for? True as well when the line names no rank.
+function R.fits(text, label, id)
+	local I = ESH.Invite
+	local e, plain = Parse(label), I.plain(text)
+	if plain:find(e.name, 1, true) then return true end -- named in full, or linked
+	-- another enchant named in full: "Enchant Cloak - Agility" is not Minor Agility
+	for slot, effect in plain:gmatch("enchant ([%w ]-) %- ([%w ]+)") do
+		if slot:gsub("[^%w]", "") == e.slot then
+			for w in effect:gmatch("[%w]+") do if e.words[I.canon(w) or w] then return false end end
+		end
+	end
+	local words = {}
+	for w in plain:gmatch("[%w]+") do words[#words + 1] = w end
+	local most
+	for w in pairs(e.ranks) do most = most or RANK_MOST[w] end
+	if e.words.resistance or e.words.protection or e.words.absorption then most = nil end
+	local own = R.amount(id)
+	local function NumberOK(n)
+		if own then return n == own end
+		return not most or n <= most
+	end
+	local named, other = false, false
+	for i, w in ipairs(words) do
+		if e.words[I.canon(w) or w] and not RANKS[w] and not BETWEEN[w] then
+			-- the rank or number that goes with this word: before it ("+9 agi", "excellent shield stamina"), else right after
+			local ok
+			for j = i - 1, math.max(1, i - 3), -1 do
+				local b = words[j]
+				if RANKS[b] then ok = e.ranks[b] or false break end
+				if b:match("^%d+$") then ok = NumberOK(tonumber(b)) break end
+				if not (BETWEEN[b] or I.SLOTS[b] or e.words[I.canon(b) or b]) then break end
+			end
+			if ok == nil and words[i + 1] and words[i + 1]:match("^%d+$") and plain:find(w .. "%s*%+" .. words[i + 1]) then ok = NumberOK(tonumber(words[i + 1])) end
+			if ok == false then other = true else named = true end
+		end
+	end
+	return named or not other
+end
+
+local ASKS = { " lf ", " lfm ", " lfe ", " wtb ", " buying ", "looking for", " need ", " anyone ", " any1 ", "who can", "can someone", "can you", "how much", "does any", " any enchanter", " wants " }
+local SELLS = { "open for business", "can i enchant", "anyone need", "anyone want", "services", "pop-up shop", "leveling up", "lvling enchants", "what you need", "not a bot" }
+-- does the line ask for something (as an advert does not)?
+local function Asks(plain)
+	local line = " " .. plain:gsub("[^%w%?]+", " ") .. " "
+	for _, a in ipairs(ASKS) do if line:find(a, 1, true) then return true end end
+	return false
+end
+-- Is it another enchanter's advert? "[Enchanting] Fiery / Crusader / ...", "free [Enchant ...]", "LFW300"
+function R.advert(plain)
+	for _, w in ipairs(SELLS) do if plain:find(w, 1, true) then return true end end
+	if plain:find("%f[%w]lfw%d*%f[%W]") then return true end
+	if Asks(plain) then return false end
+	if plain:find("[enchanting", 1, true) or plain:find("enchanting]", 1, true) or plain:find("%f[%w]free%f[%W]") then return true end
+	local _, links = plain:gsub("%[enchant ", "")
+	local _, bars = plain:gsub("[/|]", "")
+	return links >= 2 or bars >= 3 or plain:find("and more", 1, true) ~= nil or plain:find("+ more", 1, true) ~= nil or plain:find("%d+[sg]%f[%W]") ~= nil
+end
+
+-- What a line is: "ask" with the enchant of yours it asks for, "other" (asks for an enchant, none of yours), or nil
+function R.read(text)
+	local I = ESH.Invite
+	local plain = I.plain(text)
+	if R.advert(plain) then return nil, nil, nil, plain end
+	local id, label = I.match(text, function(l, i) return R.fits(text, l, i) end)
+	if id then
+		-- (a word that happens to be an effect: "you will never recover" asks for nothing)
+		local slot = false
+		for w in plain:gmatch("[%w]+") do if I.SLOTS[w] then slot = true end end
+		if slot or Asks(plain) or plain:find("ench", 1, true) or plain:find("?", 1, true) then return "ask", id, label, plain end
+		return nil, nil, nil, plain
+	end
+	if R.asksForEnchanter(plain) or I.match(text) then return "other", nil, nil, plain end
+	return nil, nil, nil, plain
+end
+
 local function Cut(list, max)
 	while #list > max do table.remove(list, 1) end
 end
@@ -101,9 +220,9 @@ function R.heard(kind, text, sender)
 	local key, full = ESH.Nearby.key(sender)
 	if not key or key == ESH.Nearby.selfKey() then return nil end
 	local now = time()
-	local id, label = ESH.Invite.match(text)
+	local what, id, label, plain = R.read(text)
 	local d = R.data()
-	if id then
+	if what == "ask" then
 		local rk = key .. ":" .. id
 		local last = R.recent[rk]
 		if last and now - last < R.REPEAT_MINUTES * 60 then return "repeat" end
@@ -114,8 +233,7 @@ function R.heard(kind, text, sender)
 		R.paint()
 		return "ask"
 	end
-	local plain = ESH.Invite.plain(text)
-	if not R.asksForEnchanter(plain) then return nil end
+	if what ~= "other" then return nil end
 	for i = #d.other, 1, -1 do
 		local o = d.other[i]
 		if now - o.t >= R.REPEAT_MINUTES * 60 then break end
@@ -127,6 +245,30 @@ function R.heard(kind, text, sender)
 	R.paint()
 	return "other"
 end
+
+-- (0.70.0) The asks counted before, read again once: adverts go, another rank goes with the lines that name none of
+-- yours. By each entry's own enchant, so it does not matter which character is on. Returns how many went.
+function R.recount()
+	local d = R.data()
+	if d.ranked then return 0 end
+	d.ranked = true
+	local keep, gone = {}, 0
+	for _, e in ipairs(d.log) do
+		local plain = ESH.Invite.plain(e.text)
+		if type(e.text) ~= "string" or type(e.label) ~= "string" then keep[#keep + 1] = e
+		elseif ESH.Invite.seller(plain) or R.advert(plain) then gone = gone + 1
+		elseif not R.fits(e.text, e.label, e.id) then
+			gone = gone + 1
+			d.other[#d.other + 1] = { t = e.t, who = e.who, key = ESH.Nearby.key(e.who), kind = e.kind, text = e.text, plain = plain }
+		else keep[#keep + 1] = e end
+	end
+	d.log = keep
+	table.sort(d.other, function(a, b) return (a.t or 0) < (b.t or 0) end)
+	Cut(d.other, R.MAX_OTHER)
+	if gone > 0 then ESH.log("request", "the requests counted so far were read again: %d were adverts or asked for another rank than yours", gone) end
+	return gone
+end
+ESH.on("PLAYER_LOGIN", function() if ESH.db then R.recount() end end)
 
 for event, kind in pairs(R.EVENTS) do
 	ESH.on(event, function(text, sender) R.heard(kind, text, sender) end)
@@ -403,9 +545,9 @@ function R.slash(rest)
 	elseif rest == "off" then R.setOn(false); ESH.print("Enchant requests: off.")
 	elseif rest:match("^test ") then
 		local line = raw:sub(6)
-		local id, label = ESH.Invite.match(line)
-		if id then ESH.print("Enchant requests would count that line as %s.", label)
-		elseif R.asksForEnchanter(ESH.Invite.plain(line)) then ESH.print("Enchant requests: asks for an enchanter, none of your enchants named.")
+		local what, _, label = R.read(line)
+		if what == "ask" then ESH.print("Enchant requests would count that line as %s.", label)
+		elseif what == "other" then ESH.print("Enchant requests: asks for an enchanter, none of your enchants named.")
 		else ESH.print("Enchant requests would not count that line.") end
 	else R.toggle() end
 end

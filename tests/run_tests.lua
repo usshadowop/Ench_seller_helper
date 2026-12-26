@@ -2912,6 +2912,52 @@ do
 	list = R.tally(10 * 60)
 	check(#list == 1 and list[1].id == 7457, "the period counts only asks inside it")
 
+	-- (0.70.0) the rank asked for, and adverts (lines from the owner's saved file, 2026-12-26)
+	do
+		local mine = ESH.char.enchants
+		ESH.char.enchants = {
+			[7457] = { name = "Enchant Bracer - Minor Stamina", slot = "Bracer", enchant = true },
+			[7779] = { name = "Enchant Bracer - Minor Agility", slot = "Bracer", enchant = true },
+			[13419] = { name = "Enchant Cloak - Minor Agility", slot = "Cloak", enchant = true },
+			[13378] = { name = "Enchant Shield - Minor Stamina", slot = "Shield", enchant = true },
+			[7201] = { name = "Enchant Weapon - Insight", slot = "Weapon", enchant = true },
+			[7202] = { name = "Enchant Weapon - Recovery", slot = "Weapon", enchant = true },
+		}
+		I.build()
+		local function reads(line, what, id)
+			local w, i = R.read(line)
+			check(w == what and i == id, ("%q reads as %s %s (got %s %s)"):format(line, tostring(what), tostring(id), tostring(w), tostring(i)))
+		end
+		reads("LF enchanter agi to cloak", "ask", 13419)
+		reads("LF +3 agi to cloak", "ask", 13419)
+		reads("LF [Enchanting: Enchant Cloak - Minor Agility] my mats", "ask", 13419)
+		reads("LF enchanter with insight", "ask", 7201)
+		reads("LF +5 agi to cloak", "other")
+		reads("LF enchanter 9 agi bracers", "other")
+		reads("LF enchanter with excellent stamina to shield", "other")
+		reads("LF enchanter [Enchanting: Enchant Cloak - Agility]", "other")
+		reads("[Enchanting] Fiery/Revelation/Insight/Recovery || Chest +3stats/+8 int", nil)
+		reads("free [Enchanting: Enchant Bracer - Minor Stamina] just open trade", nil)
+		reads("All enchants baby! 5 agi to cloak, insight and more! HMU not a bot In TB!", nil)
+		reads("youll never financiall recover", nil)
+		-- the game's own number for your enchant decides when it gives one
+		local spell = C_Spell
+		C_Spell = setmetatable({ GetSpellDescription = function() return "Permanently enchant a cloak to increase Agility by 1." end }, { __index = spell })
+		reads("LF +3 agi to cloak", "other")
+		reads("LF +1 agi to cloak", "ask", 13419)
+		C_Spell = spell
+		-- the old counts, once
+		local d = ESH.db.requests
+		local log, other, ranked = d.log, d.other, d.ranked
+		local function old(text) return { t = 1, id = 13419, label = "Enchant Cloak - Minor Agility", who = "X", kind = "say", text = text } end
+		d.log, d.other, d.ranked = { old("LF agi to cloak"), old("LF +5 agi to cloak"), old("[Enchanting] 5 agi cloak/ insight/ recovery") }, {}, nil
+		check(R.recount() == 2 and #d.log == 1 and #d.other == 1, "the old counts: another rank moves, an advert goes")
+		check(R.recount() == 0 and #d.log == 1, "only once")
+		d.log, d.other, d.ranked = log, other, ranked
+		ESH.char.enchants = mine
+		I.build()
+	end
+
 	W.zone = "The Barrens"
 	W.fire("CHAT_MSG_SAY", "need crusader", "Far", "", "", "Far")
 	check(select(2, R.tally(nil)) == 4, "outside a city: not counted")
