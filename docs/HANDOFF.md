@@ -2,7 +2,13 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.71.0, 26 December 2026)
+## Start here (left off at 0.72.0, 26 December 2026)
+
+26 Dec, later still: 0.72.0 (owner's ask) a party invite from someone you whispered is declined (`Find.onInvite`,
+`DeclineGroup`), they go on top of the answers box, and the Find click whispers "No invite necessary, on my way to
+you!" (`db.findInviteLine`) and pings. The owner asked for all three by themselves; only the decline can (chat,
+target and ping need a click) and he was told. Installed. Not seen in game: an addon calling `DeclineGroup`, the
+pop-up closing. Offered: a key binding for "tell and ping the newest declined inviter".
 
 26 Dec, later: 0.71.0 (owner's ask) the Find click that finds someone whispers them "On my way to you!"
 (`Find.onMyWay`, from PostClick; `db.findOmw`, `db.findOmwLine`; once per person, never a Ping-button test row).

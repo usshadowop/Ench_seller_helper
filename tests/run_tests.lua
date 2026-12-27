@@ -1057,6 +1057,38 @@ do
 	S.close()
 end
 
+-- (0.72.0) a party invite from someone you whispered: declined, then one Find click tells them and pings
+do
+	local function invite(who) W.fire("PARTY_INVITE_REQUEST", who, false, false, true, true, false, false, nil, false) end
+	local n, d, pings = #W.sent, W.declined, #W.pings
+	invite("Stranger-Forever")
+	check(W.declined == d and #W.sent == n and Fd.ui.rows[1].answer.name ~= "Stranger", "(0.72.0) an invite from someone you never whispered is left alone")
+	check(Fd.whispered("corwin") == true, "(0.72.0) Corwin was whispered")
+	invite("Corwin-Forever")
+	check(W.declined == d + 1 and W.popupsHidden[#W.popupsHidden] == "PARTY_INVITE", "(0.72.0) Corwin's invite is declined and its pop-up hidden")
+	check(#W.sent == n and #W.pings == pings, "(0.72.0) nothing is whispered or pinged without a click")
+	local a = Fd.ui.rows[1].answer
+	check(a.name == "Corwin" and a.invite == true and Fd.ui.rows[1].why:GetText():find("invited you: declined", 1, true) and lastChat("Declined Corwin's party invite") ~= nil, "(0.72.0) he goes on top of the answers box, and chat says so")
+	W.click(EnchSellerHelperFind1)
+	check(#W.sent == n + 1 and lastSent().chatType == "WHISPER" and lastSent().target == "Corwin" and lastSent().msg == "No invite necessary, on my way to you!", "(0.72.0) the Find click whispers him No invite necessary, on my way to you!")
+	check(#W.pings == pings + 1 and W.pings[#W.pings].name == "Corwin", "(0.72.0) and pings him")
+	W.click(EnchSellerHelperFind1)
+	check(#W.sent == n + 1, "(0.72.0) Re-ping does not whisper again")
+	S.open()
+	check(EnchSellerHelperOptionsFindInvite ~= nil and EnchSellerHelperOptionsFindInviteLine ~= nil and EnchSellerHelperSettingsFindInviteLine ~= nil, "(0.72.0) the tick and its line are in both options places")
+	W.click(EnchSellerHelperSettingsFindInvite)
+	invite("Corwin-Forever")
+	check(ESH.db.findInvite == false and W.declined == d + 1, "(0.72.0) unticked: invites are left alone")
+	W.click(EnchSellerHelperSettingsFindInvite)
+	ESH.paused = true
+	invite("Corwin-Forever")
+	ESH.paused = false
+	check(ESH.db.findInvite == true and W.declined == d + 1, "(0.72.0) paused: invites are left alone")
+	S.close()
+	table.insert(Fd.list, table.remove(Fd.list, 1)) -- Corwin back to the bottom, where the checks below expect him
+	Fd.layout()
+end
+
 S.open()
 W.click(EnchSellerHelperSettingsFindMark)
 check(ESH.db.findMark == false and not EnchSellerHelperFind1:GetAttribute("macrotext"):find("/tm", 1, true), "Find also puts a star: unticked, no star")

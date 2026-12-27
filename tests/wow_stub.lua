@@ -696,4 +696,12 @@ W.bindingKeys = {} -- [binding name] = "F5"
 function GetBindingKey(name) return W.bindingKeys[name] end
 ERR_ALREADY_IN_GROUP_S = "%s is already in a group." -- GlobalStrings
 
+-- (0.72.0) A party invite. [source] Blizzard_StaticPopup_Game/GameDialogDefs.lua (forever branch): the PARTY_INVITE
+-- pop-up's Decline calls the global DeclineGroup(); StaticPopup_Hide(which) hides a pop-up. PARTY_INVITE_REQUEST's
+-- payload (PartyInfoDocumentation.lua): name, isTank, isHealer, isDamage, isNativeRealm, isCrossShard,
+-- allowMultipleRoles, inviterGUID, questSessionActive. Whether an addon may call DeclineGroup is not seen in game.
+W.declined, W.popupsHidden = 0, {}
+function DeclineGroup() W.declined = W.declined + 1 end
+function StaticPopup_Hide(which) W.popupsHidden[#W.popupsHidden + 1] = which end
+
 return W

@@ -169,6 +169,7 @@ H.TOPICS = {
 		G .. "Find" .. W .. ": targets them and pings On My Way over them, plus a star if Settings says so, so you can spot them in a crowd. " ..
 		"It only finds someone the game can see. Once found it reads Re-ping. If the game refuses the ping, the row says why and how long the cooldown has left. " ..
 		"The click that finds them also whispers them \"On my way to you!\" (once per person; the tick and the line are in Settings). Nobody the whisper list's Ping button put in the box is whispered.\n" ..
+		"When someone you whispered invites you to a party, the invite is declined and they go on top of the box: Find then whispers them \"No invite necessary, on my way to you!\" and pings them (Settings has the tick and the line).\n" ..
 		G .. "Trade" .. W .. ": targets them and opens a trade (the game's /trade). It lights up green while they are in trade range; grey while they are too far, or when the game cannot see them (target them with Find, or turn on friendly nameplates).\n" ..
 		G .. "Reply" .. W .. ": opens your chat box with a whisper to them; nothing is sent until you press Enter.\n" ..
 		G .. "Gave" .. W .. ": what you have enchanted for them (see Given). Right-click it to correct it.\n" ..

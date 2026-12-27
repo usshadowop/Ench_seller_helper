@@ -119,11 +119,8 @@ end
 -- still whispers: they are in sight and you are on your way. Returns true when the line went out.
 F.omw = {} -- [key] = time() the line went to them: someone who drops out of the box and answers again is not told twice
 F.OMW_MINUTES = 30
-function F.onMyWay(a)
-	if not (a and a.name and ESH.db and ESH.db.findOmw) or a.test or a.told then return false end
-	local at = F.omw[a.key]
-	if at and time() - at <= F.OMW_MINUTES * 60 then a.told = true return false end
-	local line = ESH.trim(ESH.db.findOmwLine or "")
+local function Tell(a, line)
+	line = ESH.trim(line or "")
 	if line == "" then return false end
 	if #line > ESH.MAX_CHAT then line = line:sub(1, ESH.MAX_CHAT) end
 	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
@@ -131,6 +128,48 @@ function F.onMyWay(a)
 	send(line, "WHISPER", nil, a.name)
 	a.told, F.omw[a.key] = true, time()
 	if ESH.Log then ESH.Log.sent("WHISPER", line, a.name) end
+	return true
+end
+function F.onMyWay(a)
+	if not (a and a.name and ESH.db) then return false end
+	-- (0.72.0) someone whose party invite was declined (F.onInvite) is told so by the first Find click, in sight
+	-- or not, whatever they were told before: db.findInviteLine instead of the plain line, once per invite
+	if a.invite and not a.inviteTold then
+		a.inviteTold = true
+		return Tell(a, ESH.db.findInviteLine)
+	end
+	if not (a.found and ESH.db.findOmw) or a.test or a.told then return false end
+	local at = F.omw[a.key]
+	if at and time() - at <= F.OMW_MINUTES * 60 then a.told = true return false end
+	return Tell(a, ESH.db.findOmwLine)
+end
+
+-- (0.72.0, the owner's ask) Someone you whispered invites you to a party: decline it, and put them on top of the
+-- answers box, where one Find click whispers them db.findInviteLine and pings them. Only the decline can go by
+-- itself: C_ChatInfo.SendChatMessage and C_Ping.SendMacroPing are HasRestrictions, and targeting takes the secure
+-- button. DeclineGroup is the plain global the game's own PARTY_INVITE pop-up calls (Blizzard_StaticPopup_Game/
+-- GameDialogDefs.lua, forever branch; not in the API documentation, so no restriction is listed): not seen in
+-- game from an addon. The pop-up is hidden now and on the next frame, in case the game shows it after this handler.
+-- "Someone you whispered": a whisper check with a whisper in it, or any whisper from you in TOLD_MINUTES.
+function F.whispered(key)
+	local rec = key and ESH.Whisper and ESH.Whisper.checked(key)
+	if rec and (rec.n or 1) > 0 then return true end
+	local told = key and F.told[key]
+	return told ~= nil and time() - told <= F.TOLD_MINUTES * 60
+end
+function F.onInvite(name, guid)
+	if not (ESH.db and ESH.db.findInvite) then return false end
+	local key, full = ESH.Nearby.key(Plain(name))
+	if not key or key == ESH.Nearby.selfKey() or not F.whispered(key) then return false end
+	if not DeclineGroup then return false end
+	DeclineGroup()
+	local function Hide() if StaticPopup_Hide then StaticPopup_Hide("PARTY_INVITE") end end
+	Hide()
+	if C_Timer and C_Timer.After then C_Timer.After(0, Hide) end
+	F.add(key, full, nil, "invited you: declined. Click Find to tell them and ping", ESH.Nearby.classFromGUID and ESH.Nearby.classFromGUID(Plain(guid)) or nil)
+	if F.list[1] and F.list[1].key == key then F.list[1].invite = true end
+	ESH.print("Declined %s's party invite. Click Find in the answers box to tell them and ping them.", full)
+	if ESH.Log then ESH.Log.add("invite", "Declined %s's party invite", tostring(full)) end
 	return true
 end
 
@@ -428,7 +467,7 @@ for i = 1, F.ROWS do
 		a.found = (k ~= nil and k == a.key)
 		if a.found and not a.pingError then a.pings = (a.pings or 0) + 1 end
 		if not a.found then a.pingError, a.pingRetry = nil, nil end
-		if a.found then F.onMyWay(a) end
+		F.onMyWay(a)
 		Label(row)
 		Paint(row)
 		if not a.found and k then
@@ -553,6 +592,8 @@ ESH.on("CHAT_MSG_WHISPER", function(text, sender, _, _, _, _, _, _, _, _, _, gui
 	if not why then return end
 	F.add(key, full, Plain(text), why, ESH.Nearby.classFromGUID and ESH.Nearby.classFromGUID(guid) or nil)
 end)
+
+ESH.on("PARTY_INVITE_REQUEST", function(name, _, _, _, _, _, _, guid) F.onInvite(name, guid) end)
 
 -- The game refused a ping (too many at once, pings turned off, ...): its text, for the row whose Find was just
 -- clicked. It comes during the click; ERROR_SECONDS allows for one that comes a moment after.

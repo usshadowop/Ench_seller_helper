@@ -3,9 +3,27 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.71.0
+## 0.72.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A party invite from someone you whispered is declined; one Find click tells them and pings them (your ask of
+2026-12-26).**
+
+- **Declined by itself.** When someone you whispered (their check still on, or any whisper from you in the last 30
+  minutes) invites you, the invite is declined at once, chat says so, and they go on top of the answers box.
+- **The whisper and the ping take one click.** The game lets an addon send chat, target and ping only from a click.
+  Click Find on their row: it whispers "No invite necessary, on my way to you!" and targets and pings them. The
+  whisper goes even when they are not in sight; the ping needs them in sight. Once per invite.
+- Invites from anyone else are left alone, and so is every invite while the addon is paused.
+- Settings (and Options > AddOns): "Decline party invites from people I whispered" (on) and its Line.
+- Watch for: an invite you wanted from a buyer is declined too; untick the setting for that.
+- Not tested in game: that the game lets an addon decline an invite (it is the call the game's own Decline button
+  makes), and that the invite pop-up closes. Saved settings: `findInvite` and `findInviteLine` are new.
+
+## 0.71.0
+
+Build: `7c4600b` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/7c4600becf1fd281550a49dc55147ad6291a0a1e.zip))
 
 **Find whispers "On my way to you!" to the person it found (your ask of 2026-12-26).**
 
