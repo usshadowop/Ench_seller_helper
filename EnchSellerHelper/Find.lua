@@ -111,6 +111,29 @@ function F.macro(name)
 	return table.concat(lines, "\n")
 end
 
+-- (0.71.0, the owner's ask) "On my way to you!": the whisper to someone Find has just found (targeted, so in
+-- sight), sent from the Find button's PostClick, which is still inside the click (C_ChatInfo.SendChatMessage is
+-- HasRestrictions; the Trade button's thank-you goes the same way, Given.lua). Once per person in the box (a.told:
+-- Re-ping never whispers again), never to someone the whisper list's Ping button put there (a.test: they were never
+-- whispered and asked for nothing), and not when db.findOmw is off or db.findOmwLine is empty. A refused ping
+-- still whispers: they are in sight and you are on your way. Returns true when the line went out.
+F.omw = {} -- [key] = time() the line went to them: someone who drops out of the box and answers again is not told twice
+F.OMW_MINUTES = 30
+function F.onMyWay(a)
+	if not (a and a.name and ESH.db and ESH.db.findOmw) or a.test or a.told then return false end
+	local at = F.omw[a.key]
+	if at and time() - at <= F.OMW_MINUTES * 60 then a.told = true return false end
+	local line = ESH.trim(ESH.db.findOmwLine or "")
+	if line == "" then return false end
+	if #line > ESH.MAX_CHAT then line = line:sub(1, ESH.MAX_CHAT) end
+	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
+	if not send then return false end
+	send(line, "WHISPER", nil, a.name)
+	a.told, F.omw[a.key] = true, time()
+	if ESH.Log then ESH.Log.sent("WHISPER", line, a.name) end
+	return true
+end
+
 -- (0.65.0, the owner's ask) The Trade button's slash commands: target them as Find does (no star, no ping), then
 -- /trade, the game's own command (Blizzard_ChatFrameBase/Shared/SlashCommands.lua, forever branch: InitiateTrade
 -- on your target). The game says "too far away" itself when they are out of trade range.
@@ -405,6 +428,7 @@ for i = 1, F.ROWS do
 		a.found = (k ~= nil and k == a.key)
 		if a.found and not a.pingError then a.pings = (a.pings or 0) + 1 end
 		if not a.found then a.pingError, a.pingRetry = nil, nil end
+		if a.found then F.onMyWay(a) end
 		Label(row)
 		Paint(row)
 		if not a.found and k then
@@ -511,6 +535,7 @@ end
 function F.test(p)
 	if not (p and p.key and p.name) then return end
 	F.add(p.key, p.name, nil, "added to test the ping", p.class)
+	if F.list[1] and F.list[1].key == p.key then F.list[1].test = true end -- (0.71.0) Find does not whisper a test
 end
 
 function F.dismiss(a)

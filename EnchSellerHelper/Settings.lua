@@ -181,7 +181,17 @@ local function Build(parent, prefix, top)
 		function() return ESH.db.findMark end,
 		function(on) ESH.db.findMark = on; if ESH.Find then ESH.Find.layout(true) end end)
 
-	Box("Forget", top - 114, "Whisper checks last", 44, "minutes (0: until you clear them)",
+	-- (0.71.0, the owner's ask) the whisper Find sends to someone it found (Find.onMyWay)
+	Check("FindOmw", top - 104, "Find whispers them once it has found them",
+		"When the answers box's Find button finds someone (targeted, so in sight), the same click whispers them the line below. Once per person: Re-ping does not whisper again. Nothing is sent when they are not in sight, or to someone the whisper list's Ping button put in the box.",
+		function() return ESH.db.findOmw end,
+		function(on) ESH.db.findOmw = on end)
+	Box("FindOmwLine", top - 132, "Line", 330, "",
+		"The whisper Find sends to someone it found. Empty: nothing is sent.",
+		function() return tostring(ESH.db.findOmwLine or "") end,
+		function(text) ESH.db.findOmwLine = text end)
+
+	Box("Forget", top - 168, "Whisper checks last", 44, "minutes (0: until you clear them)",
 		"How long a check stays beside someone you whispered. While it is there, whispering them again asks first. Same as /esh forget <minutes>.",
 		function() return tostring(ESH.db.forgetAfter) end,
 		function(text)
@@ -189,7 +199,7 @@ local function Build(parent, prefix, top)
 			if n and n >= 0 then ESH.db.forgetAfter = math.floor(n) end
 		end, true)
 
-	Box("Nearby", top - 142, "People stay on the whisper list", 44, "minutes after last seen",
+	Box("Nearby", top - 196, "People stay on the whisper list", 44, "minutes after last seen",
 		"How long someone stays on the whisper list after you last saw them (their nameplate, a /say, a zone scan). Same as /esh nearby <minutes>.",
 		function() return tostring(ESH.db.nearbyMinutes) end,
 		function(text)
@@ -197,20 +207,20 @@ local function Build(parent, prefix, top)
 			if n and n >= 1 then ESH.db.nearbyMinutes = math.floor(n) end
 		end, true)
 
-	set.channel = Box("Channel", top - 170, "The Trade buttons post in", 120, "",
+	set.channel = Box("Channel", top - 224, "The Trade buttons post in", 120, "",
 		"The channel the Trade buttons and the Trade macro post in: its name (the first joined channel whose name starts with it, \"Trade\" finds \"Trade - City\") or its number. Same as /esh channel.",
 		function() return tostring(ESH.db.tradeChannel) end,
 		function(text) if text ~= "" then ESH.db.tradeChannel = text end end)
 
 	local status = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	status:SetPoint("TOPLEFT", 16, top - 198)
+	status:SetPoint("TOPLEFT", 16, top - 252)
 	status:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
 	status:SetJustifyH("LEFT")
 	status:SetWordWrap(false)
 	set.channelStatus = status
 
 	-- (0.27.0) the universal cut (Pricing.lua): db.priceDefault, the same as /esh pricepct
-	Box("Cut", top - 226, "Universal cut", 56, "% over (+) or under (-) the mat cost",
+	Box("Cut", top - 280, "Universal cut", 56, "% over (+) or under (-) the mat cost",
 		"Your over- or undercut, in percent of the raw auction house mat cost: -25 for 25% under, +10 for 10% over. It prices every enchant that has no percent of its own in its Price box (same as /esh pricepct). Put {cut} or [cut] in any message or line (the Cut button beside each line puts it in) and it becomes the enchant's price at this cut, with the cut in brackets: \"20s (25% under AH mat cost)\". Empty: 0.",
 		function() return ESH.Pricing and ESH.Pricing.pctText(ESH.db.priceDefault) or tostring(ESH.db.priceDefault) end,
 		function(text)
@@ -219,7 +229,7 @@ local function Build(parent, prefix, top)
 			if n then ESH.db.priceDefault = n end
 		end)
 	local cutHint = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	cutHint:SetPoint("TOPLEFT", 16, top - 254)
+	cutHint:SetPoint("TOPLEFT", 16, top - 308)
 	cutHint:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
 	cutHint:SetJustifyH("LEFT")
 	cutHint:SetWordWrap(false)
@@ -228,12 +238,12 @@ local function Build(parent, prefix, top)
 	-- (0.33.0) the main window's size: - and + in steps of 5%, a click on the number puts it back to 100%
 	local sizeLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	-- (0.45.0) Price modifier: {price} takes the cut (Pricing.modifierOn)
-	Check("PriceModifier", top - 278, "Price modifier: {price} takes your cut",
+	Check("PriceModifier", top - 332, "Price modifier: {price} takes your cut",
 		"Ticked: {price} in a line (the Price button beside each line puts it in) is the auction house mat cost with your cut on it: 20s of mats at +10% reads 22s. An enchant with its own percent in its Price box uses that instead of the universal cut. Not ticked: {price} is the raw mat cost, 20s. {matcost} is always the raw cost, {cut} always the universal cut with its note.",
 		function() return ESH.db.priceModifier end,
 		function(on) ESH.db.priceModifier = on end)
 
-	sizeLabel:SetPoint("TOPLEFT", 16, top - 310)
+	sizeLabel:SetPoint("TOPLEFT", 16, top - 364)
 	sizeLabel:SetText("Window size")
 	local smaller = ESH.button(parent, "-", 24, prefix .. "ScaleDown")
 	smaller:SetPoint("LEFT", sizeLabel, "RIGHT", 10, 0)
@@ -254,22 +264,22 @@ local function Build(parent, prefix, top)
 	Help(sizeHint, "Window size", "How big the main window is, and the whisper list that is part of it: - and + in steps of 5%, a click on the number puts it back to 100%. Same as /esh scale <percent>.")
 
 	-- (0.41.0) the thank-you whisper (Given.lua)
-	Check("Thanks", top - 338, "Whisper a thank-you once a trade you enchanted in completes",
+	Check("Thanks", top - 392, "Whisper a thank-you once a trade you enchanted in completes",
 		"(0.63.0) Only once the trade is complete. When they have accepted already, your click on Trade finishes the trade and the line below goes with it. When you accept first, a small box comes up as the trade completes: Send thanks sends it with that click (the game lets addons send chat only from a click). A cancelled trade sends nothing. Once per trade.",
 		function() return ESH.db.thanksOn end,
 		function(on) ESH.db.thanksOn = on end)
 	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)
-	Check("WarnNoMats", top - 394, "Warn before advertising an enchant you have no materials for",
+	Check("WarnNoMats", top - 448, "Warn before advertising an enchant you have no materials for",
 		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials or no rod in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
 		function() return ESH.db.warnNoMats end,
 		function(on) ESH.db.warnNoMats = on end)
-	Box("ThanksLine", top - 366, "Line", 330, "",
+	Box("ThanksLine", top - 420, "Line", 330, "",
 		"The thank-you whisper. {enchant} is the enchant's link, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)
 
 	-- (0.52.0) auto invite (Invite.lua); the rest of its settings are in its own window
-	local invite = Check("AutoInvite", top - 422, "Auto invite people who ask in chat for my enchants",
+	local invite = Check("AutoInvite", top - 476, "Auto invite people who ask in chat for my enchants",
 		"Watches chat for someone asking for one of your enchants (near spellings and short forms count) and invites them at once. The whisper (\"I can be of assistance...\") goes with one key press or click: bind \"Whisper the newest auto-invited buyer\" in Options, Keybindings, AddOns. More in the Auto invite window (/esh invite).",
 		function() return ESH.db.inviteOn end,
 		function(on) if ESH.Invite then ESH.Invite.setOn(on) else ESH.db.inviteOn = on end end)
@@ -280,7 +290,7 @@ local function Build(parent, prefix, top)
 
 	-- (0.58.0) enchant requests (Requests.lua): the counts are in its own window
 	-- (0.59.0, the owner's ask: "a checkbox to scan chats when in capital cities even if the window is closed")
-	local requests = Check("Requests", top - 450, "Scan chats for enchant requests",
+	local requests = Check("Requests", top - 504, "Scan chats for enchant requests",
 		"Reads Say, Yell, Trade, General, LookingForGroup and the other channels, whispers and guild chat, and counts which of your enchants people ask for. It runs all the time while ticked, with every window closed. It sends nothing. The counts are in the Enchant requests window (Open... or /esh requests).",
 		function() return ESH.db.requestsOn end,
 		function(on) if ESH.Requests then ESH.Requests.setOn(on) else ESH.db.requestsOn = on end end)
@@ -288,20 +298,20 @@ local function Build(parent, prefix, top)
 	reqMore:SetPoint("LEFT", requests.help, "RIGHT", 8, 0)
 	reqMore:SetScript("OnClick", function() if ESH.Requests then ESH.Requests.toggle() end end)
 	Tip(reqMore, "Opens the Enchant requests window: each enchant asked for in the last hour, day, week or ever (/esh requests).")
-	Check("RequestsCityOnly", top - 478, "    ... only in capital cities",
+	Check("RequestsCityOnly", top - 532, "    ... only in capital cities",
 		"Count only while you are in Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge or Darnassus. Unticked: everywhere. The same tick as Only in cities in the Enchant requests window.",
 		function() return ESH.db.requestsCityOnly end,
 		function(on) ESH.db.requestsCityOnly = on end)
 
 	-- (0.64.0, the owner's ask) a /wave after the Whisper target macro's whisper (Whisper.whisperTarget)
-	Check("Wave", top - 506, "/wave at them after the Whisper target macro whispers them",
+	Check("Wave", top - 560, "/wave at them after the Whisper target macro whispers them",
 		"When the Whisper target macro (/esh whisper) whispers your target, you also /wave at them, in the same key press. Only the macro on your target: clicking names on the whisper list never waves. Nothing when the whisper does not go out (already whispered, no materials, no line).",
 		function() return ESH.db.waveOn end,
 		function(on) ESH.db.waveOn = on end)
 
 	-- (0.53.0) Feature explanations (Help.lua): a write-up of each feature, Auto mode first
 	local helpLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	helpLabel:SetPoint("TOPLEFT", 16, top - 538)
+	helpLabel:SetPoint("TOPLEFT", 16, top - 592)
 	helpLabel:SetText("Feature explanation")
 	local help = ESH.button(parent, "Open...", 70, prefix .. "Help")
 	help:SetPoint("LEFT", helpLabel, "RIGHT", 10, 0)
@@ -312,7 +322,7 @@ local function Build(parent, prefix, top)
 	helpHint:SetText("how each feature works")
 	Help(helpHint, "Feature explanation", "Opens a window with a short write-up of each feature of the addon (/esh help).")
 
-	set.bottom = top - 562 -- (0.64.0: Wave; 0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
+	set.bottom = top - 616 -- (0.71.0: Find's whisper; 0.64.0: Wave; 0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
 	return set
 end
 

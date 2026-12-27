@@ -2,7 +2,12 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.70.0, 26 December 2026)
+## Start here (left off at 0.71.0, 26 December 2026)
+
+26 Dec, later: 0.71.0 (owner's ask) the Find click that finds someone whispers them "On my way to you!"
+(`Find.onMyWay`, from PostClick; `db.findOmw`, `db.findOmwLine`; once per person, never a Ping-button test row).
+Read "found with the ping" as Find targeting them, so a refused ping still whispers. Installed. Not seen in game:
+that the whisper goes out from a secure button's PostClick. The settings window now scrolls on a 768-high UI.
 
 26 Dec: 0.70.0 Enchant requests counts only your own rank (`Requests.fits`, `R.amount`) and no adverts (`R.advert`);
 `R.recount` re-reads the saved counts once (`db.requests.ranked`). Auto invite still uses `Invite.match` without the

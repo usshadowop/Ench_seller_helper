@@ -3,9 +3,26 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.70.0
+## 0.71.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Find whispers "On my way to you!" to the person it found (your ask of 2026-12-26).**
+
+- **Altered: the answers box's Find button now also whispers.** When the click finds them (targeted, so in sight),
+  the same click whispers them "On my way to you!". Not in sight: nothing is sent.
+- **Once per person.** Re-ping does not whisper again, and neither does finding them again within 30 minutes.
+- **Nobody the whisper list's Ping button put in the box is whispered**: they never wrote to you.
+- A refused ping still whispers: they are in sight and targeted.
+- Settings (and Options > AddOns): "Find whispers them once it has found them" (on) and its Line. An empty line
+  sends nothing.
+- Watch for: the settings window gained two rows, so at the default UI scale it now scrolls.
+- Not tested in game: that a whisper sent in the Find button's click goes out (the Trade button's thank-you goes
+  the same way). Saved settings: `findOmw` and `findOmwLine` are new.
+
+## 0.70.0
+
+Build: `9039def` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/9039defb7f933bce0f73f2e8c2d096d4c6acac74.zip))
 
 **Enchant requests counts only asks for the rank you have, and no adverts (your ask of 2026-12-26: fix the counts).**
 

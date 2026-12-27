@@ -963,7 +963,10 @@ check(W.units.target ~= nil and W.units.target.name == "Corwin", "Find targets h
 check(#W.pings == pingsBefore + 1 and W.pings[#W.pings].name == "Corwin" and W.marks.Corwin == 1, "pings him and puts the star over him")
 check(r1.why:GetText():find("Found", 1, true) and r1.name:GetText():find("Level 24", 1, true), "the row says he was found, with his level")
 check(EnchSellerHelperFind1:GetText() == "Re-ping", "(0.30.0) once found, his button reads Re-ping")
+check(#W.sent == sentBefore + 1 and lastSent().chatType == "WHISPER" and lastSent().target == "Corwin" and lastSent().msg == "On my way to you!", "(0.71.0) the click that finds him whispers him On my way to you!")
+sentBefore = sentBefore + 1
 W.click(EnchSellerHelperFind1)
+check(#W.sent == sentBefore, "(0.71.0) Re-ping does not whisper him again")
 check(#W.pings == pingsBefore + 2 and r1.why:GetText():find("pinged 2 times", 1, true), "(0.30.0) a second click pings again, and the row counts it")
 W.pingError, W.pingCooldownEnd = "You are pinging too quickly.", GetTime() + 4
 W.click(EnchSellerHelperFind1)
@@ -1030,6 +1033,29 @@ whisperIn("and me", "Ivo-Forever")
 check(#Fd.list == 4 and Fd.ui.rows[1].answer.name == "Ivo" and Fd.ui.rows[4].answer.name == "Corwin" and Fd.ui.rows[1].why:GetText():find("your /say post", 1, true), "four at most: the oldest (Dalia) goes")
 W.click(EnchSellerHelperFindDismiss1)
 check(#Fd.list == 3 and Fd.ui.rows[1].answer.name == "Hal" and not Fd.ui.rows[4]:IsShown(), "x takes one off")
+
+-- (0.71.0) Find's whisper: not to someone out of sight, not twice within Find.OMW_MINUTES, the tick and the line
+do
+	local n = #W.sent
+	whisperIn("where are you?", "Nobodynear-Forever")
+	W.units.target = nil
+	W.click(EnchSellerHelperFind1)
+	check(Fd.ui.rows[1].answer.name == "Nobodynear" and not Fd.ui.rows[1].answer.found and #W.sent == n, "(0.71.0) someone not in sight is not whispered")
+	W.click(EnchSellerHelperFindDismiss1)
+	check(Fd.omw["corwin"] ~= nil, "(0.71.0) who was told is kept")
+	check(Fd.onMyWay({ key = "corwin", name = "Corwin" }) == false and #W.sent == n, "(0.71.0) someone told already who answers again is not told twice")
+	S.open()
+	check(ESH.db.findOmw == true and ESH.db.findOmwLine == "On my way to you!", "(0.71.0) on to start with, with the owner's line")
+	W.click(EnchSellerHelperSettingsFindOmw)
+	check(ESH.db.findOmw == false and Fd.onMyWay({ key = "zed", name = "Zed" }) == false and #W.sent == n, "(0.71.0) unticked: Find whispers nobody")
+	W.click(EnchSellerHelperSettingsFindOmw)
+	check(ESH.db.findOmw == true, "(0.71.0) ticked again")
+	check(EnchSellerHelperOptionsFindOmw ~= nil and EnchSellerHelperOptionsFindOmwLine ~= nil and EnchSellerHelperSettingsFindOmwLine ~= nil, "(0.71.0) the tick and its line are in both options places")
+	ESH.db.findOmwLine = "  "
+	check(Fd.onMyWay({ key = "zed", name = "Zed" }) == false and #W.sent == n, "(0.71.0) an empty line sends nothing")
+	ESH.db.findOmwLine = "On my way to you!"
+	S.close()
+end
 
 S.open()
 W.click(EnchSellerHelperSettingsFindMark)
@@ -3386,8 +3412,9 @@ do
 	local S = ESH.Settings
 	check(EnchSellerHelperSettingsPause:GetParent() == S.content and S.content:GetParent() == S.scroll, "the options sit in a scrolling frame")
 	check(EnchSellerHelperOptionsPause:GetParent() == S.panelContent, "on the Options, AddOns page too")
+	UIParent:SetSize(1366, 1080) -- (0.71.0) the options are now taller than 85% of a 768 screen: there they scroll
 	S.open()
-	check(S.frame:GetHeight() == 30 + S.listHeight + 10 and S.frame:GetHeight() <= 768 * 0.85, "on a normal screen the window is as tall as its options")
+	check(S.frame:GetHeight() == 30 + S.listHeight + 10 and S.frame:GetHeight() <= 1080 * 0.85, "on a tall screen the window is as tall as its options")
 	S.close()
 	UIParent:SetSize(1366, 400)
 	S.open()
