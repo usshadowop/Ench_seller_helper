@@ -2,7 +2,11 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.72.0, 26 December 2026)
+## Start here (left off at 0.73.0, 26 December 2026)
+
+26 Dec, last: 0.73.0 (owner's ask) each slot's enchants run lowest to highest by the rank word in the name
+(`Enchants.rank`, `Enchants.RANK`), A to Z within a rank. Read "lowest to highest" as rank first, not grouped by
+stat; told the owner the other reading. Installed. Not seen in game.
 
 26 Dec, later still: 0.72.0 (owner's ask) a party invite from someone you whispered is declined (`Find.onInvite`,
 `DeclineGroup`), they go on top of the answers box, and the Find click whispers "No invite necessary, on my way to

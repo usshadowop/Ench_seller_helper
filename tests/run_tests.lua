@@ -134,7 +134,14 @@ local rows, count = ESH.Enchants.rows(false, "")
 local headers = {}
 for _, r in ipairs(rows) do if r.header then headers[#headers + 1] = r.header end end
 check(count == 5 and table.concat(headers, ",") == "2H Weapon,Boots,Bracer,Cloak", "the list: 5 enchants under their slots, A to Z: " .. table.concat(headers, ","))
-check(rows[3].header == "Boots" and rows[4].id == 13935 and rows[5].id == 7867, "enchants of one slot by name")
+check(rows[3].header == "Boots" and rows[4].id == 7867 and rows[5].id == 13935, "(0.73.0) enchants of one slot lowest first: Minor Agility before Agility")
+do
+	local R, got = ESH.Enchants.rank, {}
+	local names = { "Enchant Bracer - Lesser Strength", "Enchant Bracer - Minor Stamina", "Enchant Bracer - Greater Stamina", "Enchant Bracer - Inferior Stamina", "Enchant Bracer - Stamina", "Enchant Bracer - Superior Stamina", "Enchant Bracer - Lesser Deflection", "Enchant Bracer - Minor Agility" }
+	table.sort(names, function(a, b) if R(a) ~= R(b) then return R(a) < R(b) end return a < b end)
+	for i, n in ipairs(names) do got[i] = n:match("%- (.+)$") end
+	check(table.concat(got, ", ") == "Inferior Stamina, Minor Agility, Minor Stamina, Lesser Deflection, Lesser Strength, Stamina, Greater Stamina, Superior Stamina", "(0.73.0) Inferior, Minor, Lesser, no rank, Greater, Superior; A to Z within a rank: " .. table.concat(got, ", "))
+end
 rows, count = ESH.Enchants.rows(true, "")
 check(count == 7 and rows[#rows - 2].header == "Other", "All recipes: rods and oils too, under Other, last")
 rows, count = ESH.Enchants.rows(false, "agil")

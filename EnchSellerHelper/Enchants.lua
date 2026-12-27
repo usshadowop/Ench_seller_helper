@@ -544,8 +544,22 @@ end
 -- The list as the window shows it
 -------------------------------------------------------------------------------
 
+-- (0.73.0, the owner's ask) Lowest to highest: an enchant's place by the rank word in its name. The order of the
+-- words is their plain meaning, with "Inferior" under "Minor" (the owner's list: Inferior Stamina's mats cost the
+-- least); no rank word sits between Lesser and Greater. advanced, mighty and excellent are guesses: not seen in game.
+E.RANK = { inferior = 1, minor = 2, lesser = 3, greater = 5, advanced = 6, superior = 7, major = 8, mighty = 9, excellent = 10 }
+E.RANK_PLAIN = 4
+function E.rank(name)
+	local best
+	for w in tostring(name or ""):lower():gmatch("%a+") do
+		local r = E.RANK[w]
+		if r and (not best or r > best) then best = r end
+	end
+	return best or E.RANK_PLAIN
+end
+
 -- Rows in order: { header = "Boots" } then { id = recipeID, e = enchant } for each enchant under it. Groups
--- are sorted by slot (A to Z, "Other" last), enchants by name. all: rods, wands and oils too. find: only names
+-- are sorted by slot (A to Z, "Other" last), enchants by rank (E.rank, lowest first; 0.73.0), then by name. all: rods, wands and oils too. find: only names
 -- that contain this text (any case).
 function E.rows(all, find)
 	find = ESH.trim(find):lower()
@@ -563,7 +577,13 @@ function E.rows(all, find)
 	end)
 	local rows, count = {}, 0
 	for _, g in ipairs(order) do
-		table.sort(groups[g], function(a, b) return tostring(a.e.name) < tostring(b.e.name) end)
+		table.sort(groups[g], function(a, b)
+			local ra, rb = E.rank(a.e.name), E.rank(b.e.name)
+			if ra ~= rb then return ra < rb end
+			local na, nb = tostring(a.e.name), tostring(b.e.name)
+			if na ~= nb then return na < nb end
+			return a.id < b.id
+		end)
 		rows[#rows + 1] = { header = g }
 		for _, r in ipairs(groups[g]) do rows[#rows + 1] = r; count = count + 1 end
 	end

@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.72.0
+## 0.73.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Each section of the enchant list runs from the lowest enchant to the highest (your ask of 2026-12-26).**
+
+- **Altered: the order inside a section.** It was A to Z by name. It is now by rank: Inferior, Minor, Lesser, no
+  rank word, Greater, Superior, Major. Within one rank it is still A to Z. Your Bracer section now reads Inferior
+  Stamina; Minor Agility, Deflect, Spirit, Stamina; Lesser Deflection, Intellect, Stamina, Strength.
+- The sections themselves stay A to Z. The words ({bracer1} ...) keep the enchants they had.
+- The rank comes from the name, not from the skill needed to learn it: the game's recipe list does not give that.
+  "Advanced", "Mighty" and "Excellent" are placed by guess (after Greater, after Major, last).
+- Not tested in game. Saved settings: unchanged.
+
+## 0.72.0
+
+Build: `1c4d41b` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/1c4d41b55fa0886bb20736590f4705bda21cd724.zip))
 
 **A party invite from someone you whispered is declined; one Find click tells them and pings them (your ask of
 2026-12-26).**
