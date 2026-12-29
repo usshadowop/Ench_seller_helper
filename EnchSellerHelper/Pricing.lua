@@ -249,6 +249,15 @@ function Pr.price(recipeID)
 	return Pr.round(cost * (1 + pct / 100)), cost, pct, parts
 end
 
+-- (0.77.0, the owner's ask) An enchant's raw mat cost and how many you can make now, in short, coloured: "45s, make 5"
+-- (the answers box's Cast buttons, the whisper list's tooltips). The raw cost, not your price: it is what a cast costs you.
+function Pr.costAndCount(recipeID)
+	local cost = Pr.cost(recipeID)
+	local n = ESH.Enchants.count(recipeID)
+	return (cost and ("|cffffd100" .. Pr.money(cost) .. "|r") or "|cff999999no price|r") .. ", "
+		.. (not n and "|cff999999make ?|r" or n > 0 and ("|cff40ff40make %d|r"):format(n) or "|cffff6060make 0|r")
+end
+
 -- (0.45.0, the owner's call) Settings' "Price modifier" tick (db.priceModifier): ticked, {price} in a line is the
 -- mat cost with the cut (the enchant's own percent in its Price box, else the universal cut), as before 0.45.0; not
 -- ticked, {price} is the raw scanned mat cost, and {diff} / {pct} say "the same as" / "0%" to match.

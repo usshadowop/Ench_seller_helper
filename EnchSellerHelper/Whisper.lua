@@ -304,7 +304,8 @@ do
 	enchant.text = et
 	Tip(enchant, function()
 		local msg, why = Wh.recipeID and ESH.buildMessage(Wh.recipeID, "WHISPER")
-		return msg and ("A click on a name whispers:\n|cffffffff" .. msg .. "|r") or ("Will not send: " .. tostring(why))
+		local costs = msg and Wh.costLines(msg) or {}
+		return msg and ("A click on a name whispers:\n|cffffffff" .. msg .. "|r" .. (#costs > 0 and ("\n\n" .. table.concat(costs, "\n")) or "")) or ("Will not send: " .. tostring(why))
 	end)
 	ui.enchant = enchant
 
@@ -491,6 +492,16 @@ function Wh.levelText(level)
 	return level > 0 and tostring(math.floor(level)) or ""
 end
 
+-- (0.77.0, the owner's ask) for a tooltip: each enchant a line links, with its mat cost and how many you can make
+function Wh.costLines(msg)
+	local out = {}
+	for _, id in ipairs(ESH.linkIDs(msg)) do
+		local e = ESH.Enchants.get(id)
+		out[#out + 1] = (ESH.Given and ESH.Given.short(e.name) or e.name) .. ": " .. ESH.Pricing.costAndCount(id)
+	end
+	return out
+end
+
 local function RowTip(row)
 	local p = row.person
 	if not p then return end
@@ -517,6 +528,7 @@ local function RowTip(row)
 			or (ESH.priceOf(id) and "Click to whisper them the price line:") or "Click to whisper them this enchant's message:", 0.6, 1, 0.6, true)
 		if msg then
 			GameTooltip:AddLine(msg, 1, 1, 1, true)
+			for _, l in ipairs(Wh.costLines(msg)) do GameTooltip:AddLine(l, 0.8, 0.8, 0.8, true) end
 		else
 			GameTooltip:AddLine("Will not send: " .. tostring(why or "pick an enchant first"), 1, 0.38, 0.38, true)
 		end

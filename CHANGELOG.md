@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.76.0
+## 0.77.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**What an enchant costs and how many you can make, in the answers box (your ask of 2026-12-29).**
+
+- Under each **Cast** button in the answers box: the materials for one cast at auction house prices, and how many you
+  can make right now, such as "45s 20c, make 5". Red "make 0" when you are out; "no price" when a material has none.
+- It is the raw mat cost, what the cast costs you. Hover the button for your price with the cut as well.
+- The whisper list shows the same for each enchant in the line: hover a name, or the "Sends:" line at the top.
+- Each person's row in the answers box is a little taller (14).
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.76.0
+
+Build: `39e7cc1` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/39e7cc1f73869c58078411559080091ddaa39bb4.zip))
 
 **A cost limit for Auto mode (your ask of 2026-12-28).**
 

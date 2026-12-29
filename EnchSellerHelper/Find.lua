@@ -55,8 +55,9 @@ F.PING = "3"        -- /ping's "On My Way" (SlashCommandsOverrides.lua: "3" = En
 F.ERROR_SECONDS = 2 -- a PING_SYSTEM_ERROR this soon after a Find click belongs to that click
 F.list = {}         -- { key, name, short, text, why, class, at, found, pings, pingError, pingRetry }
 
-local WIDTH, ROW_H, TOP = 520, 92, -30 -- (0.34.0: 40 wider for Gave, 40 taller for the Gave line and Cast buttons;
-                                        -- 0.63.0: 100 wider, so three Cast buttons with their skill-up arrows fit)
+local WIDTH, ROW_H, TOP = 520, 106, -30 -- (0.34.0: 40 wider for Gave, 40 taller for the Gave line and Cast buttons;
+                                        -- 0.63.0: 100 wider, so three Cast buttons with their skill-up arrows fit;
+                                        -- 0.77.0: 14 taller, for the cost and count under each Cast button)
 F.CASTS = 3         -- (0.34.0) Cast buttons per row
 F.CAST_W, F.CAST_X, F.CAST_GAP = 150, 34, 4 -- (0.63.0) each Cast button's width, the first one's x, the gap between
 F.toldIDs = {}      -- (0.34.0) [key] = the enchants (ids) the last whisper you sent them linked
@@ -331,8 +332,11 @@ local function Paint(row)
 				fs:SetJustifyH("LEFT")
 				fs:SetWordWrap(false)
 			end
+			b.cost:SetText(ESH.Pricing.costAndCount(id)) -- (0.77.0)
+			b.cost:Show()
 			b:Show()
 		else
+			b.cost:Hide()
 			b:Hide()
 		end
 	end
@@ -401,6 +405,14 @@ for i = 1, F.ROWS do
 		b.skill = ESH.makeSkill(b)
 		b.skill:SetPoint("LEFT", b, "LEFT", 2, 0)
 		b.skill:Hide()
+		-- (0.77.0, the owner's ask) under the button: what one cast costs in materials, and how many you can make
+		local cost = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		cost:SetPoint("TOPLEFT", F.CAST_X + (c - 1) * (F.CAST_W + F.CAST_GAP) + 8, -89)
+		cost:SetWidth(F.CAST_W - 8)
+		cost:SetJustifyH("LEFT")
+		cost:SetWordWrap(false)
+		cost:Hide()
+		b.cost = cost
 		b:SetScript("OnClick", function(self) if self.id then ESH.Enchants.cast(self.id) end end)
 		Tip(b, function(self)
 			local e = self.id and ESH.Enchants.get(self.id)
@@ -411,6 +423,12 @@ for i = 1, F.ROWS do
 			local look = d and ESH.Enchants.SKILL_UP[d]
 			local skill = look and ("\n\n" .. ("|cff%02x%02x%02x"):format(look.rgb[1] * 255, look.rgb[2] * 255, look.rgb[3] * 255) .. look.what .. ".|r")
 				or "\n\n|cff999999No skill-up from it now.|r"
+			-- (0.77.0) the mat cost and your price, or why there is none
+			local price, raw, pct = ESH.Pricing.price(self.id)
+			local money = price and ("Materials for one cost %s; your price is %s (%s)."):format(ESH.Pricing.money(raw), ESH.Pricing.money(price), ESH.Pricing.cutNote(pct))
+				or ("No cost: %s."):format(tostring(raw))
+			local n = ESH.Enchants.count(self.id)
+			skill = "\n\n" .. money .. (n and ("\nYou can make %d now."):format(n) or "\nOpen your Enchanting window once to count how many you can make.") .. skill
 			return ("Casts %s, as Cast in the main window: the cursor then waits for the item, in your bags or the trade window's \"Will not be traded\" slot.%s\n\nYou offered it in your whisper to them.%s%s"):format(
 				e.name, ESH.Enchants.windowOpen() and "" or " Enchanting is closed: Cast opens it, casts, and closes it again.",
 				given and " |cff66ccffMarked as given to them.|r" or "", skill)

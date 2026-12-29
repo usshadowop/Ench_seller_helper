@@ -2046,6 +2046,36 @@ do
 		F.paint()
 		check(F.CAST_X + F.CASTS * F.CAST_W + (F.CASTS - 1) * F.CAST_GAP <= row:GetWidth(), "(0.63.0) three Cast buttons fit side by side in a row, with gaps")
 	end
+	-- (0.77.0, the owner's ask) the mat cost and how many you can make, under each Cast button
+	do
+		local E, P = ESH.Enchants, ESH.Pricing
+		local oldCount, oldMat = E.count, P.matPrice
+		local n = 5
+		E.count = function() return n end
+		P.matPrice = function() return 1000, "own" end
+		F.paint()
+		local c = row.casts[1]
+		local want = P.money(P.cost(7867))
+		check(c.cost:IsShown() and c.cost:GetText():find(want, 1, true) and c.cost:GetText():find("make 5", 1, true), "(0.77.0) under Cast: the mat cost and how many you can make: " .. tostring(c.cost:GetText()))
+		check(not row.casts[2].cost:IsShown(), "(0.77.0) nothing under a hidden Cast button")
+		W.tooltipLines = {}
+		c:GetScript("OnEnter")(c)
+		local tip = table.concat(W.tooltipLines, "\n")
+		check(tip:find("Materials for one cost " .. want, 1, true) and tip:find("You can make 5 now", 1, true), "(0.77.0) and its tooltip has both, with your price")
+		local lines = wh.costLines("try " .. L(7418) .. " or " .. L(7867))
+		check(#lines == 2 and lines[2]:find(want, 1, true) and lines[2]:find("make 5", 1, true), "(0.77.0) the whisper list's tooltip lists each enchant the line links")
+		n = 0
+		P.matPrice = function() return nil end
+		F.paint()
+		check(c.cost:GetText():find("no price", 1, true) and c.cost:GetText():find("make 0", 1, true), "(0.77.0) no price and none to make are said")
+		c:GetScript("OnEnter")(c)
+		n = nil
+		F.paint()
+		check(c.cost:GetText():find("make ?", 1, true), "(0.77.0) a count that is not known is a ?")
+		c:GetScript("OnEnter")(c)
+		E.count, P.matPrice = oldCount, oldMat
+		F.paint()
+	end
 	W.crafted = {}
 	W.click(row.casts[1])
 	check((#W.crafted > 0 and W.crafted[#W.crafted].id == 7867) or (ESH.Enchants.pending and ESH.Enchants.pending.id == 7867), "Cast casts it, as the main window's Cast")
