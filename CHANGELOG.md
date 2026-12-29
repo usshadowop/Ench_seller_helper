@@ -10,8 +10,7 @@ Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/ar
 **A Restock window: type how many casts of each enchant you want materials for, and buy what is short at the
 auction house, one press per purchase (your ask of 2026-12-28).**
 
-- **Open it:** the new **Restock** button on the main window, or `/esh restock`. A new file, so restart the game
-  once (a /reload does not load a new file).
+- **Open it:** the new **Restock** button on the main window, or `/esh restock`. A /reload is enough.
 - **Top list, your enchants:** a **Casts** box beside each. 3 beside Boots - Minor Agility means "hold the
   materials for 3 of them". Find and "Only with a number" narrow the list; the wheel scrolls it. The numbers are kept
   per character.
