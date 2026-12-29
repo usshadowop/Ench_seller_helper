@@ -1828,7 +1828,7 @@ do
 		check(fn ~= nil and pcall(fn) and pcall(fn), name .. " runs (twice: open and close)")
 		check(#W.sent == sent, name .. " sends nothing")
 	end
-	check(n == 5 and type(BINDING_HEADER_ENCHSELLERHELPER) == "string", "five bindings under the addon's header (0.52.0: two for auto invite)")
+	check(n == 6 and type(BINDING_HEADER_ENCHSELLERHELPER) == "string", "six bindings under the addon's header (0.52.0: two for auto invite; 0.74.0: Restock's Buy)")
 end
 
 print("== the class code beside each name (0.35.0)")
@@ -2494,6 +2494,258 @@ do
 	Pr.close()
 	ESH.char.enchants[7454].reagents = nil
 	ESH.db.ahScan = {}
+end
+
+print("== the Restock window (0.74.0)")
+do
+	local Pr, S, R = ESH.Pricing, ESH.Scan, ESH.Restock
+	local function matRow(name) for _, r in ipairs(R.ui.mats) do if r.name:IsShown() and r.name:GetText() == name then return r end end end
+	local function enchRow(id) for _, r in ipairs(R.ui.ench) do if r.name:IsShown() and r.id == id then return r end end end
+	local function lineOf(id) for _, l in ipairs(R.lines()) do if l.id == id then return l end end end
+	-- 7418: 1 Strange Dust; 7867: 6 Strange Dust + 2 Lesser Magic Essence; 7454: 1 Empty Vial + 1 Lesser Magic Essence
+	W.fire("AUCTION_HOUSE_CLOSED")
+	win.frame:Hide(); S.close()
+	local kept = {}
+	for id, e in pairs(ESH.char.enchants) do kept[id] = e.reagents end
+	ESH.char.enchants[7418].reagents = { { items = { 10940 }, need = 1 } }
+	ESH.char.enchants[7867].reagents = { { items = { 10940 }, need = 6 }, { items = { 10938 }, need = 2 } }
+	ESH.char.enchants[7454].reagents = { { items = { 3371 }, need = 1 }, { items = { 10938 }, need = 1 } }
+	W.itemNames[3371] = "Empty Vial"
+	ESH.db.matPrices, ESH.db.ahScan, ESH.db.restockCap, ESH.db.restockOverPct = {}, {}, nil, nil
+	ESH.char.restock, ESH.char.restockMail = nil, nil
+	_G.TSM_API = nil
+	W.bags = { [10940] = 5 }
+	W.money = 100000
+	W.itemLevels = { [10940] = 15, [10938] = 20, [3371] = 5 }
+	W.ah.searches, W.ah.queries, W.ah.started, W.ah.confirmed, W.ah.cancelled = {}, {}, {}, {}, 0
+
+	check(type(EnchSellerHelperRestockButton) == "table" and not R.isOpen(), "the main window has a Restock button; the window starts closed")
+	W.slash("restock")
+	check(R.isOpen(), "/esh restock opens it")
+	check(R.ui.matEmpty:GetText():find("Type a number of casts", 1, true) ~= nil and #R.lines() == 0, "no numbers yet: no materials, and it says what to do")
+	check(enchRow(7418) and enchRow(7867) and enchRow(7454) and enchRow(7418).casts:GetText() == "", "every enchant on the list has a Casts box, empty to start with")
+
+	-- type the casts: 3 of 7418, 2 of 7867
+	W.type(enchRow(7418).casts, "3")
+	W.type(enchRow(7867).casts, "2")
+	check(R.casts(7418) == 3 and R.casts(7867) == 2 and ESH.char.restock[7454] == nil, "a typed number is kept per character")
+	local dust, ess = lineOf(10940), lineOf(10938)
+	check(#R.lines() == 2 and dust.need == 15 and dust.have == 5 and dust.left == 10, "Strange Dust: 3 x 1 + 2 x 6 = 15 needed, 5 held, 10 to buy")
+	check(ess.need == 4 and ess.have == 0 and ess.left == 4, "Lesser Magic Essence: 2 x 2 = 4 to buy")
+	check(dust.status == "nocap" and matRow("Strange Dust").status:GetText():find("type a most", 1, true) ~= nil, "no price anywhere yet: the line asks for a most")
+	check(R.ui.next:GetText():find("Open the auction house", 1, true) ~= nil and not EnchSellerHelperRestockBuy:IsEnabled(), "away from the auction house: Buy is off and the window says why")
+	W.click(EnchSellerHelperRestockOnly)
+	check(enchRow(7454) == nil and enchRow(7418) ~= nil, "Only with a number: the others leave the list")
+	W.click(EnchSellerHelperRestockOnly)
+
+	-- the auction house opens with only this window open: the materials are scanned (priced out)
+	W.ah.listed = { [10940] = { level = 15, minPrice = 40, totalQuantity = 300 }, [10938] = { level = 20, minPrice = 130, totalQuantity = 12 } }
+	W.ah.rows = { [10940] = { level = 15, { 40, 6 }, { 45, 100 }, { 80, 200 } }, [10938] = { level = 20, { 130, 12 } } }
+	W.fire("AUCTION_HOUSE_SHOW")
+	W.run(1)
+	check(#W.ah.searches == 1 and not W.ah.searches[1].hw and #W.ah.queries == 0, "open at the auction house: the AH mats scan runs by itself, and no listing is read while it is out")
+	W.answerAH()
+	dust = lineOf(10940)
+	check(dust.low == 40 and dust.cap == 50 and dust.typed == false and dust.status == "buy", "the scan prices it: lowest 40c, pay at most 25% over that (50c), buy")
+	check(matRow("Strange Dust").low:GetText() == "40c" and matRow("Strange Dust").cap:GetText() == "50c", "the row shows the lowest price and the most")
+	check(R.ui.total:GetText():find("To buy: 14 units of 2 materials, about 9s 20c", 1, true) ~= nil, "the total: 10 x 40c + 4 x 1s 30c: " .. tostring(R.ui.total:GetText()))
+
+	-- the next line's listings are read before any press
+	W.run(1)
+	local q = W.ah.queries[1]
+	check(#W.ah.queries == 1 and q.id == 10938 and q.level == 20 and not q.refresh and not q.hw, "then the first line still short (by name) has its listings read: one search, with the item's level")
+	check(R.ui.next:GetText():find("Reading the listings of Lesser Magic Essence", 1, true) ~= nil, "the window says what it is reading")
+	W.press(function() R.press() end)
+	check(#W.ah.started == 0 and lastChat("still reading the listings") ~= nil, "a press while the read is out buys nothing and says so")
+	W.answerRows()
+	check(R.prep and R.prep.id == 10938 and R.prep.qty == 4 and R.prep.maxTotal == 4 * 162, "the rows decide: 4 essences, at most 4 x 1s 62c")
+	check(R.ui.next:GetText():find("4 Lesser Magic Essence for about 5s 20c", 1, true) ~= nil, "and the window says what a press would buy: " .. tostring(R.ui.next:GetText()))
+	W.run(2)
+	check(#W.ah.queries == 1, "a ready decision is not read again at once")
+
+	-- the press: one purchase, inside the click, confirmed on its quote
+	W.click(EnchSellerHelperRestockBuy)
+	local p = W.ah.started[1]
+	check(#W.ah.started == 1 and p.id == 10938 and p.qty == 4 and p.hw, "Buy: one StartCommoditiesPurchase for 4, inside the click")
+	check(#W.ah.confirmed == 0, "nothing is confirmed before the quote")
+	W.click(EnchSellerHelperRestockBuy)
+	check(#W.ah.started == 1, "a second click while it is on its way buys nothing")
+	W.run(1)
+	check(#W.ah.queries == 1, "and nothing is read while a purchase is on its way")
+	W.quote()
+	check(#W.ah.confirmed == 1 and W.ah.confirmed[1].qty == 4 and W.ah.cancelled == 0, "the quote is within the most: confirmed")
+	W.purchased(true)
+	check(ESH.char.restockMail[10938] == 4 and lineOf(10938).left == 0 and lineOf(10938).status == "mail", "bought: 4 in the mail, nothing left to buy of it")
+	check(lastChat("bought 4 Lesser Magic Essence for 5s 20c (1s 30c each)") ~= nil, "chat says what was bought and for how much")
+	local logged = false
+	for _, e in ipairs(ESH.db.log) do if e.k == "gold" and e.m:find("bought 4 Lesser Magic Essence", 1, true) then logged = true end end
+	check(logged, "and the log has it (Gold)")
+
+	-- the next line: only the units at or under the most, and 90% of them when that is all there is
+	W.run(1)
+	check(#W.ah.queries == 2 and W.ah.queries[2].id == 10940, "the next line is read: Strange Dust")
+	W.answerRows()
+	check(R.prep.id == 10940 and R.prep.qty == 10 and R.prep.expect == 6 * 40 + 4 * 45, "10 dust: 6 at 40c and 4 at 45c; the 80c ones are over the most")
+	W.ah.rows[10940] = { level = 15, { 40, 6 }, { 80, 200 } }
+	R.prep = nil
+	W.run(1)
+	check(W.ah.queries[#W.ah.queries].id == 10940 and W.ah.queries[#W.ah.queries].refresh, "read again: a refresh, since the client holds its rows")
+	W.answerRows()
+	check(R.prep.qty == 5, "only 6 under the most and 10 wanted: 5 asked for (90%: a purchase is all or nothing)")
+	-- the listings move before the quote: over the most, so it is cancelled
+	W.click(EnchSellerHelperRestockBuy)
+	W.ah.rows[10940] = { level = 15, { 80, 200 } }
+	W.quote()
+	check(#W.ah.confirmed == 1 and W.ah.cancelled == 1 and R.inflight == nil, "a quote over units x the most is cancelled, not confirmed")
+	check(lastChat("not bought") ~= nil and (ESH.char.restockMail[10940] or 0) == 0, "and it says so; nothing counted as bought")
+	W.run(1)
+	W.answerRows()
+	check(R.prep == nil and lineOf(10940).low == 80 and lineOf(10940).status == "over", "read again: 80c now, over the most, so the line waits")
+	check(R.ui.next:GetText():find("Nothing listed at or under what you pay at most", 1, true) ~= nil, "the window says nothing is cheap enough")
+	local reads = #W.ah.queries
+	W.run(10)
+	check(#W.ah.queries == reads, "a line over its most is not read over and over")
+	W.click(EnchSellerHelperRestockBuy)
+	check(#W.ah.started == 2 and lastChat("nothing listed at or under") ~= nil, "Buy then buys nothing and says why")
+
+	-- a most typed in the line's box
+	local row = matRow("Strange Dust")
+	row.cap:SetFocus()
+	W.type(row.cap, "1s")
+	row.cap._scripts.OnEnterPressed(row.cap)
+	check(ESH.db.restockCap[10940] == 100 and lineOf(10940).cap == 100 and lineOf(10940).typed and lineOf(10940).status == "buy", "Pay at most typed (1s): kept, and the line buys again")
+	W.run(1)
+	W.answerRows()
+	check(R.prep and R.prep.qty == 10 and R.prep.maxTotal == 1000, "10 at up to 1s each")
+	-- a failed purchase: errors for a moment, then again
+	W.click(EnchSellerHelperRestockBuy)
+	W.quote()
+	W.purchased(false)
+	check(R.inflight == nil and lastChat("failed") ~= nil and (ESH.char.restockMail[10940] or 0) == 0, "the purchase failed: said, nothing counted")
+	check(R.busy(true) == "ours", "right after a failure nothing goes out (the house answers errors for about 0.3 s)")
+	W.run(1)
+	W.answerRows()
+	W.click(EnchSellerHelperRestockBuy)
+	W.quote()
+	W.purchased(true)
+	check(ESH.char.restockMail[10940] == 10 and R.total() == 0, "bought on the next press: 10 in the mail, nothing left to buy")
+	check(R.ui.next:GetText() == "Nothing left to buy.", "the window says so")
+	local bought = #W.ah.started
+	W.click(EnchSellerHelperRestockBuy)
+	check(#W.ah.started == bought and lastChat("nothing left to buy") ~= nil, "Buy with nothing left buys nothing")
+
+	-- the gate: closed, Item Sniper scanning, the mouse on the game's window
+	W.type(enchRow(7418).casts, "20")
+	check(lineOf(10940).left == 17, "more casts wanted: 32 needed, 5 held, 10 in the mail, 17 to buy")
+	reads = #W.ah.queries
+	W.ah.ready = false
+	W.run(1)
+	check(#W.ah.queries == reads and R.ui.next:GetText():find("the auction house is busy", 1, true) ~= nil, "the gate closed: no read, and the window says it waits")
+	W.ah.ready = true
+	_G.ItemSniper = { IsScanning = function() return true end }
+	W.run(1)
+	check(#W.ah.queries == reads and R.busy(true) == "itemsniper", "Item Sniper scanning: nothing goes out, not for a press either")
+	W.click(EnchSellerHelperRestockBuy)
+	check(#W.ah.queries == reads and lastChat("Item Sniper is scanning") ~= nil, "the press says who it waits for")
+	_G.ItemSniper = nil
+	_G.AuctionHouseFrame = CreateFrame("Frame", nil, UIParent)
+	local inside = CreateFrame("Frame", nil, AuctionHouseFrame)
+	function GetMouseFoci() return { inside } end
+	W.run(1)
+	check(#W.ah.queries == reads and R.busy(false) == "hand" and R.busy(true) == nil, "the mouse on the game's auction house window: no read of its own, a press still goes")
+	GetMouseFoci = nil
+	_G.AuctionHouseFrame = nil
+	W.run(1)
+	check(#W.ah.queries == reads + 1, "then it reads")
+	W.answerRows()
+
+	-- an item that does not stack is left to the player
+	W.ah.gear = { [3371] = true }
+	W.type(enchRow(7454).casts, "1")
+	R.prep = nil
+	ESH.db.restockCap[10940] = 1
+	ESH.db.restockCap[3371] = 100
+	W.ah.listed[3371] = { level = 5, minPrice = 4, totalQuantity = 80 }
+	W.click(EnchSellerHelperRestockScan)
+	W.run(1)
+	W.answerAH()
+	reads = #W.ah.queries
+	W.run(1)
+	local vialReads = 0
+	for i = reads + 1, #W.ah.queries do if W.ah.queries[i].id == 3371 then vialReads = vialReads + 1 end end
+	check(lineOf(3371).status == "hand" and vialReads == 0 and W.ah.queries[#W.ah.queries].id == 10938, "a material that does not stack: not read, marked to buy by hand, and the next line is read instead")
+	W.answerRows()
+	W.ah.gear = nil
+	R.notStackable = {}
+
+	-- the mail: taken units leave the Mail column
+	check(lineOf(10938).mail == 4, "(4 essences are in the mail)")
+	W.fire("MAIL_SHOW")
+	W.bags[10938] = 3
+	W.fire("BAG_UPDATE_DELAYED")
+	check(ESH.char.restockMail[10938] == 1 and lineOf(10938).have == 3 and lineOf(10938).left == 1, "3 taken from the mail: 1 still in it; 5 needed now, so 1 to buy")
+	W.bags[10938] = 4
+	W.fire("BAG_UPDATE_DELAYED")
+	W.fire("MAIL_CLOSED")
+	check(ESH.char.restockMail[10938] == nil, "all taken: the Mail column is empty for it")
+	W.bags[10940] = 9
+	W.fire("BAG_UPDATE_DELAYED")
+	check(ESH.char.restockMail[10940] == 10, "bags changing away from the mailbox do not touch it")
+	W.click(EnchSellerHelperRestockMailTaken)
+	check(next(ESH.char.restockMail) == nil, "Mail taken empties the column by hand")
+
+	-- the percent
+	ESH.db.restockCap = {}
+	R.ui.pct:SetFocus()
+	W.type(R.ui.pct, "50")
+	R.ui.pct._scripts.OnEnterPressed(R.ui.pct)
+	check(R.overPct() == 50 and lineOf(10938).cap == 195, "the percent box: 50% over 1s 30c is 1s 95c")
+	_G.TSM_API = { GetCustomPriceValue = function(_, item) if item == "i:10938" then return 100 end end }
+	check(lineOf(10938).cap == 150, "TSM's market price comes before the scan's lowest as the usual price")
+	ESH.db.matPrices[10938] = 80
+	check(lineOf(10938).cap == 120, "and a price you typed in a Price box before both")
+	ESH.db.matPrices, _G.TSM_API = {}, nil
+	ESH.db.restockOverPct = nil
+
+	-- the key, the window closed, paused
+	local started = #W.ah.started
+	R.prep = nil
+	W.run(1); W.answerRows()
+	W.press(function() EnchSellerHelper_RestockBuy("up") end)
+	check(#W.ah.started == started, "the key: nothing on the key going up")
+	if R.prep then
+		W.press(function() EnchSellerHelper_RestockBuy("down") end)
+		check(#W.ah.started == started + 1, "the key buys as the button does")
+		W.quote(); W.purchased(true)
+	end
+	R.close()
+	reads, started = #W.ah.queries, #W.ah.started
+	W.run(30)
+	W.press(function() EnchSellerHelper_RestockBuy("down") end)
+	check(#W.ah.queries == reads and #W.ah.started == started, "with the window closed nothing is read and the key does nothing")
+	R.open()
+	ESH.setPaused(true, true)
+	check(not R.isOpen(), "paused: the window closes")
+	W.run(30)
+	W.press(function() R.press() end)
+	check(#W.ah.queries == reads and #W.ah.started == started, "paused: nothing is read or bought")
+	ESH.setPaused(false, true)
+	check(R.isOpen(), "resumed: it is back")
+
+	-- Clear casts, and the slash words
+	W.click(EnchSellerHelperRestockClear)
+	check(next(ESH.char.restock) == nil and #R.lines() == 0, "Clear casts takes every number off")
+	R.setCasts(7418, 2)
+	W.slash("restock clear")
+	check(R.casts(7418) == 0, "/esh restock clear does the same")
+	W.fire("AUCTION_HOUSE_CLOSED")
+	R.close()
+	S.close()
+	W.bags, W.itemLevels = {}, { [10940] = 15, [10938] = 20 }
+	for id, e in pairs(ESH.char.enchants) do e.reagents = kept[id] end
+	ESH.db.ahScan, ESH.db.restockCap = {}, {}
+	W.ah.searches = {}
+	check(#W.violations == 0, "no purchase was ever started outside a click")
 end
 
 print("== the universal cut in Settings, {cut} / [cut] and the Cut button (0.27.0, 0.29.0)")

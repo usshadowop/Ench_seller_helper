@@ -196,7 +196,8 @@ function S.read(full)
 	for _, r in ipairs(rows) do
 		local key = r.itemKey
 		local id = key and key.itemID
-		if id and uses[id] and (tonumber(r.totalQuantity) or 0) > 0 and (tonumber(r.minPrice) or 0) > 0 then
+		-- (0.74.0) a minPrice of 1e11 or more is no price [game: wow_addon_notes quick start, section 5]
+		if id and uses[id] and (tonumber(r.totalQuantity) or 0) > 0 and (tonumber(r.minPrice) or 0) > 0 and r.minPrice < 1e11 then
 			h.prices[id] = { p = r.minPrice, n = r.totalQuantity, t = now }
 			if key.itemLevel and key.itemLevel > 0 then h.levels[id] = key.itemLevel end
 			seen[id] = true
@@ -272,7 +273,8 @@ do
 		nextAt = t + 0.5
 		if not ESH.db then return end
 		if job then S.step() return end
-		if S.ahOpen and not S.visited and ESH.Window and ESH.Window.isShown() then
+		-- (0.74.0) the Restock window open at the auction house starts the visit's scan too
+		if S.ahOpen and not S.visited and ((ESH.Window and ESH.Window.isShown()) or (ESH.Restock and ESH.Restock.isOpen())) then
 			S.visited = true
 			if not S.recent() then S.start() end
 		end

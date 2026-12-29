@@ -671,6 +671,73 @@ function W.answerAH()
 	end
 	W.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 end
+-- (0.74.0, the Restock window) one item's price rows and a commodity purchase [doc: AuctionHouseDocumentation.lua,
+-- forever branch; the order of events and the timings are the game's as wow_addon_notes quick start section 5 has them]:
+-- SendSearchQuery(itemKey, sorts, separateOwnerItems) and RefreshCommoditySearchResults(itemID) (only for a key
+-- HasSearchResults says is held), answered by COMMODITY_SEARCH_RESULTS_UPDATED(itemID) while the rows are still
+-- empty and then COMMODITY_SEARCH_RESULTS_RECEIVED [game]; GetNumCommoditySearchResults(itemID) /
+-- GetCommoditySearchResultInfo(itemID, i) -> { unitPrice, quantity, numOwnerItems }. StartCommoditiesPurchase(itemID,
+-- qty) is HasRestrictions; its quote is COMMODITY_PRICE_UPDATED(unitPrice, totalPrice), from the cheapest rows; then
+-- ConfirmCommoditiesPurchase (not restricted) or CancelCommoditiesPurchase; COMMODITY_PURCHASE_SUCCEEDED / _FAILED.
+-- A key with the wrong level answers no rows (Forever files commodities under the item's level [game]).
+-- W.ah.rows[id] = { level, { unitPrice, quantity }, ... } is what is listed; W.ah.queries every search or refresh
+-- { id, level, refresh, hw }; W.answerRows() answers the last; W.ah.started / confirmed / cancelled the purchase
+-- calls; W.quote() sends the quote of the last start; W.purchased(ok) its end (the units go to W.mail, not the bags).
+W.ah.rows, W.ah.queries, W.ah.held, W.ah.got = {}, {}, {}, {}
+W.ah.started, W.ah.confirmed, W.ah.cancelled = {}, {}, 0
+W.mail = {}
+C_AuctionHouse.SendSearchQuery = function(key, sorts, separate)
+	W.ah.queries[#W.ah.queries + 1] = { id = key.itemID, level = key.itemLevel, refresh = false, hw = W.hw }
+	W.ah.got[key.itemID] = nil
+end
+C_AuctionHouse.RefreshCommoditySearchResults = function(id)
+	W.ah.queries[#W.ah.queries + 1] = { id = id, level = W.ah.held[id], refresh = true, hw = W.hw }
+	W.ah.got[id] = nil
+end
+C_AuctionHouse.HasSearchResults = function(key) return W.ah.held[key.itemID] == key.itemLevel end
+C_AuctionHouse.GetNumCommoditySearchResults = function(id) return #(W.ah.got[id] or {}) end
+C_AuctionHouse.GetCommoditySearchResultInfo = function(id, i) return (W.ah.got[id] or {})[i] end
+C_AuctionHouse.GetItemKeyInfo = function(key) if W.ah.gear and W.ah.gear[key.itemID] then return { isCommodity = false } end return { isCommodity = true } end
+function W.answerRows()
+	local q = W.ah.queries[#W.ah.queries]
+	if not q then return end
+	W.fire("COMMODITY_SEARCH_RESULTS_UPDATED", q.id) -- (named while its rows are still empty [game])
+	local listed, rows = W.ah.rows[q.id], {}
+	if listed and listed.level == q.level then
+		for _, r in ipairs(listed) do rows[#rows + 1] = { unitPrice = r[1], quantity = r[2], numOwnerItems = r[3] or 0 } end
+		table.sort(rows, function(a, b) return a.unitPrice < b.unitPrice end)
+	end
+	W.ah.got[q.id] = rows
+	W.ah.held = { [q.id] = q.level }
+	W.fire("COMMODITY_SEARCH_RESULTS_RECEIVED")
+end
+C_AuctionHouse.StartCommoditiesPurchase = function(id, qty)
+	restricted("StartCommoditiesPurchase")
+	W.ah.started[#W.ah.started + 1] = { id = id, qty = qty, hw = W.hw }
+end
+C_AuctionHouse.ConfirmCommoditiesPurchase = function(id, qty) W.ah.confirmed[#W.ah.confirmed + 1] = { id = id, qty = qty } end
+C_AuctionHouse.CancelCommoditiesPurchase = function() W.ah.cancelled = W.ah.cancelled + 1 end
+-- the quote of the last purchase started: the cheapest units listed now (nil rows: no price)
+function W.quote()
+	local p = W.ah.started[#W.ah.started]
+	local listed = p and W.ah.rows[p.id]
+	local rows, left, total = {}, p and p.qty or 0, 0
+	for _, r in ipairs(listed or {}) do rows[#rows + 1] = r end
+	table.sort(rows, function(a, b) return a[1] < b[1] end)
+	for _, r in ipairs(rows) do
+		local take = math.min(left, r[2])
+		total, left = total + take * r[1], left - take
+	end
+	if not p or left > 0 then W.fire("COMMODITY_PRICE_UNAVAILABLE") return end
+	W.fire("COMMODITY_PRICE_UPDATED", math.floor(total / p.qty), total)
+end
+function W.purchased(ok)
+	local c = W.ah.confirmed[#W.ah.confirmed]
+	if ok and c then
+		W.mail[c.id] = (W.mail[c.id] or 0) + c.qty
+		W.fire("COMMODITY_PURCHASE_SUCCEEDED")
+	else W.fire("COMMODITY_PURCHASE_FAILED") end
+end
 Enum.AuctionHouseSortOrder = { Price = 0, Name = 1 }
 Enum.RecipeRequirementType = { SpellFocus = 0, Totem = 1, Area = 2 } -- (0.66.0) [doc: TradeSkillUITypesDocumentation, forever branch]
 

@@ -2,7 +2,15 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.73.0, 26 December 2026)
+## Start here (left off at 0.74.0, 28 December 2026)
+
+28 Dec: 0.74.0 (owner's ask) the Restock window (`Restock.lua`, the Restock button, `/esh restock`): casts per enchant,
+the materials short, priced by the AH mats scan, bought one press at a time under a most (Crafting Buddy's `Order.lua`
+cut down to commodities). Read "how many of each" as casts of each enchant to hold materials for, not units of each
+material. The addon now buys at the auction house: it stands back for `ItemSniper.IsScanning()` (ADDON-MAP sections
+1, 3, 4). Purchases log under Gold (a 13th log kind would not fit the Log window's two rows of six). `db.restockCap`,
+`db.restockOverPct` are also saved (account-wide). Not seen in game: any of it; `GetItemCount(id, true)` counting the
+bank; the mail count falling; the narrowed main window buttons. Not asked: S31 (records while paused) for purchases.
 
 26 Dec, last: 0.73.0 (owner's ask) each slot's enchants run lowest to highest by the rank word in the name
 (`Enchants.rank`, `Enchants.RANK`), A to Z within a rank. Read "lowest to highest" as rank first, not grouped by

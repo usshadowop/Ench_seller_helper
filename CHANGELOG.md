@@ -3,9 +3,43 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.73.0
+## 0.74.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A Restock window: type how many casts of each enchant you want materials for, and buy what is short at the
+auction house, one press per purchase (your ask of 2026-12-28).**
+
+- **Open it:** the new **Restock** button on the main window, or `/esh restock`. A new file, so restart the game
+  once (a /reload does not load a new file).
+- **Top list, your enchants:** a **Casts** box beside each. 3 beside Boots - Minor Agility means "hold the
+  materials for 3 of them". Find and "Only with a number" narrow the list; the wheel scrolls it. The numbers are kept
+  per character.
+- **Bottom list, the materials:** Need (all the casts added up), Have (bags and bank), Mail (bought here, not yet
+  taken), To buy, Lowest (from the AH mats scan), Pay at most, and a status word.
+- **Prices:** with this window open at the auction house the AH mats scan runs by itself (one request), as it
+  already did for the main window.
+- **Pay at most:** type a price in a line's box (3s 50c), or leave it empty: then it is the usual price plus the
+  percent at the bottom (25% to start with). The usual price is a price you typed in a Price box, else TSM's market
+  price, else the lowest listing at the last scan. Nothing is ever bought over it. Without TSM and without a typed
+  price the most follows the lowest listing, so type one where that matters.
+- **Buy:** the Buy button, or a key (Key Bindings > AddOns > Ench Seller Helper > "Restock: buy the next
+  material"). The window reads the next short material's listings first and says what a press would buy; the press
+  buys the units at or under your most, up to what is still short. One purchase per press, never by itself. A quote
+  over units x your most is cancelled. Only stackable materials; anything else is marked "by hand".
+- **It stands back:** nothing is sent while Item Sniper scans, while the AH mats scan is out, or (for its own
+  reads) while your mouse is on the game's auction house window. Nothing runs with the window closed or while paused.
+- Purchases go in the Log under Gold, with a coin sound.
+- **Altered, looks only:** to fit the Restock button, the main window's Find box is narrower (70, was 120), "All
+  recipes" sits further left, and Macros, Settings, Classes, AH mats and Answers are a little narrower.
+- **Not tested in game, none of it.** Built on the fake client from Crafting Buddy's buy step. To watch for: that
+  Have counts the bank; that the Mail column empties as you take the mail; button labels cut short on the main window.
+- Saved settings: new only (`restock` and `restockMail` per character; `restockCap`, `restockOverPct`). Older builds
+  ignore them.
+
+## 0.73.0
+
+Build: `760972b` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/760972b1840f74127a40125bf99236dc47ccfa74.zip))
 
 **Each section of the enchant list runs from the lowest enchant to the highest (your ask of 2026-12-26).**
 

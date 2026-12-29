@@ -38,7 +38,7 @@ L.KINDS = {
 	invite = { label = "Invites", color = "ff80c0ff", help = "Auto invite: who was invited for which enchant, and who was not and why." },
 	request = { label = "Requests", color = "ffffd100", help = "Enchant requests counted from chat (the Enchant requests window)." },
 	trade = { label = "Trades", color = "ffffa040", help = "Trades opened, and enchants marked as given." },
-	gold = { label = "Gold", color = "ffffe080", help = "Every change to your money, with the new total." },
+	gold = { label = "Gold", color = "ffffe080", help = "Every change to your money, with the new total, and (0.74.0) every Restock purchase asked for and made." },
 	scan = { label = "AH scan", color = "ff40e0d0", help = "The auction house scan of your materials: started, finished, stopped." },
 	setting = { label = "Settings", color = "ffc0c0c0", help = "Every saved setting that changed: old value and new." },
 	pause = { label = "Pause", color = "ffff6060", help = "Paused and resumed." },

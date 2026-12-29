@@ -140,6 +140,20 @@ H.TOPICS = {
 		"Prices are kept per realm and faction. A material nobody has listed shows as none listed. " ..
 		"The scan uses the lowest listed price. A fresh scan comes before Disenchant Flips; a price you typed in a Price box comes before everything." },
 
+	{ key = "restock", title = "Restock", text =
+		"Buys the materials for the enchants you want to keep casting.\n\n" ..
+		G .. "Open it" .. W .. ": the Restock button on the main window, or /esh restock.\n\n" ..
+		G .. "Casts" .. W .. ": type a number beside an enchant. 3 means: hold the materials for 3 of them. " ..
+		"Find and Only with a number narrow the list; the wheel scrolls it.\n\n" ..
+		G .. "The materials" .. W .. ": Need adds up every enchant's casts. Have is your bags and bank. Mail is what you bought here and have not taken yet. " ..
+		"To buy is what is left. Lowest comes from the AH mats scan, which runs by itself when this window is open at the auction house.\n\n" ..
+		G .. "Pay at most" .. W .. ": a price you type in the line's box, or, left empty, the usual price plus the percent at the bottom (25 to start with). " ..
+		"The usual price is one you typed in a Price box, else TSM's market price, else the lowest listing. Nothing is bought over it.\n\n" ..
+		G .. "Buy" .. W .. " (the button, or a key under Key Bindings > AddOns): the window reads the next short material's listings and says what a press would buy. " ..
+		"Each press is one purchase, never more, never by itself. If the listings move and the price goes over your most, it is not bought.\n\n" ..
+		"It waits while Item Sniper scans, and reads nothing while your mouse is on the game's auction house window. " ..
+		"With the window closed, or while paused, it does nothing. /esh restock clear takes every number off; /esh restock mail empties the Mail column." },
+
 	{ key = "whisper", title = "Whisper list", text =
 		"The panel beside the main window lists the people around you. It finds them from nameplates (turn on friendly player nameplates in the game's options), " ..
 		"your target and mouseover, people who say or emote near you, and Scan zone. Trade chat and yells reach too far to count as near.\n\n" ..

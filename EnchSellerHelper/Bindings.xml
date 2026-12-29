@@ -18,4 +18,9 @@
 	<Binding name="ENCHSELLERHELPER_INVITE_TOGGLE" category="ADDONS">
 		if not EnchSellerHelper.paused then EnchSellerHelper.Invite.toggleOn() end
 	</Binding>
+	<!-- (0.74.0) Restock (Restock.lua): the key press is the hardware event the purchase needs; one press, one purchase,
+	     and only with the Restock window open -->
+	<Binding name="ENCHSELLERHELPER_RESTOCK_BUY" category="ADDONS">
+		if not EnchSellerHelper.paused then EnchSellerHelper_RestockBuy(keystate) end
+	</Binding>
 </Bindings>

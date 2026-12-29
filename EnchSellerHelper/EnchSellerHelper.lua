@@ -698,6 +698,7 @@ local function Help()
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
 	ESH.print("  /esh price <enchant name>  - the Price box: what an enchant's materials cost, your price, the price line")
 	ESH.print("  /esh mats | scan          - material prices and the last AH scan; scan: scan the auction house now")
+	ESH.print("  /esh restock [clear|mail] - the Restock window: casts to hold materials for, what is short, Buy at the auction house")
 	ESH.print("  /esh pricepct <+n|-n>      - the price, in percent over or under the mat cost, for enchants without their own (now %s)", ESH.Pricing.pctText(ESH.db.priceDefault))
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
 	ESH.print("  /esh windows minimize|expand|close - fold every open window to its title bar, unfold them all, or close them all")
@@ -772,6 +773,8 @@ function ESH.slash(msg)
 	elseif cmd == "mats" or cmd == "scan" then -- (0.43.0) Scan.lua
 		if cmd == "scan" then local ok, why = ESH.Scan.start(); if not ok and why then ESH.print("AH scan: %s.", why) end end
 		ESH.Scan.open()
+	elseif cmd == "restock" then -- (0.74.0) Restock.lua
+		if ESH.Restock then ESH.Restock.slash(rest) end
 	elseif cmd == "pricepct" then
 		local n = ESH.Pricing.parsePct(rest)
 		if n then ESH.db.priceDefault = n; ESH.refresh() end
