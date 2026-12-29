@@ -45,7 +45,7 @@ R.FAIL_WAIT = 0.4    -- after a failed purchase [game: 0.3 s of errors]
 R.HOLD = 6           -- nothing else of ours goes out this long after a purchase is sent, or until its answer
 R.GIVE_UP = 10       -- a purchase with no answer is given up after this
 R.MAX_PRICE = 1e11   -- a price of this or more is no price [game: minPrice can be the largest 64-bit number]
-R.ENCH_ROWS, R.MAT_ROWS = 8, 10
+R.ENCH_ROWS, R.MAT_ROWS = 10, 10 -- (0.75.0: 8; the slot headings take rows too)
 R.MAX_CASTS = 999
 
 local AH = function() return _G.C_AuctionHouse end
@@ -613,12 +613,64 @@ end
 
 -- the enchants the top list shows: every enchant on your list (Find narrows it), or only the ones with a number
 function R.enchantRows()
-	local out = {}
+	-- (0.75.0) under their slot headings, as the main window lists them, when Slot headings is ticked (a heading with
+	-- nothing under it is left out); else one list. Sorted inside a heading, or over the whole list.
 	local rows = ESH.Enchants and ESH.Enchants.rows and ESH.Enchants.rows(false, ui.find) or {}
+	local groups, group = {}, nil
+	local slots = R.slotsOn()
 	for _, r in ipairs(rows) do
-		if r.id and (not ui.only or R.casts(r.id) > 0) then out[#out + 1] = r end
+		if r.header then
+			if slots or not group then group = { header = slots and r or nil, list = {} }; groups[#groups + 1] = group end
+		elseif r.id and (not ui.only or R.casts(r.id) > 0) then
+			if not group then group = { list = {} }; groups[#groups + 1] = group end
+			group.list[#group.list + 1] = { id = r.id, e = r.e, at = #group.list + 1 }
+		end
 	end
-	return out
+	local sort, back = R.sort()
+	local out, count = {}, 0
+	for _, g in ipairs(groups) do
+		if sort ~= "list" then
+			for _, r in ipairs(g.list) do r.key = R.sortKey(sort, r.id) end
+			table.sort(g.list, function(a, b)
+				-- an enchant with no skill-up, or no price, is last either way round
+				if (a.key == nil) ~= (b.key == nil) then return b.key == nil end
+				if a.key and a.key ~= b.key then if back then return a.key > b.key end return a.key < b.key end
+				return a.at < b.at
+			end)
+		end
+		if #g.list > 0 then
+			if g.header then out[#out + 1] = g.header end
+			for _, r in ipairs(g.list) do out[#out + 1] = r; count = count + 1 end
+		end
+	end
+	return out, count
+end
+
+-- (0.75.0, the owner's ask) Slot headings on or off, and the order: "list" (the main window's), "skill" (best
+-- level-up first: orange, then yellow, then green; more points first) or "price" (the materials for one, cheapest
+-- first). A second click on the same order turns it round.
+R.SORTS = { "list", "skill", "price" }
+function R.slotsOn() return not (ESH.db and ESH.db.restockSlots == false) end
+function R.setSlots(on) if ESH.db then ESH.db.restockSlots = on and true or false end end
+function R.sort()
+	local v = ESH.db and ESH.db.restockSort
+	if v ~= "skill" and v ~= "price" then v = "list" end
+	return v, (ESH.db and ESH.db.restockSortBack) and true or false
+end
+function R.setSort(which)
+	if not ESH.db then return end
+	local now, back = R.sort()
+	if which == now and which ~= "list" then ESH.db.restockSortBack = not back
+	else ESH.db.restockSort, ESH.db.restockSortBack = which, false end
+end
+-- lower is first: the skill-up's colour and points, or the mat cost of one cast; nil when there is none
+function R.sortKey(sort, id)
+	if sort == "skill" then
+		local d, ups = ESH.Enchants.skillUp(id)
+		if not d then return nil end
+		return d * 100 - math.min(99, tonumber(ups) or 1)
+	end
+	return (Pr().cost(id))
 end
 
 do
@@ -648,7 +700,29 @@ do
 	ESH.tip(only, "Show only the enchants that have a number of casts.")
 	Text(body, "GameFontHighlightSmall", 196, -54):SetText("Only with a number")
 	ui.only_check = only
-	local heads = { { "Enchant (the wheel scrolls)", 14 }, { "Casts", 330 }, { "Can cast now", 392 }, { "Mats for one", 490 } }
+	-- (0.75.0) Slot headings, and the order
+	local slots = CreateFrame("CheckButton", "EnchSellerHelperRestockSlots", body, "UICheckButtonTemplate")
+	slots:SetSize(22, 22)
+	slots:SetPoint("TOPLEFT", 306, -48)
+	slots:SetScript("OnClick", function(self) Blur(); R.setSlots(self:GetChecked()); ui.enchOffset = 0; R.paint() end)
+	ESH.tip(slots, "Ticked: the enchants sit under their slot headings (Boots, Bracer ...), as in the main window, and an order sorts inside each heading. Unticked: one list, each name with its slot, sorted over all of it.")
+	Text(body, "GameFontHighlightSmall", 330, -54):SetText("Slot headings")
+	ui.slots_check = slots
+	Text(body, "GameFontHighlightSmall", 420, -54):SetText("Sort:")
+	ui.sortButtons = {}
+	local sx = 452
+	for _, def in ipairs({ { "list", "List", 44, "The main window's order: lowest rank to highest." },
+		{ "skill", "Level up", 68, "Best level-up first: orange, then yellow, then green, more skill points first; enchants that give no skill last. Click again to turn it round." },
+		{ "price", "Price", 50, "By the materials for one cast, cheapest first; enchants with no price last. Click again for dearest first." } }) do
+		local b = ESH.button(body, def[2], def[3], "EnchSellerHelperRestockSort_" .. def[1])
+		b:SetPoint("TOPLEFT", sx, -49)
+		sx = sx + def[3] + 4
+		b:SetScript("OnClick", function() Blur(); R.setSort(def[1]); ui.enchOffset = 0; R.paint() end)
+		ESH.tip(b, def[4])
+		b.label = def[2]
+		ui.sortButtons[def[1]] = b
+	end
+	local heads = { { "Enchant, [you can cast now], classes (the wheel scrolls)", 14 }, { "Casts", 444 }, { "Mats for one", 506 } }
 	for _, c in ipairs(heads) do Text(body, "GameFontNormalSmall", c[2], ENCH_Y + 2):SetText(c[1]) end
 	ui.enchCount = Text(body, "GameFontDisableSmall", 580, ENCH_Y + 2, 70)
 	local area = CreateFrame("Frame", "EnchSellerHelperRestockEnchants", body)
@@ -664,9 +738,14 @@ do
 	for i = 1, R.ENCH_ROWS do
 		local y = -(i - 1) * ROW_H
 		local r = {}
-		r.name = Text(area, nil, 6, y - 3, 310)
+		-- (0.75.0, the owner's ask) as the main window shows an enchant: the skill-up arrow, the name without its
+		-- slot, [how many you can cast now], the classes it is useful for
+		r.skill = ESH.makeSkill(area)
+		r.skill:SetPoint("TOPLEFT", 2, y - 2)
+		r.name = Text(area, "GameFontHighlight", 32, y - 2, 400)
+		r.header = Text(area, "GameFontNormal", 6, y - 2, 300)
 		r.casts = Edit("EnchSellerHelperRestockCasts" .. i, area, 40, "How many of this enchant you want to hold the materials for. 0 or empty: none. The materials list below adds them up.")
-		r.casts:SetPoint("TOPLEFT", 326, y)
+		r.casts:SetPoint("TOPLEFT", 440, y)
 		r.casts:SetMaxLetters(3)
 		-- kept as it is typed, and again at Enter or when the box is left (a paste, or text set without typing)
 		local function Keep(self)
@@ -679,8 +758,7 @@ do
 		r.casts:SetScript("OnTextChanged", function(self, user) if user and Keep(self) then R.paint(true) end end)
 		r.casts:SetScript("OnEnterPressed", function(self) Keep(self); self:ClearFocus() end)
 		r.casts:SetScript("OnEditFocusLost", function(self) if painting then return end Keep(self); R.paint() end)
-		r.can = Text(area, nil, 384, y - 3, 90)
-		r.cost = Text(area, nil, 482, y - 3, 150)
+		r.cost = Text(area, nil, 498, y - 3, 140)
 		ui.ench[i] = r
 	end
 	ui.enchEmpty = Text(body, nil, 14, ENCH_Y - 18)
@@ -808,29 +886,38 @@ function R.paint(keepFocus)
 	ui.summary:SetText(ESH.Scan.summary())
 	if ui.findEdit:GetText() ~= ui.find then ui.findEdit:SetText(ui.find) end
 	ui.only_check:SetChecked(ui.only)
+	ui.slots_check:SetChecked(R.slotsOn())
+	local sortNow, sortBack = R.sort()
+	for which, b in pairs(ui.sortButtons) do
+		b:SetText(which == sortNow and ("|cff00ff00" .. b.label .. (which ~= "list" and (sortBack and " ^" or " v") or "") .. "|r") or b.label)
+	end
 
-	local rows = R.enchantRows()
+	local rows, shown = R.enchantRows()
 	ui.enchOffset = math.max(0, math.min(ui.enchOffset, math.max(0, #rows - R.ENCH_ROWS)))
 	for i, r in ipairs(ui.ench) do
 		local row = rows[i + ui.enchOffset]
 		local id = row and row.id or nil
 		if id ~= r.id and r.casts.HasFocus and r.casts:HasFocus() then r.casts:ClearFocus() end -- (its number is kept already)
 		r.id = id
-		for _, f in pairs(r) do if type(f) == "table" and f.SetShown then f:SetShown(row ~= nil) end end
-		if row then
+		for _, f in pairs(r) do if type(f) == "table" and f.SetShown then f:SetShown(id ~= nil) end end
+		r.header:SetShown(row ~= nil and row.header ~= nil)
+		r.header:SetText(row and row.header or "")
+		if not id then r.skill:Hide() end
+		if id then
 			local n = R.casts(row.id)
-			r.name:SetText(n > 0 and ("|cffffffff" .. tostring(row.e.name) .. "|r") or ("|cffaaaaaa" .. tostring(row.e.name) .. "|r"))
+			-- under a slot heading the name goes without its slot; in one list it keeps it ("Bracer - Minor Health")
+			local short = R.slotsOn() and ESH.Window and ESH.Window.shortName and ESH.Window.shortName(row.e) or (tostring(row.e.name):gsub("^Enchant ", ""))
+			r.name:SetText(short .. ESH.countText(row.id) .. (ESH.Classes and ESH.Classes.codesAfter and ESH.Classes.codesAfter(row.id) or ""))
+			ESH.paintSkill(r.skill, row.id)
 			local want = n > 0 and tostring(n) or ""
 			if not (keepFocus and r.casts.HasFocus and r.casts:HasFocus()) and r.casts:GetText() ~= want then r.casts:SetText(want) end
-			local can = ESH.Enchants.count(row.id)
-			r.can:SetText(can and tostring(can) or "?")
 			local cost = Pr().cost(row.id)
 			r.cost:SetText(cost and Pr().money(cost) or "|cff808080no price|r")
 		end
 	end
 	local _, all = ESH.Enchants.rows(false, "")
 	ui.enchCount:SetText(#rows > R.ENCH_ROWS and ("%d-%d of %d"):format(ui.enchOffset + 1, math.min(#rows, ui.enchOffset + R.ENCH_ROWS), #rows) or "")
-	ui.enchEmpty:SetText(#rows == 0 and ((all or 0) == 0 and "No enchants known yet: open your Enchanting window once." or (ui.only and "No enchant has a number yet: untick Only with a number and type one." or "No enchant has that in its name.")) or "")
+	ui.enchEmpty:SetText(shown == 0 and ((all or 0) == 0 and "No enchants known yet: open your Enchanting window once." or (ui.only and "No enchant has a number yet: untick Only with a number and type one." or "No enchant has that in its name.")) or "")
 
 	local lines = R.lines()
 	ui.lines = lines

@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.74.0
+## 0.75.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**The Restock window lists each enchant the way the main window does (your asks of 2026-12-28).**
+
+- Each enchant now shows its **level-up arrow** (orange, yellow, green), its name without the slot, **[n]** for how
+  many you can cast right now, and the **class codes**, under the same slot headings (Boots, Bracer ...) as the main
+  window.
+- **Altered: the "Can cast now" column is gone**; the [n] says it. Casts and Mats for one moved right.
+- **Slot headings** tick box (ticked to start with): unticked, it is one list and each name carries its slot
+  ("Bracer - Minor Health").
+- **Sort: List, Level up, Price.** List is the main window's order. Level up puts the best level-up first (orange,
+  then yellow, then green, more points first; no skill last). Price is the materials for one cast, cheapest first
+  (no price last). A second click on Level up or Price turns it round. With Slot headings ticked the order sorts
+  inside each heading; unticked, over the whole list. Both choices are saved.
+- The enchant list shows 10 rows (was 8), so the window is 40 taller.
+- A /reload is enough. Not tested in game. Saved settings: new only (`restockSlots`, `restockSort`, `restockSortBack`).
+
+## 0.74.0
+
+Build: `20c6ff6` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/20c6ff601970038ca8e3007cb4ec8c8b5779c258.zip))
 
 **A Restock window: type how many casts of each enchant you want materials for, and buy what is short at the
 auction house, one press per purchase (your ask of 2026-12-28).**

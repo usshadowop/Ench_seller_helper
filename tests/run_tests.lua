@@ -2500,7 +2500,19 @@ print("== the Restock window (0.74.0)")
 do
 	local Pr, S, R = ESH.Pricing, ESH.Scan, ESH.Restock
 	local function matRow(name) for _, r in ipairs(R.ui.mats) do if r.name:IsShown() and r.name:GetText() == name then return r end end end
-	local function enchRow(id) for _, r in ipairs(R.ui.ench) do if r.name:IsShown() and r.id == id then return r end end end
+	-- the row of an enchant, scrolled to when it is further down (slot headings take rows too)
+	local function enchRow(id)
+		for offset = 0, 60 do
+			if offset > 0 then
+				if #R.enchantRows() <= offset + R.ENCH_ROWS - 1 then break end
+				R.ui.enchOffset = offset; R.paint()
+			end
+			for _, r in ipairs(R.ui.ench) do if r.name:IsShown() and r.id == id then return r end end
+			if offset == 0 and R.ui.enchOffset ~= 0 then R.ui.enchOffset = 0; R.paint() end
+		end
+		R.ui.enchOffset = 0; R.paint()
+		for _, r in ipairs(R.ui.ench) do if r.name:IsShown() and r.id == id then return r end end
+	end
 	local function lineOf(id) for _, l in ipairs(R.lines()) do if l.id == id then return l end end end
 	-- 7418: 1 Strange Dust; 7867: 6 Strange Dust + 2 Lesser Magic Essence; 7454: 1 Empty Vial + 1 Lesser Magic Essence
 	W.fire("AUCTION_HOUSE_CLOSED")
@@ -2524,6 +2536,19 @@ do
 	check(R.isOpen(), "/esh restock opens it")
 	check(R.ui.matEmpty:GetText():find("Type a number of casts", 1, true) ~= nil and #R.lines() == 0, "no numbers yet: no materials, and it says what to do")
 	check(enchRow(7418) and enchRow(7867) and enchRow(7454) and enchRow(7418).casts:GetText() == "", "every enchant on the list has a Casts box, empty to start with")
+	do -- (0.75.0) drawn as the main window draws an enchant
+		local r, headers = enchRow(7418), 0
+		for _, x in ipairs(R.ui.ench) do if x.header:IsShown() and x.header:GetText() ~= "" then headers = headers + 1; check(not x.casts:IsShown() and not x.skill:IsShown(), "a slot heading has no Casts box and no arrow: " .. x.header:GetText()) end end
+		check(headers >= 1, "(0.75.0) the enchants sit under their slot headings, as in the main window")
+		check(r.name:GetText():find(win.shortName(ESH.char.enchants[7418]), 1, true) == 1, "an enchant shows its name without the slot: " .. tostring(r.name:GetText()))
+		local n = ESH.Enchants.count(7418)
+		check(r.name:GetText():find(ESH.countText(7418), 1, true) ~= nil and (not (n and n > 0) or r.name:GetText():find("[" .. n .. "]", 1, true) ~= nil), "with [n], how many you can cast now, when any: " .. tostring(n))
+		local codes = ESH.Classes.codesAfter(7418)
+		check(codes == "" or r.name:GetText():find(codes, 1, true) ~= nil, "and the class codes the main window shows")
+		check(r.can == nil, "the Can cast now column is gone")
+		local d = ESH.Enchants.skillUp(7418)
+		check((d ~= nil) == (r.skill:IsShown() and true or false), "the skill-up arrow shows when the enchant gives skill")
+	end
 
 	-- type the casts: 3 of 7418, 2 of 7867
 	W.type(enchRow(7418).casts, "3")
@@ -2731,6 +2756,49 @@ do
 	check(#W.ah.queries == reads and #W.ah.started == started, "paused: nothing is read or bought")
 	ESH.setPaused(false, true)
 	check(R.isOpen(), "resumed: it is back")
+
+	-- (0.75.0) Slot headings off, and the orders
+	do
+		local function ids() local t = {}; for _, r in ipairs((R.enchantRows())) do if r.id then t[#t + 1] = r.id end end return t end
+		local function headers() local n = 0; for _, r in ipairs((R.enchantRows())) do if r.header then n = n + 1 end end return n end
+		local function isSorted(t, key, back)
+			local seenNil = false
+			for i = 1, #t do
+				local k = key(t[i])
+				if k == nil then seenNil = true
+				elseif seenNil then return false
+				elseif i > 1 and key(t[i - 1]) ~= nil and ((not back and key(t[i - 1]) > k) or (back and key(t[i - 1]) < k)) then return false end
+			end
+			return true
+		end
+		ESH.db.restockSlots, ESH.db.restockSort, ESH.db.restockSortBack = nil, nil, nil
+		R.ui.find, R.ui.only = "", false
+		R.paint()
+		local all = #ids()
+		check(R.slotsOn() and headers() >= 2 and EnchSellerHelperRestockSlots:GetChecked(), "Slot headings is ticked to start with")
+		W.click(EnchSellerHelperRestockSlots)
+		check(ESH.db.restockSlots == false and headers() == 0 and #ids() == all, "unticked: one list, no headings, every enchant still there")
+		local r = enchRow(7418)
+		check(r and r.name:GetText():find(" - ", 1, true) ~= nil and r.name:GetText():find("^Enchant ") == nil, "and each name carries its slot: " .. tostring(r and r.name:GetText()))
+		ESH.db.matPrices = { [10940] = 10, [10938] = 100, [3371] = 5 }
+		W.click(EnchSellerHelperRestockSort_price)
+		local cost = function(id) return (Pr.cost(id)) end
+		check(R.sort() == "price" and isSorted(ids(), cost, false) and ids()[1] == 7418, "Price: the cheapest materials first (1 dust), unpriced last")
+		W.click(EnchSellerHelperRestockSort_price)
+		check(select(2, R.sort()) == true and isSorted(ids(), cost, true), "Price again: dearest first, unpriced still last")
+		ESH.char.enchants[7418].skillUp, ESH.char.enchants[7867].skillUp, ESH.char.enchants[7454].skillUp = { d = 2, n = 1 }, { d = 0, n = 3 }, { d = 1, n = 1 }
+		W.click(EnchSellerHelperRestockSort_skill)
+		local skill = function(id) return R.sortKey("skill", id) end
+		local order = ids()
+		local at = {}
+		for i, id in ipairs(order) do at[id] = i end
+		check(R.sort() == "skill" and isSorted(order, skill, false) and at[7867] < at[7454] and at[7454] < at[7418], "Level up: orange before yellow before green, none last")
+		W.click(EnchSellerHelperRestockSlots)
+		check(R.slotsOn() and headers() >= 2 and #ids() == all, "Slot headings back on: the order sorts inside each heading")
+		W.click(EnchSellerHelperRestockSort_list)
+		check(R.sort() == "list", "List: the main window's order again")
+		ESH.db.matPrices = {}
+	end
 
 	-- Clear casts, and the slash words
 	W.click(EnchSellerHelperRestockClear)

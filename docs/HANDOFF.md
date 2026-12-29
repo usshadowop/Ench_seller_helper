@@ -2,7 +2,12 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.74.0, 28 December 2026)
+## Start here (left off at 0.75.0, 28 December 2026)
+
+28 Dec, later: 0.75.0 (owner's asks) the Restock window's enchant rows as the main window's (arrow, short name, [n],
+class codes, slot headings); the Can cast now column gone; a Slot headings tick (on to start with: his first ask was
+"just like the main window"; he then asked for the tick "if I want", so off may be what he wants as the start) and
+Sort: List / Level up / Price. Installed. Not seen in game. The owner: a /reload loads a new file, no restart.
 
 28 Dec: 0.74.0 (owner's ask) the Restock window (`Restock.lua`, the Restock button, `/esh restock`): casts per enchant,
 the materials short, priced by the AH mats scan, bought one press at a time under a most (Crafting Buddy's `Order.lua`

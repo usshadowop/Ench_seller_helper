@@ -144,7 +144,8 @@ H.TOPICS = {
 		"Buys the materials for the enchants you want to keep casting.\n\n" ..
 		G .. "Open it" .. W .. ": the Restock button on the main window, or /esh restock.\n\n" ..
 		G .. "Casts" .. W .. ": type a number beside an enchant. 3 means: hold the materials for 3 of them. " ..
-		"Find and Only with a number narrow the list; the wheel scrolls it.\n\n" ..
+		"Each enchant shows its level-up arrow, [how many you can cast now] and its classes, as in the main window. " ..
+		"Find and Only with a number narrow the list; Slot headings groups it by slot; Sort orders it by best level-up or by price (click again to turn it round).\n\n" ..
 		G .. "The materials" .. W .. ": Need adds up every enchant's casts. Have is your bags and bank. Mail is what you bought here and have not taken yet. " ..
 		"To buy is what is left. Lowest comes from the AH mats scan, which runs by itself when this window is open at the auction house.\n\n" ..
 		G .. "Pay at most" .. W .. ": a price you type in the line's box, or, left empty, the usual price plus the percent at the bottom (25 to start with). " ..
