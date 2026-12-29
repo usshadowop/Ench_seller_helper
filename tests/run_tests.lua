@@ -3095,6 +3095,38 @@ do
 	ESH.refresh()
 end
 
+print("== auto mode's cost limit (0.76.0)")
+do
+	local E, A, Pr = ESH.Enchants, ESH.Auto, ESH.Pricing
+	local oldSkill, oldCount, oldCost, oldOn, oldLine = E.skillUp, E.count, Pr.cost, ESH.db.autoOn, ESH.db.autoLine
+	local COST = { [7867] = 2500, [13622] = 3000, [7418] = 3100 } -- 7745 has no price
+	E.skillUp = function() return nil end
+	E.count = function(id) return (COST[id] or id == 7745) and 2 or 0, "bags" end
+	Pr.cost = function(id) return COST[id] end
+	ESH.db.autoOn = true
+	if not win.isShown() then W.slash("") end
+	local function has(list, id) for _, x in ipairs(list) do if x == id then return true end end return false end
+	check(A.maxCost() == nil and EnchSellerHelperAutoMax and EnchSellerHelperAutoMax:GetText() == "", "no cost limit to start with: the Max box is empty")
+	local all = A.candidates()
+	check(has(all, 7867) and has(all, 13622) and has(all, 7418) and has(all, 7745), "without a limit every enchant you have materials for may go in")
+	W.type(EnchSellerHelperAutoMax, "30s")
+	check(A.maxCost() == 3000 and ESH.db.autoMaxCost == 3000 and EnchSellerHelperAutoMax:GetText() == "30s", "30s typed: kept as the limit")
+	local list = A.candidates()
+	check(has(list, 7867) and has(list, 13622), "an enchant at or under 30s stays (25s, and 30s exactly)")
+	check(not has(list, 7418), "one over it (31s) is left out")
+	check(has(list, 7745), "one with no price stays: its cost is not known")
+	W.type(EnchSellerHelperAutoMax, "10c")
+	COST[7745] = 5000
+	local none, why = A.candidates()
+	check(#none == 0 and tostring(why):find("cost limit of 10c", 1, true) ~= nil, "everything over the limit: nothing to send, and the reason names the limit")
+	W.type(EnchSellerHelperAutoMax, "")
+	check(A.maxCost() == nil and #A.candidates() == 4, "the box emptied: no limit again")
+	W.type(EnchSellerHelperAutoMax, "cheap")
+	check(A.maxCost() == nil and EnchSellerHelperAutoMax:GetText() == "", "text that is no amount changes nothing")
+	E.skillUp, E.count, Pr.cost, ESH.db.autoOn, ESH.db.autoLine, ESH.db.autoMaxCost = oldSkill, oldCount, oldCost, oldOn, oldLine, nil
+	ESH.refresh()
+end
+
 print("== auto invite (0.52.0)")
 do
 	local I = ESH.Invite

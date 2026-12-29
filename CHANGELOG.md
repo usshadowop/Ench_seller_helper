@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.75.0
+## 0.76.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A cost limit for Auto mode (your ask of 2026-12-28).**
+
+- **Max**, a new box on the main window's list bar, right of Loc. Type 30s (or 1g 20s) and press Enter: Auto mode
+  leaves out every enchant whose materials for one cast cost more than that. Empty: no limit, as before.
+- It goes by the raw auction house mat cost, before your cut (the same figure as {matcost}).
+- An enchant with no price for one of its materials stays in: its cost is not known.
+- When the limit leaves nothing, the bar reads "nothing to send" and a send says the cost limit is why.
+- It applies wherever Auto mode picks: the bar's buttons, the macros, the whisper list.
+- The bar's count text ("Auto: 3 enchants") starts further right to make room.
+- A /reload is enough. Not tested in game. Saved settings: new only (`autoMaxCost`).
+
+## 0.75.0
+
+Build: `c9a1b7a` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/c9a1b7adfaf69d858872dd3bc98857a744636a99.zip))
 
 **The Restock window lists each enchant the way the main window does (your asks of 2026-12-28).**
 

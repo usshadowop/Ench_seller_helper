@@ -2,7 +2,12 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.75.0, 28 December 2026)
+## Start here (left off at 0.76.0, 28 December 2026)
+
+28 Dec, last: 0.76.0 (owner's ask) Auto mode's cost limit: the Max box on the list bar (`Auto.maxCost`,
+`db.autoMaxCost`); `Auto.candidates` leaves out an enchant whose raw mat cost (`Pricing.cost`) is over it. Read "cost"
+as the raw mat cost, not the price with the cut on; an unpriced enchant stays in (told the owner). Installed. Not seen
+in game.
 
 28 Dec, later: 0.75.0 (owner's asks) the Restock window's enchant rows as the main window's (arrow, short name, [n],
 class codes, slot headings); the Can cast now column gone; a Slot headings tick (on to start with: his first ask was

@@ -52,6 +52,24 @@ function A.set(key, on)
 	ESH.refresh()
 end
 
+-- (0.76.0, the owner's ask) the cost limit: auto mode leaves out an enchant whose materials for one cast cost more
+-- than this (db.autoMaxCost, copper; nil: no limit). An enchant with no price for a material stays in: its cost is
+-- not known.
+function A.maxCost()
+	local n = ESH.db and tonumber(ESH.db.autoMaxCost)
+	return (n and n > 0) and n or nil
+end
+function A.setMaxCost(copper)
+	copper = tonumber(copper)
+	local was = A.maxCost()
+	ESH.db.autoMaxCost = (copper and copper > 0) and math.floor(copper) or nil
+	local now = A.maxCost()
+	if was ~= now and ESH.Pricing then
+		ESH.log("setting", "Auto mode's cost limit: %s (was %s)", now and ESH.Pricing.money(now) or "none", was and ESH.Pricing.money(was) or "none")
+	end
+	ESH.refresh()
+end
+
 -- the id a whisper to someone of this class goes out with
 function A.idFor(class)
 	return class and (ESH.AUTO .. ":" .. class) or ESH.AUTO
@@ -67,16 +85,20 @@ end
 function A.candidates(class)
 	local E = ESH.Enchants
 	local list, have, info = {}, 0, {}
+	local limit, over = A.maxCost(), 0
 	for id, e in pairs(ESH.char and ESH.char.enchants or {}) do
 		if e.enchant then
 			local n = E.count(id)
 			if n and n > 0 then
 				have = have + 1
-				if not Filters(class) or ESH.Classes.wants(class, id) then
-					local d, pts = E.skillUp(id)
-					local rank = d or 3
-					local cost
-					if rank <= 1 and ESH.Pricing then cost = ESH.Pricing.cost(id) end
+				local d, pts = E.skillUp(id)
+				local rank = d or 3
+				local cost
+				if (rank <= 1 or limit) and ESH.Pricing then cost = ESH.Pricing.cost(id) end
+				if limit and cost and cost > limit then
+					over = over + 1 -- (0.76.0) dearer than the cost limit: left out
+				elseif not Filters(class) or ESH.Classes.wants(class, id) then
+					if rank > 1 then cost = nil end -- (the order below prices only orange and yellow)
 					info[id] = { rank = rank, group = rank <= 1 and 0 or rank, cost = cost, pts = pts or 0, name = tostring(e.name or "") }
 					list[#list + 1] = id
 				end
@@ -97,6 +119,9 @@ function A.candidates(class)
 	if #list > 0 then return list end
 	if have == 0 then
 		return list, "auto mode found no enchant you have the materials for (the count beside each enchant)"
+	end
+	if over >= have then
+		return list, ("auto mode found no enchant at or under your cost limit of %s (the Max box beside Loc)"):format(ESH.Pricing.money(limit))
 	end
 	return list, ("auto mode found no enchant a %s wants that you have the materials for"):format(ESH.Classes.name(class) or class)
 end
@@ -217,8 +242,28 @@ function A.buildUI()
 			"|cffffd100{loc}|r in a line (the Auto line's Loc button puts it in) puts the code there instead of in front.\n\nWhere you are now: %s"):format(
 			code and ("|cff40ff40" .. code .. "-|r") or "|cff888888not in one of those cities|r")
 	end, "locOn")
-	ui.auto = { on = auto, price = price, cut = cut, loc = loc }
-	ui.tickCount:SetPoint("TOPLEFT", 214, -216)
+	-- (0.76.0) the cost limit
+	local maxLabel = body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	maxLabel:SetPoint("TOPLEFT", 214, -216)
+	maxLabel:SetText("Max")
+	local max = CreateFrame("EditBox", "EnchSellerHelperAutoMax", body, "InputBoxTemplate")
+	max:SetSize(52, 18)
+	max:SetPoint("TOPLEFT", 246, -212)
+	max:SetAutoFocus(false)
+	local function Keep(self)
+		local text = ESH.trim(self:GetText())
+		if text == "" then A.setMaxCost(nil)
+		else
+			local copper = ESH.Pricing and ESH.Pricing.parseMoney(text)
+			if copper then A.setMaxCost(copper) else ESH.refresh() end
+		end
+	end
+	max:SetScript("OnEnterPressed", function(self) Keep(self); self:ClearFocus() end)
+	max:SetScript("OnEditFocusLost", function(self) Keep(self) end)
+	max:SetScript("OnEscapePressed", function(self) self:SetText(A.maxCost() and ESH.Pricing.money(A.maxCost()) or ""); self:ClearFocus() end)
+	ESH.tip(max, "Auto mode's cost limit: an enchant whose materials for one cast cost more than this is left out of the auto line. Type it as 30s (or 1g 20s, or 3000) and press Enter. Empty: no limit. It is the raw auction house mat cost, before your cut. An enchant with no price for one of its materials stays in.")
+	ui.auto = { on = auto, price = price, cut = cut, loc = loc, max = max, maxLabel = maxLabel }
+	ui.tickCount:SetPoint("TOPLEFT", 306, -216) -- (0.76.0: 214)
 end
 
 function A.paint()
@@ -233,6 +278,12 @@ function A.paint()
 		ui.auto[k]:SetAlpha(alpha)
 		ui.auto[k].label:SetAlpha(alpha)
 	end
+	if not ui.auto.max:HasFocus() then
+		local want = A.maxCost() and ESH.Pricing.money(A.maxCost()) or ""
+		if ui.auto.max:GetText() ~= want then ui.auto.max:SetText(want) end
+	end
+	ui.auto.max:SetAlpha(alpha)
+	ui.auto.maxLabel:SetAlpha(alpha)
 end
 
 A.buildUI()
