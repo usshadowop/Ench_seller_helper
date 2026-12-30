@@ -175,7 +175,6 @@ ESH.on("TRADE_ACCEPT_UPDATE", function(player, target)
 	if not t then return end
 	Debug("accept: you %s, them %s", tostring(player), tostring(target))
 	t.youAccepted = Yes(player)
-	t.theyAccepted = Yes(target) -- (0.63.0) your Trade click now finishes the trade (the thank-you goes with it)
 	t.accepted = Yes(player) and Yes(target)
 	t.done = t.done or t.accepted -- (0.82.0)
 	G.readOffer(Yes(player) or Yes(target))
@@ -235,12 +234,10 @@ end
 -------------------------------------------------------------------------------
 -- (0.41.0) The thank-you whisper, the owner's ask ("an auto whisper after applying an enchant"). A whisper may only
 -- go out from a click (C_ChatInfo.SendChatMessage is HasRestrictions on Forever), never from the trade's events.
--- (0.63.0) The owner's ask: only once the trade is complete, not when you click Trade after enchanting. So:
---   * Your click on the trade window's Trade button (TradeFrameTradeButton, TradeFrame.xml, forever branch; hooked,
---     so the game's accept runs first) sends it only when they had already accepted (TRADE_ACCEPT_UPDATE's second
---     value): that click is the one that finishes the trade, and the window closes with it.
---   * When you accept first, nothing goes then. Once the trade completes (Given's own completion check), a small box
---     asks "Send thanks" with the line in it: one click sends it (no event may). A cancelled trade sends nothing.
+-- (0.63.0) The owner's ask: only once the trade is complete, never on the Trade click itself. (0.83.0) So after every
+-- completed trade (Given's own completion check), whoever accepted first, a small box asks which of the lines to send:
+-- one click sends it (no event may). Before 0.83.0 the Trade click sent the plain line when they had accepted first.
+-- A cancelled trade sends nothing.
 -- db.thanksOn on and an enchant of yours cast in this trade; db.thanksLine once ({enchant}: the enchant's link;
 -- {name}: their first name). One line, once per trade; nothing if the line is empty or will not fit.
 -------------------------------------------------------------------------------
@@ -308,21 +305,6 @@ function G.sendThanks(t, which)
 	send(msg, "WHISPER", nil, t.name)
 	if ESH.Log then ESH.Log.sent("WHISPER", msg, t.name) end -- (0.68.0, S25)
 	Debug("thank-you whispered to %s", tostring(t.name))
-end
-
--- the Trade button's click (from the hook): the thank-you, when this click finishes the trade
-function G.onAccept()
-	local t = G.trade
-	if not Wanted(t) then return end
-	if t.theyAccepted then G.sendThanks(t)
-	else Debug("you accepted first: the thank-you waits for the trade to complete") end
-end
-if TradeFrameTradeButton and TradeFrameTradeButton.HookScript then
-	TradeFrameTradeButton:HookScript("OnClick", function()
-		if ESH.paused then return end -- (0.61.0, S13: Pause.lua)
-		G.onAccept()
-	end)
-	G.hooked = true
 end
 
 -- (0.63.0) The box after a completed trade whose thank-you did not go yet: the lines to choose from and Not now.

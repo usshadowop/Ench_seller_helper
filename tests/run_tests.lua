@@ -2222,7 +2222,6 @@ do
 	W.run(4)
 	check(not G.has("zed", 7867), "(0.40.0) closed before you accepted: nothing marked")
 	-- (0.41.0) the thank-you whisper goes with your click on the trade window's Trade button
-	check(G.hooked == true, "(0.41.0) the Trade button is hooked")
 	ESH.db.thanksOn = false
 	W.fire("TRADE_SHOW")
 	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
@@ -2257,16 +2256,17 @@ do
 	check(#W.sent == sent0 + 1, "(0.41.0) once per trade")
 	check(#W.violations == 0, "(0.41.0) from the click")
 	W.run(4)
-	-- (0.63.0) they accepted first: your Trade click finishes the trade, and the thank-you goes with it
+	-- (0.83.0) they accepted first: nothing goes with your Trade click, the box comes up all the same
 	W.fire("TRADE_SHOW")
 	W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
 	W.fire("TRADE_ACCEPT_UPDATE", 0, 1)
 	W.click(TradeFrameTradeButton)
-	check(#W.sent == sent0 + 2 and lastSent().target == "Zed", "(0.63.0) they had accepted: the click that finishes the trade sends it")
-	W.click(TradeFrameTradeButton)
+	check(#W.sent == sent0 + 1 and not G.ask:IsShown(), "(0.83.0) they had accepted: the Trade click sends nothing")
 	W.fire("TRADE_ACCEPT_UPDATE", 1, 1)
 	W.fire("TRADE_CLOSED")
-	check(#W.sent == sent0 + 2 and not G.ask:IsShown(), "(0.63.0) once: no box after it either")
+	check(#W.sent == sent0 + 1 and G.ask:IsShown(), "(0.83.0) the box comes up as the trade completes")
+	W.click(EnchSellerHelperThanksSend)
+	check(#W.sent == sent0 + 2 and lastSent().target == "Zed" and not G.ask:IsShown(), "(0.83.0) and its click sends the line")
 	W.run(4)
 	-- (0.63.0) a cancelled trade: no thank-you and no box
 	W.fire("TRADE_SHOW")

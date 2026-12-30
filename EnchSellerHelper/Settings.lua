@@ -275,7 +275,7 @@ local function Build(parent, prefix, top)
 
 	-- (0.41.0) the thank-you whisper (Given.lua)
 	Check("Thanks", top - 446, "Whisper a thank-you once a trade you enchanted in completes",
-		"(0.63.0) Only once the trade is complete. When they have accepted already, your click on Trade finishes the trade and the line below goes with it. When you accept first, a small box comes up as the trade completes, with this line and the two below it to choose from; a click sends the one you pick (the game lets addons send chat only from a click). A cancelled trade sends nothing. Once per trade.",
+		"(0.63.0) Only once the trade is complete. A small box comes up as the trade completes, with this line and the two below it to choose from; a click sends the one you pick (the game lets addons send chat only from a click). A cancelled trade sends nothing. Once per trade.",
 		function() return ESH.db.thanksOn end,
 		function(on) ESH.db.thanksOn = on end)
 	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)

@@ -199,7 +199,7 @@ H.TOPICS = {
 		"It shows as \"Gave: ...\" in the answers box and the whisper list's tooltip, and is kept between sessions. " ..
 		"A cancelled trade marks nothing. Right-click the Gave line to tick or untick by hand. /esh tradedebug prints every trade signal in chat, to check what the game sends.\n\n" ..
 		G .. "Thank-you whisper" .. W .. " (Settings): once a trade where you cast an enchant is complete, the person gets your thank-you line as a whisper, once per trade. " ..
-		"The game lets addons send chat only from a click, so: when they have accepted already, your click on Trade finishes the trade and sends it. When you accept first, a small box comes up as the trade completes, to choose from: Send thanks (your line), Any others? (asks if they want another) and, only when they put gold or items in the trade, For the tip. Not now sends nothing. All three lines are in Settings. A cancelled trade sends nothing. " ..
+		"The game lets addons send chat only from a click, so a small box comes up as the trade completes, to choose from: Send thanks (your line), Any others? (asks if they want another) and, only when they put gold or items in the trade, For the tip. Not now sends nothing. All three lines are in Settings. A cancelled trade sends nothing. " ..
 		"{enchant} is the enchant's link, {name} their first name. An empty line sends nothing.\n\n" ..
 		G .. "Replacing an enchant" .. W .. " (Settings): when you click their item with an enchant and it already has one, they are whispered \"Are you sure you want to replace ...?\" with that click, naming both enchants. Wait for their answer, then press Yes or No in the game's own box. " ..
 		"The line is yours to change: {old}, {new}, {item}, {name}. Once per trade for each pair of enchants.\n\n" ..

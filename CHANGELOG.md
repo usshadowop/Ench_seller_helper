@@ -3,9 +3,19 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.82.0
+## 0.83.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**The thank-you box comes up after every trade (your yes of 2026-12-30).**
+
+- **Altered:** when the buyer accepted first, your Trade click used to send the plain thank-you with no box. Now nothing
+  goes with the Trade click: the box comes up as the trade completes, with all the choices, whoever accepted first.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.82.0
+
+Build: `81fe5ac` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/81fe5ac8242c8b1d6f440431a6aa32f27e6c88a4.zip))
 
 **Three thank-yous to choose from in the box after a trade (your ask of 2026-12-30).**
 
