@@ -1239,7 +1239,7 @@ function Win.refresh()
 			row.tick:SetChecked(isTicked[r.id] and true or false)
 			row.order:SetText(isTicked[r.id] and tostring(isTicked[r.id]) or "")
 			row.order:SetShown(isTicked[r.id] ~= nil and #ticked > 1)
-			local whisperFor = ESH.Whisper.isOpen() and ESH.Whisper.recipeID
+			local whisperFor = ESH.Whisper.isOpen() and ESH.Whisper.picked()
 			row.sel:SetShown(whisperFor == r.id or (whisperFor == ESH.LIST and isTicked[r.id]) or (whisperFor and ESH.priceOf(whisperFor) == r.id) or false)
 		end
 	end
@@ -1315,8 +1315,7 @@ function Win.show()
 	win:Show()
 	ESH.syncCollapsed(win)
 	if ESH.db and ESH.db.openWhisper and ESH.Whisper and not ESH.Whisper.isOpen() then
-		local ticked = #ESH.Enchants.tickedIDs() > 0
-		ESH.Whisper.open(ESH.Whisper.recipeID or (ticked and ESH.LIST) or nil)
+		ESH.Whisper.open(ESH.Whisper.recipeID)
 	end
 	Win.refresh()
 end

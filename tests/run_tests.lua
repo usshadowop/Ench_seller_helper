@@ -785,7 +785,7 @@ ESH.Enchants.untickAll()
 W.click(rowFor(7867).tick)
 W.slash("")
 W.slash("")
-check(wh.isOpen() and wh.recipeID == ESH.LIST and wh.ui.enchant.text:GetText():find("Enchant Boots - Minor Agility", 1, true), "with no enchant picked for it yet, it whispers the ticked list")
+check(wh.isOpen() and wh.picked() == ESH.LIST and wh.ui.enchant.text:GetText():find("Enchant Boots - Minor Agility", 1, true), "with no enchant picked for it yet, it whispers the ticked list")
 W.click(rowFor(7418).whisper)
 W.slash("")
 W.slash("")
@@ -3491,6 +3491,26 @@ do
 	W.type(EnchSellerHelperAutoMax, "cheap")
 	check(A.maxCost() == nil and EnchSellerHelperAutoMax:GetText() == "", "text that is no amount changes nothing")
 	E.skillUp, E.count, Pr.cost, ESH.db.autoOn, ESH.db.autoLine, ESH.db.autoMaxCost = oldSkill, oldCount, oldCost, oldOn, oldLine, nil
+	ESH.refresh()
+end
+
+print("== the whisper list follows the ticks (0.93.1)")
+do
+	local Wh, db, char = ESH.Whisper, ESH.db, ESH.char
+	local old = { Wh.recipeID, char.ticked, db.autoOn, db.warnNoMats, db.classWhispers }
+	Wh.close()
+	Wh.recipeID, char.ticked, db.autoOn, db.warnNoMats, db.classWhispers = nil, {}, false, false, {}
+	Wh.open()
+	local n = #W.sent
+	Wh.whisper("Tickless")
+	check(#W.sent == n and Wh.ui.enchant.text:GetText():find("pick an enchant", 1, true), "nothing ticked or picked: it says so and sends nothing")
+	local id for i, e in pairs(char.enchants) do if e.enchant then id = i break end end
+	ESH.Enchants.tick(id, true)
+	ESH.refresh()
+	check(not Wh.ui.enchant.text:GetText():find("pick an enchant", 1, true), "ticked while it is open: " .. Wh.ui.enchant.text:GetText())
+	W.press(function() Wh.whisper("Ticker") end)
+	check(#W.sent == n + 1 and #W.violations == 0, "and a click on a name whispers it")
+	Wh.recipeID, char.ticked, db.autoOn, db.warnNoMats, db.classWhispers = unpack(old, 1, 5)
 	ESH.refresh()
 end
 

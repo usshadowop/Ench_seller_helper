@@ -101,10 +101,16 @@ end
 -- Whispering (from a click only)
 -------------------------------------------------------------------------------
 
+-- (0.93.1) What the list whispers: what was picked for it, else the ticked enchants. Asked each time, so ticking one while
+-- the list is open counts (before, the ticks were only looked at when it opened: "pick an enchant" with one ticked).
+function Wh.picked()
+	return Wh.recipeID or (#ESH.Enchants.tickedIDs() > 0 and ESH.LIST) or nil
+end
+
 -- Whispers a player (a name, "Name-Realm" for another realm) the enchant's message (ESH.LIST: the ticked
 -- list's). With a check on them it asks first, unless force. Returns true when the whisper went out.
 function Wh.whisper(target, recipeID, force)
-	recipeID = recipeID or Wh.recipeID
+	recipeID = recipeID or Wh.picked()
 	local key, full = ESH.Nearby.key(target)
 	local asked = recipeID
 	recipeID = Wh.idFor(key, recipeID)
@@ -317,7 +323,8 @@ do
 	et:SetWordWrap(false)
 	enchant.text = et
 	Tip(enchant, function()
-		local msg, why = Wh.recipeID and ESH.buildMessage(Wh.recipeID, "WHISPER")
+		local picked = Wh.picked()
+		local msg, why = picked and ESH.buildMessage(picked, "WHISPER")
 		local costs = msg and Wh.costLines(msg) or {}
 		return msg and ("A click on a name whispers:\n|cffffffff" .. msg .. "|r" .. (#costs > 0 and ("\n\n" .. table.concat(costs, "\n")) or "")) or ("Will not send: " .. tostring(why))
 	end)
@@ -347,7 +354,7 @@ do
 	Tip(nextB, function()
 		local p = Wh.nextPerson()
 		if not p then return "Whisper next: nobody on the list is left without a check." end
-		local id = Wh.idFor(p.key, Wh.recipeID)
+		local id = Wh.idFor(p.key, Wh.picked())
 		local msg, why = id and ESH.buildMessage(id, "WHISPER")
 		local lvl = Wh.levelText(p.level)
 		return ("Whispers %s%s (the row with the green band): the first person on the list you have not whispered. One line per click, with the check, as a click on their name.\n\n%s"):format(
@@ -536,7 +543,7 @@ local function RowTip(row)
 		local what = Wh.what(rec)
 		GameTooltip:AddLine(what:sub(1, 1):upper() .. what:sub(2) .. ". A click asks before whispering them.", 1, 0.82, 0, true)
 	else
-		local id = Wh.idFor(p.key, Wh.recipeID)
+		local id = Wh.idFor(p.key, Wh.picked())
 		local msg, why = id and ESH.buildMessage(id, "WHISPER")
 		GameTooltip:AddLine((ESH.classOf(id) or ESH.autoOf(id)) and ("Click to whisper them " .. ESH.label(id) .. ":") or (id == ESH.LIST and "Click to whisper them the ticked list:")
 			or (ESH.priceOf(id) and "Click to whisper them the price line:") or "Click to whisper them this enchant's message:", 0.6, 1, 0.6, true)
@@ -691,12 +698,12 @@ end
 -- closes it.
 function Wh.toggle()
 	if panel:IsShown() then Wh.close() return end
-	Wh.open(Wh.recipeID or ((#ESH.Enchants.tickedIDs() > 0) and ESH.LIST) or nil)
+	Wh.open(Wh.recipeID)
 end
 
 function Wh.refresh()
 	if not (ESH.db and panel:IsShown()) then return end
-	local id = Wh.recipeID
+	local id = Wh.picked()
 	local sends = (id == ESH.LIST and ESH.label(id)) or (id and ESH.Enchants.get(id) and ESH.Enchants.link(id))
 		or (ESH.priceOf(id) and ESH.Enchants.get(ESH.priceOf(id)) and (ESH.Enchants.link(ESH.priceOf(id)) .. " (price line)"))
 	-- (0.20.0) the classes with a whisper of their own, when the ticked list (or nothing) is picked

@@ -3,9 +3,17 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.93.0
+## 0.93.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- Fixed (your screenshot of 2026-12-30): the whisper list said "pick an enchant" and sent nothing although one was ticked. It
+  looked at the ticks only when it opened, so one ticked after that did not count. It now follows the ticks.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.93.0
+
+Build: `b2984e1` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/b2984e14895c8d758624d84f79ec56f560d13c4d.zip))
 
 - New (your ask of 2026-12-30): the Enchant requests window has an **I have it** column. "make 5": you have the enchant and
   the materials for 5. "no mats": you have the enchant but not the materials. "not mine": this character does not know it.
