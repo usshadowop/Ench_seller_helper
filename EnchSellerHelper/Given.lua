@@ -177,6 +177,8 @@ ESH.on("TRADE_ACCEPT_UPDATE", function(player, target)
 	t.youAccepted = Yes(player)
 	t.theyAccepted = Yes(target) -- (0.63.0) your Trade click now finishes the trade (the thank-you goes with it)
 	t.accepted = Yes(player) and Yes(target)
+	t.done = t.done or t.accepted -- (0.82.0)
+	G.readOffer(Yes(player) or Yes(target))
 	G.readSlot()
 end)
 
@@ -243,28 +245,60 @@ end
 -- {name}: their first name). One line, once per trade; nothing if the line is empty or will not fit.
 -------------------------------------------------------------------------------
 
--- the thank-you line for a trade, or nil and why
-function G.thanksFor(t)
-	local line = ESH.db and ESH.trim(ESH.db.thanksLine or "") or ""
+-- the thank-you line for a trade, or nil and why. (0.82.0) which: nil or 1 the thank-you, 2 "any others?", 3 for a
+-- tip (only when they put gold or items in the trade: t.offered). 2 and 3 get the link only where {enchant} is.
+G.THANKS = { "thanksLine", "thanksMoreLine", "thanksTipLine" }
+function G.thanksFor(t, which)
+	which = which or 1
+	local line = ESH.db and ESH.trim(ESH.db[G.THANKS[which]] or "") or ""
 	if line == "" then return nil, "the thank-you line is empty (Settings)" end
+	if which == 3 and not t.offered then return nil, "they put nothing in the trade" end
 	local ids, links = {}, {}
 	for id in pairs(t.cast) do ids[#ids + 1] = id end
 	table.sort(ids)
 	for i, id in ipairs(ids) do links[i] = ESH.Enchants.link(id) end
 	local first = tostring(t.name or ""):match("^([^%-]+)") or tostring(t.name or "")
 	line = line:gsub("{[Nn][Aa][Mm][Ee]}", (first:gsub("%%", "%%%%")))
-	local msg, why = ESH.fill(line, links, ids) -- (0.46.0: no price after the link in a thank-you)
+	local msg, why = line, nil
+	if which == 1 or line:find("{", 1, true) then msg, why = ESH.fill(line, links, ids) end -- (0.46.0: no price after the link in a thank-you)
 	if not msg then return nil, why end
 	if #msg > ESH.MAX_CHAT then return nil, ("the thank-you line is %d characters, chat takes %d"):format(#msg, ESH.MAX_CHAT) end
 	return msg
 end
 
+-- (0.82.0) What they put in the trade for you: gold (GetTargetTradeMoney) or an item in slots 1 to 6 (slot 7 is the
+-- item to enchant) [source: MoneyFrame.lua, TradeFrame.lua]. Read again on every change; once somebody has accepted,
+-- only ever added to, so a trade window emptied as it completes does not lose it (a change by either side takes the
+-- accepts back, and then it is read afresh).
+local function ReadOffer(accepted)
+	local t = G.trade
+	if not t then return end
+	local any = false
+	if GetTargetTradeMoney then
+		local ok, c = pcall(GetTargetTradeMoney)
+		if ok and not (issecretvalue and issecretvalue(c)) and (tonumber(c) or 0) > 0 then any = true end
+	end
+	if not any and GetTradeTargetItemInfo then
+		for i = 1, G.SLOT - 1 do
+			local ok, name = pcall(GetTradeTargetItemInfo, i)
+			if ok and name ~= nil and not (issecretvalue and issecretvalue(name)) and name ~= "" then any = true break end
+		end
+	end
+	if accepted ~= nil then t.locked = accepted or t.done end
+	t.offered = any or (t.locked and t.offered) or false
+end
+G.readOffer = ReadOffer
+for _, event in ipairs({ "TRADE_SHOW", "TRADE_UPDATE", "TRADE_TARGET_ITEM_CHANGED", "TRADE_MONEY_CHANGED" }) do
+	ESH.on(event, function() ReadOffer() end)
+end
+
+-- is a thank-you wanted for this trade
 local function Wanted(t) return t and ESH.db and ESH.db.thanksOn and not t.thanked and next(t.cast) ~= nil end
 
--- sends the thank-you for a trade (from a click only), once
-function G.sendThanks(t)
+-- sends the thank-you for a trade (from a click only), once. which: as G.thanksFor
+function G.sendThanks(t, which)
 	if not Wanted(t) then return end
-	local msg, why = G.thanksFor(t)
+	local msg, why = G.thanksFor(t, which)
 	t.thanked = true
 	if not msg then ESH.print("No thank-you sent: %s.", tostring(why)) return end
 	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
@@ -291,9 +325,9 @@ if TradeFrameTradeButton and TradeFrameTradeButton.HookScript then
 	G.hooked = true
 end
 
--- (0.63.0) The box after a completed trade whose thank-you did not go yet: the line, Send thanks and Not now.
+-- (0.63.0) The box after a completed trade whose thank-you did not go yet: the lines to choose from and Not now.
 local ask = CreateFrame("Frame", "EnchSellerHelperThanksFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-ask:SetSize(380, 112)
+ask:SetSize(440, 174)
 ask:SetPoint("TOP", UIParent, "TOP", 0, -220)
 ask:SetFrameStrata("DIALOG")
 ask:SetToplevel(true)
@@ -314,31 +348,53 @@ do
 	head:SetJustifyH("LEFT")
 	head:SetWordWrap(false)
 	ask.head = head
-	local line = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	line:SetPoint("TOPLEFT", 12, -32)
-	line:SetPoint("RIGHT", ask, "RIGHT", -12, 0)
-	line:SetHeight(40)
-	line:SetJustifyH("LEFT")
-	line:SetJustifyV("TOP")
-	ask.line = line
-	local sendB = Button(ask, "Send thanks", 110, "EnchSellerHelperThanksSend")
-	sendB:SetPoint("BOTTOMRIGHT", ask, "BOTTOM", -4, 10)
-	sendB:SetScript("OnClick", function() local t = ask.trade; ask:Hide(); G.sendThanks(t) end)
-	Tip(sendB, "Whispers them this line now. Once per trade.")
+	-- (0.82.0, the owner's ask) a choice of three: a button each, its line beside it
+	ask.choices = {}
+	for i, c in ipairs({
+		{ "Send thanks", "EnchSellerHelperThanksSend", "Whispers them this line now. Once per trade: any of the choices closes the box." },
+		{ "Any others?", "EnchSellerHelperThanksMore", "Whispers them this line instead, to ask if they want another enchant." },
+		{ "For the tip", "EnchSellerHelperThanksTip", "Whispers them this line instead. Shown because they put gold or items in the trade for you." },
+	}) do
+		local b = Button(ask, c[1], 100, c[2])
+		b:SetScript("OnClick", function() local t = ask.trade; ask:Hide(); G.sendThanks(t, i) end)
+		Tip(b, c[3])
+		local line = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		line:SetPoint("LEFT", b, "RIGHT", 8, 0)
+		line:SetPoint("RIGHT", ask, "RIGHT", -12, 0)
+		line:SetHeight(30)
+		line:SetJustifyH("LEFT")
+		line:SetJustifyV("MIDDLE")
+		b.line = line
+		ask.choices[i] = b
+	end
+	ask.line = ask.choices[1].line
 	local no = Button(ask, "Not now", 90, "EnchSellerHelperThanksNo")
-	no:SetPoint("BOTTOMLEFT", ask, "BOTTOM", 4, 10)
+	no:SetPoint("BOTTOM", ask, "BOTTOM", 0, 10)
 	no:SetScript("OnClick", function() if ask.trade then ask.trade.thanked = true end ask:Hide() end)
 	Tip(no, "Sends nothing for this trade.")
 end
 
--- the trade completed with the thank-you not sent (you accepted first): the box asks for the click
+-- the trade completed with the thank-you not sent (you accepted first): the box asks for the click, with every line
+-- there is for this trade
 function G.thanksDue(t)
 	if ESH.paused or not Wanted(t) then return end
-	local msg, why = G.thanksFor(t)
-	if not msg then ESH.print("No thank-you sent: %s.", tostring(why)) t.thanked = true return end
+	local n, firstWhy = 0, nil
+	for i, b in ipairs(ask.choices) do
+		local msg, why = G.thanksFor(t, i)
+		if i == 1 then firstWhy = why end
+		b:SetShown(msg ~= nil)
+		b.line:SetShown(msg ~= nil)
+		b.line:SetText(msg or "")
+		if msg then
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", ask, "TOPLEFT", 12, -34 - n * 34)
+			n = n + 1
+		end
+	end
+	if n == 0 then ESH.print("No thank-you sent: %s.", tostring(firstWhy)) t.thanked = true return end
 	ask.trade = t -- a newer trade takes the box; the older one's thank-you is dropped
 	ask.head:SetText(("Trade with %s complete"):format(tostring(t.name)))
-	ask.line:SetText(msg)
+	ask:SetHeight(34 + n * 34 + 38)
 	ask:Show()
 	if ask.Raise then ask:Raise() end
 end

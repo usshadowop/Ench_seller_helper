@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.81.0
+## 0.82.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Three thank-yous to choose from in the box after a trade (your ask of 2026-12-30).**
+
+- **Send thanks**: your thank-you line, as before.
+- **Any others?**: "Enjoy the [enchant] any others?"
+- **For the tip**: "Thank you, that wasn't needed but truly appreciated". Shown only when they put gold or items in the
+  trade for you (the item to enchant does not count).
+- One click sends the one you pick and closes the box; Not now sends nothing.
+- The two new lines are in Settings under the thank-you line. An empty line takes its choice off the box.
+- As before, when they accept first your Trade click sends the standard thank-you and no box comes up.
+- A /reload is enough. Not tested in game. Saved settings: new only (`thanksMoreLine`, `thanksTipLine`).
+
+## 0.81.0
+
+Build: `3b865ae` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/3b865aeeed10794bfa51f1cae20dc0a881031190.zip))
 
 **Auto mode: skill-ups take priority over the better version (your word of 2026-12-30).**
 

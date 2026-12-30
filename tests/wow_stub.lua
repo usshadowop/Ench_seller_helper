@@ -475,6 +475,8 @@ function GetTradeTargetItemLink(slot) local x = W.tradeTarget[slot]; if x and x.
 -- (0.40.0) the trade window's other side: GetTradeTargetItemInfo(slot) -> name, texture, quantity, quality, isUsable,
 -- enchantment [general knowledge of the modern client's TradeFrame, not checked for Forever]; W.tradeTarget[slot]
 W.tradeTarget = {}
+-- (0.82.0) their gold in the trade [source: MoneyFrame.lua]
+function GetTargetTradeMoney() return W.tradeMoney or 0 end
 function GetTradeTargetItemInfo(slot) local x = W.tradeTarget[slot]; if x then return x.name, 0, 1, 1, true, x.enchantment end end
 function UnitLevel(u) local x = W.units[u]; return x and x.level or 0 end
 function GetPlayerInfoByGUID(guid) local x = W.guids[guid]; if x then return x.class, x.class, "Human", "Human", 2, x.name, x.realm end end

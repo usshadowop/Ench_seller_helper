@@ -2286,6 +2286,52 @@ do
 	W.click(EnchSellerHelperThanksSend)
 	check(#W.sent == sent0 + 2 and not G.ask:IsShown(), "(0.63.0) Not now: nothing sent")
 	W.run(4)
+	-- (0.82.0, the owner's ask) three thank-yous to choose from
+	do
+		local more, tip = EnchSellerHelperThanksMore, EnchSellerHelperThanksTip
+		local function trade(during, late)
+			W.fire("TRADE_SHOW")
+			W.fire("TRADE_TARGET_ITEM_CHANGED", 7)
+			if during then during() end
+			W.fire("TRADE_ACCEPT_UPDATE", 1, 0)
+			if late then late() end
+			W.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+			W.fire("TRADE_CLOSED")
+		end
+		W.run(3)
+		local n = #W.sent
+		trade()
+		check(G.ask:IsShown() and EnchSellerHelperThanksSend:IsShown() and more:IsShown() and not tip:IsShown(), "(0.82.0) nothing offered: the thank-you and Any others?, no tip line")
+		W.click(more)
+		check(#W.sent == n + 1 and lastSent().target == "Zed" and lastSent().msg == "Enjoy the " .. L(7867) .. " any others?" and not G.ask:IsShown(), "(0.82.0) Any others? sends its line: " .. tostring(lastSent().msg))
+		W.click(EnchSellerHelperThanksSend)
+		check(#W.sent == n + 1, "(0.82.0) one of them per trade")
+		W.run(4)
+		trade(function() W.tradeMoney = 5000 W.fire("TRADE_MONEY_CHANGED") end, function() W.tradeMoney = 0 W.fire("TRADE_MONEY_CHANGED") end)
+		check(tip:IsShown(), "(0.82.0) gold in the trade: the tip line is there, also when the window empties as it completes")
+		W.click(tip)
+		check(#W.sent == n + 2 and lastSent().msg == "Thank you, that wasn't needed but truly appreciated", "(0.82.0) For the tip sends exactly its line, no link in front")
+		W.run(4)
+		trade(function() W.tradeTarget[1] = { name = "Linen Cloth" } W.fire("TRADE_TARGET_ITEM_CHANGED", 1) end)
+		check(tip:IsShown(), "(0.82.0) an item in the trade counts too")
+		W.click(EnchSellerHelperThanksNo)
+		W.run(4)
+		trade(function() W.fire("TRADE_ACCEPT_UPDATE", 0, 1) W.tradeTarget[1] = nil W.fire("TRADE_TARGET_ITEM_CHANGED", 1) W.fire("TRADE_ACCEPT_UPDATE", 0, 0) end)
+		check(not tip:IsShown(), "(0.82.0) taken back before the accept: no tip line")
+		W.click(EnchSellerHelperThanksNo)
+		W.run(4)
+		ESH.Settings.open()
+		W.type(EnchSellerHelperSettingsThanksMoreLine, "")
+		W.type(EnchSellerHelperSettingsThanksTipLine, "Cheers {name}")
+		ESH.Settings.close()
+		check(ESH.db.thanksMoreLine == "" and ESH.db.thanksTipLine == "Cheers {name}", "(0.82.0) both lines are in Settings")
+		trade(function() W.tradeMoney = 1 end)
+		check(not more:IsShown() and tip:IsShown() and tip.line:GetText() == "Cheers Zed", "(0.82.0) an empty line takes its choice off")
+		W.click(EnchSellerHelperThanksNo)
+		check(#W.sent == n + 2 and #W.violations == 0, "(0.82.0) nothing else was sent, and all from clicks")
+		W.tradeMoney = nil
+		W.run(4)
+	end
 	ESH.db.thanksOn = false
 	-- (0.79.0) their item already has an enchant: they are asked with the click that would replace it
 	do
