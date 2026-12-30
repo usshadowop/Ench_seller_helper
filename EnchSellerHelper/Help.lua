@@ -39,6 +39,26 @@ H.TOPICS = {
 		"Nothing goes out by itself: every line is still your click or key press.\n\n" ..
 		G .. "Max" .. W .. ": type 30s and dearer enchants are left out. " .. G .. "Skill" .. W .. ": only skill-ups." },
 
+	{ key = "automodes", title = "Auto modes 1, 2, 3", text =
+		"The number beside Auto (or /esh auto) opens a menu with three ways to pick the enchants. /esh auto 2 switches at once. " ..
+		"All three only offer what you have the materials and the rod for, stay at or under Max, and in a whisper keep to what their class wants.\n\n" ..
+		G .. "Auto 1, level ups" .. W .. ": the page before this one. The Skill tick is only for this mode.\n\n" ..
+		G .. "Auto 2, making money" .. W .. ": the most profit first, skill-ups ignored. Pick one in the menu:\n" ..
+		"- Prices: the whisper shows your prices with the markup. Profit is that price less the mats.\n" ..
+		"- Tips: no prices in the whisper. Profit is what people gave per sale less the mats, once an enchant has 3 sales; before that your price less the mats.\n\n" ..
+		G .. "Auto 3, extra mats" .. W .. ": uses up what your Restock list does not need, always with the best version you can make.\n" ..
+		"- No mats ticked: by the total mat cost of each enchant, cheapest first, or most expensive first with that tick on.\n" ..
+		"- Mats ticked: only enchants made of those, and all you have of them may go. The best one for each mat first, those made of several mats after.\n\n" ..
+		"Each mode keeps its own Auto line, Max, Price and Cut." },
+
+	{ key = "report", title = "Sales report", text =
+		"The Report button at the top of the main window (or /esh report): what each enchant sold and earned, today, in 7 or 30 days, or in all. Click a heading to sort by it; hover a row for its newest buyers.\n\n" ..
+		G .. "Gold in" .. W .. ": all the gold in the trades.\n" ..
+		G .. "Tips" .. W .. ": what they gave over the price you whispered them in the 2 hours before. With no price in your whisper all of it is a tip.\n" ..
+		G .. "Mats" .. W .. ": what the materials were worth when you gave them.\n" ..
+		G .. "Profit" .. W .. ": gold in less mats, so free enchants count against it.\n\n" ..
+		"Items people give are not counted as gold. The sales in the log from before 0.92.0 are in it, with the mat prices of the day it was filled." },
+
 	-- (0.56.1, the owner's ask: explain the Auto line's words, with examples)
 	{ key = "autoline", title = "Auto line: words", text =
 		"The " .. G .. "Auto:" .. W .. " line (under Whisper) is what every button sends while Auto is ticked. Type your own words; these words in braces are filled in as it goes out:\n\n" ..

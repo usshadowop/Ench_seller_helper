@@ -29,6 +29,8 @@
 	wherever a recipeID goes; ESH.autoOf). An enchant's own row buttons still send that enchant. Auto mode wins over
 	class whispers. Nothing here sends by itself: the send is still the click (ESH.send).
 
+	(0.92.0) All of the above is Auto 1. Auto 2 (making money) and Auto 3 (extra mats): AutoModes.lua.
+
 	(0.87.0) The controls sit on the Auto line's own row, under Whisper (A.buildUI); before, at the left of the list bar.
 ]]
 
@@ -89,6 +91,8 @@ end
 -- The enchants that may go in, best first: enchants (not rods or oils) you have the materials for, that the class
 -- wants when one is given. Second value: why there are none.
 function A.candidates(class)
+	local pick = A.PICK[A.mode()] -- (0.92.0) Auto 2 and 3: AutoModes.lua. Below is Auto 1
+	if pick then return pick(class) end
 	local E = ESH.Enchants
 	local list, have, info = {}, 0, {}
 	local limit, over = A.maxCost(), 0
@@ -269,7 +273,12 @@ function A.buildUI()
 		"Auto mode: the bar's Say, Yell, Trade and Whisper (and the macros and the whisper list) pick the enchants themselves, nothing need be ticked:\n\n" ..
 		"|cffffffff1.|r only enchants you have the materials for now,\n|cffffffff2.|r skill-ups first: orange and yellow, the cheapest first; then green, then none,\n" ..
 		"|cffffffff3.|r a whisper to someone whose class is known: only the enchants their class wants,\n|cffffffff4.|r only one version of an enchant: the better skill-up, else the better one (Boots - Lesser Agility over Boots - Minor Agility).\n\n" ..
-		"As many go in as fit in 255 characters. The words around them are the button's line, {enchant} being where they go. Auto mode wins over class whispers.", "autoOn")
+		"As many go in as fit in 255 characters. The words around them are the button's line, {enchant} being where they go. Auto mode wins over class whispers.\n\nThis is Auto 1. The number beside it opens the menu with Auto 2 (making money) and Auto 3 (extra mats).", "autoOn")
+	-- (0.92.0) the mode in use; a click opens the menu (AutoModes.lua)
+	local mode = ESH.button(body, "1", 22, "EnchSellerHelperAutoModeButton")
+	mode:SetPoint("TOPLEFT", 60, ROW_Y)
+	mode:SetScript("OnClick", function() A.toggleMenu() end)
+	ESH.tip(mode, function() return A.MODES[A.mode()].name .. "\n" .. A.MODES[A.mode()].text .. "\n\nClick to pick the mode, and the mats Auto 3 uses up (/esh auto)." end)
 	local price = Tick("EnchSellerHelperAutoPrice", 430, "Price", function()
 		return ("Auto mode puts each enchant's price right after it: \"[Boots - Minor Agility] 22s / ...\". It is {price}'s figure, so Settings' Price modifier decides whether your cut is on it (now %s). An enchant with no price for a material goes in without one."):format(A.cutOn() and "Cut is ticked, so the price at the cut goes in" or ((ESH.Pricing and ESH.Pricing.modifierOn()) and "on" or "off"))
 	end, "autoPrice")
@@ -306,22 +315,24 @@ function A.buildUI()
 	ESH.tip(max, "Auto mode's cost limit: an enchant whose materials for one cast cost more than this is left out of the auto line. Type it as 30s (or 1g 20s, or 3000) and press Enter. Empty: no limit. It is the raw auction house mat cost, before your cut. An enchant with no price for one of its materials stays in.")
 	-- (0.88.0) Skill: only the enchants that give a skill-up
 	local skill = Tick("EnchSellerHelperAutoSkill", 672, "Skill",
-		"Ticked: auto mode offers only enchants that give a skill-up (the orange, yellow or green arrow beside the name), still only those you have the materials for. One with no arrow is left out even when there is room.\n\nUnticked: skill-ups first, then the others fill the room that is left.\n\nThe arrows are read when the Enchanting window is open.", "autoSkillOnly")
-	ui.auto = { on = auto, price = price, cut = cut, loc = loc, max = max, maxLabel = maxLabel, skill = skill }
+		"Auto 1 only. Ticked: auto mode offers only enchants that give a skill-up (the orange, yellow or green arrow beside the name), still only those you have the materials for. One with no arrow is left out even when there is room.\n\nUnticked: skill-ups first, then the others fill the room that is left.\n\nThe arrows are read when the Enchanting window is open.", "autoSkillOnly")
+	ui.auto = { on = auto, mode = mode, price = price, cut = cut, loc = loc, max = max, maxLabel = maxLabel, skill = skill }
 end
 
 function A.paint()
 	local ui = ESH.Window and ESH.Window.ui
 	if not (ui and ui.auto and ESH.db) then return end
 	ui.auto.on:SetChecked(A.on())
+	ui.auto.mode:SetText(tostring(A.mode()))
 	ui.auto.price:SetChecked(A.priceOn())
 	ui.auto.cut:SetChecked(A.cutOn())
 	ui.auto.loc:SetChecked(ESH.locOn())
 	local alpha = A.on() and 1 or 0.5
 	ui.auto.skill:SetChecked(A.skillOnly())
 	for _, k in ipairs({ "price", "cut", "skill" }) do
-		ui.auto[k]:SetAlpha(alpha)
-		ui.auto[k].label:SetAlpha(alpha)
+		local a = (k == "skill" and A.mode() ~= 1) and 0.5 or alpha -- (0.92.0) Skill is Auto 1's
+		ui.auto[k]:SetAlpha(a)
+		ui.auto[k].label:SetAlpha(a)
 	end
 	if not ui.auto.max:HasFocus() then
 		local want = A.maxCost() and ESH.Pricing.money(A.maxCost()) or ""

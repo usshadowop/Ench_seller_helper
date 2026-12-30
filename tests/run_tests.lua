@@ -3491,6 +3491,147 @@ do
 	ESH.refresh()
 end
 
+print("== the three auto modes (0.92.0)")
+do
+	local E, A, Pr, R = ESH.Enchants, ESH.Auto, ESH.Pricing, ESH.Restock
+	local db, char = ESH.db, ESH.char
+	local old = { E.skillUp, E.count, Pr.cost, Pr.matPrice, char.enchants, char.restock, W.bags, db.priceDefault, db.autoOn, db.autoLine, char.sales, db.log }
+	local function ench(name, slot, ...) -- item, need, item, need ...
+		local r, a = {}, { ... }
+		for i = 1, #a, 2 do r[#r + 1] = { items = { a[i] }, need = a[i + 1] } end
+		return { name = "Enchant " .. slot .. " - " .. name, slot = slot, enchant = true, reagents = r }
+	end
+	local SOUL, ASTRAL, MYSTIC = 11083, 10998, 11134
+	char.enchants = {
+		[1] = ench("Greater Stamina", "Chest", SOUL, 2), [2] = ench("Lesser Stamina", "Boots", SOUL, 2), [3] = ench("Lesser Agility", "Boots", SOUL, 1),
+		[4] = ench("Lesser Strength", "Bracer", SOUL, 1), [5] = ench("Lesser Stamina", "Bracer", SOUL, 1), [6] = ench("Minor Agility", "Cloak", ASTRAL, 1),
+		[7] = ench("Lesser Deflection", "Bracer", MYSTIC, 1, SOUL, 1), [8] = ench("Minor Agility", "Boots", ASTRAL, 1), [9] = ench("Lesser Spirit", "Shield", ASTRAL, 1, SOUL, 1),
+	}
+	W.bags = { [SOUL] = 12, [ASTRAL] = 8, [MYSTIC] = 2 }
+	local PRICE = { [SOUL] = 700, [ASTRAL] = 1500, [MYSTIC] = 1480 }
+	Pr.matPrice = function(i) return PRICE[i], "ah", {} end
+	E.count = function(id)
+		local n = 99
+		for _, s in ipairs(char.enchants[id].reagents) do n = math.min(n, math.floor((W.bags[s.items[1]] or 0) / s.need)) end
+		return n, "bags"
+	end
+	E.skillUp = function() return nil end
+	char.restock, db.priceDefault, db.autoOn, db.autoLine, char.paid = {}, 10, true, "One {enchant}", {}
+	local function ids(class) local l, why = A.candidates(class) return #l > 0 and table.concat(l, ",") or tostring(why) end
+	if not win.isShown() then W.slash("") end
+
+	check(A.mode() == 1 and EnchSellerHelperAutoModeButton:GetText() == "1", "Auto 1 to start with")
+	local one = ids("WARRIOR")
+	W.click(EnchSellerHelperAutoModeButton)
+	check(A.frame:IsShown() and EnchSellerHelperAutoMode1:GetChecked() and not EnchSellerHelperAutoMode2:GetChecked(), "the number opens the menu")
+
+	-- each mode its own line, Max, Price and Cut
+	W.type(EnchSellerHelperAutoMax, "50s")
+	W.click(EnchSellerHelperAutoMode3)
+	check(A.mode() == 3 and db.autoLine == "One {enchant}" and A.maxCost() == nil and EnchSellerHelperAutoModeButton:GetText() == "3", "Auto 3: the line you have, no Max")
+	W.type(EnchSellerHelperMessageEditAuto, "Three {enchant}")
+	W.click(EnchSellerHelperAutoMode2)
+	check(A.mode() == 2 and db.autoLine:find("interest you", 1, true) and A.priceOn() and A.maxCost() == nil, "Auto 2: its own line, prices on, no Max")
+	W.click(EnchSellerHelperAutoMode1)
+	check(db.autoLine == "One {enchant}" and A.maxCost() == 5000 and not A.priceOn() and ids("WARRIOR") == one, "back to Auto 1: its line, Max and picks")
+	W.type(EnchSellerHelperAutoMax, "")
+
+	-- Auto 2
+	W.slash("auto 2")
+	check(A.mode() == 2, "/esh auto 2 switches")
+	PRICE[MYSTIC] = nil
+	check(ids("WARRIOR") == "8,6,2,5,4,1", "by your price: the dearest mats earn most at 10% over, one with no price is out: " .. ids("WARRIOR"))
+	local function sale(id, n, each) for _ = 1, n do char.sales[#char.sales + 1] = { t = time(), id = id, who = "X", paid = each, tip = each, cost = 100 } end ESH.Sales.averages = nil end
+	sale(4, 3, 3000) sale(6, 5, 500) sale(1, 2, 45000)
+	check(ids("WARRIOR") == "8,6,2,5,4,1", "Prices: what people paid does not count")
+	check(EnchSellerHelperAutoPrices:GetChecked() and not EnchSellerHelperAutoTips:GetChecked(), "the menu shows Prices")
+	local function plain() return (ESH.buildMessage("auto:WARRIOR", "WHISPER"):gsub("|c.-|r", "")) end
+	check(plain():find("%d+s"), "Prices: the whisper shows them: " .. plain())
+	W.click(EnchSellerHelperAutoTips)
+	check(A.tips() and not A.priceOn() and EnchSellerHelperAutoTips:GetChecked() and not plain():find("%d+[gsc]"), "Tips: no prices in the whisper: " .. plain())
+	check(ids("WARRIOR"):sub(1, 2) == "4," and not ("," .. ids("WARRIOR") .. ","):find(",6,", 1, true), "Tips: 3 sales count, a loss is out, 2 sales do not count yet: " .. ids("WARRIOR"))
+	W.slash("auto 1")
+	W.click(EnchSellerHelperAutoPrices)
+	check(not A.priceOn() and not A.tips(), "picked from another mode: that mode's own Price stays")
+	W.slash("auto 2")
+	check(A.priceOn(), "and Auto 2 has it")
+	db.priceDefault = -25
+	check(ids():find("makes money", 1, true), "a price under the mats: nothing, and it says why")
+	db.priceDefault = 10
+	PRICE[MYSTIC] = 1480
+
+	-- the sales report
+	local S = ESH.Sales
+	char.sales, db.log = {}, {}
+	local LINK = "|cff71d5ff|Hspell:%d:0|h[Enchant X]|h|r"
+	db.log[1] = { t = time(), k = "sent", m = "Whisper to Ann-Smith: Hi " .. LINK:format(4) .. " 7s 70c, " .. LINK:format(5) .. " 8s", c = "x" }
+	check(S.quoted("Ann-Smith", 4, time()) == 770 and S.quoted("Ann Smith", 5, time()) == 800 and S.quoted("Bob", 4, time()) == nil, "the price whispered is read from the log")
+	S.sold({ name = "Ann-Smith", cast = { [4] = true, [5] = true }, paid = 2570, offered = true })
+	S.sold({ name = "Bob", cast = { [6] = true }, paid = 5000, offered = true })
+	S.sold({ name = "Cat", cast = { [6] = true }, paid = 0, offered = true })
+	local rows, total = S.tally(nil, "profit")
+	check(#rows == 3 and rows[1].id == 6 and rows[1].n == 2 and rows[1].paying == 1 and rows[1].items == 1 and rows[1].profit == 2000, "an enchant's sales, paid ones and profit")
+	check(total.n == 4 and total.paid == 7570 and total.tip == 6000 and total.cost == 4400 and total.profit == 3170, "the totals: over the whispered prices is a tip, no price is all tip: " .. total.tip)
+	S.sold({ name = "Ann-Smith", cast = { [4] = true, [5] = true }, paid = 785 })
+	check(math.abs(char.sales[5].paid + char.sales[6].paid - 785) < 0.01 and char.sales[5].tip == 0, "paid under the price: no tip, and it adds up")
+	char.sales[1].t = time() - 10 * 86400
+	check(select(2, S.tally(time() - 7 * 86400, "n")).n == 5, "a period leaves the older ones out")
+	W.click(EnchSellerHelperReportButton)
+	check(S.frame:IsShown() and S.ui.rows[1]:IsShown() and S.ui.total:GetText():find("6 sales", 1, true), "Report opens it: " .. tostring(S.ui.total:GetText()))
+	W.click(EnchSellerHelperReportHead2)
+	W.click(EnchSellerHelperReportPeriod2)
+	check(db.reportSort == "n" and db.reportPeriod == "week" and S.ui.total:GetText():find("5 sales", 1, true), "sorting and the period")
+	W.click(EnchSellerHelperReportButton)
+	check(not S.frame:IsShown(), "a second click closes it")
+	-- from the log, once
+	char.sales = nil
+	local me = ESH.Log.me()
+	db.log = { { t = 100, k = "gold", m = "+1s 50c (now 3g)", c = me }, { t = 101, k = "trade", m = "Marked as given to Bob-Smith: Bracer - Lesser Strength.", c = me },
+		{ t = 200, k = "trade", m = "Marked as given to Al: Bracer - Lesser Strength, Cloak - Minor Agility.", c = me }, { t = 202, k = "gold", m = "+2g (now 5g)", c = me } }
+	local n, each = S.average(4)
+	check(#S.list() == 3 and n == 2 and each == 5075 and S.list()[1].who == "Bob-Smith", "the sales in the log are counted in once")
+	char.sales, db.log = {}, {}
+
+	-- Auto 3
+	W.click(EnchSellerHelperAutoMode3)
+	check(ids("WARRIOR") == "3,5,4,2,1,6,7", "by total mat cost, cheapest first, the best version of each: " .. ids("WARRIOR"))
+	check(ids() == "3,5,4,2,1,6,7,9", "no class: every enchant: " .. ids())
+	W.click(EnchSellerHelperAutoMatsDear)
+	check(db.autoMatsDear and ids() == "9,7,6,2,1,3,5,4", "most expensive first: " .. ids())
+	W.click(EnchSellerHelperAutoMatsDear)
+	-- the Restock list's mats are not spare
+	char.restock = { [3] = 11 }
+	check(ids("WARRIOR") == "3,5,4,6,7", "Restock keeps 11 Soul Dust: only 1 is spare: " .. ids("WARRIOR"))
+	ESH.refresh()
+	-- mats ticked in the menu
+	local soul
+	for _, b in ipairs(A.menu.mats) do if b:IsShown() and b.item == SOUL then soul = b end end
+	check(soul and soul.label:GetText():find("12", 1, true) and soul.label:GetText():find("1 spare", 1, true), "the menu lists the mats with how many are spare")
+	W.click(soul)
+	check(char.autoMats[SOUL] and ids("WARRIOR") == "1,2,3,4,5", "Soul Dust ticked: only enchants of nothing else, all you have of it: " .. ids("WARRIOR"))
+	char.autoMats[ASTRAL] = true
+	check(ids("WARRIOR") == "1,6,2,3,4,5" and ids():sub(-2) == ",9", "a second mat: the best of each first, several mats last: " .. ids())
+	char.autoMats[ASTRAL] = nil
+	W.bags[SOUL] = 0
+	check(ids("WARRIOR"):find("mats you ticked", 1, true), "none left of it: nothing, and it says why")
+	W.bags[SOUL] = 12
+	W.click(EnchSellerHelperAutoMatsNone)
+	check(next(char.autoMats) == nil, "None unticks them")
+	char.restock = {}
+	W.type(EnchSellerHelperAutoMax, "10s")
+	check(ids("WARRIOR") == "3,5,4", "Max counts in every mode: " .. ids("WARRIOR"))
+	W.type(EnchSellerHelperAutoMax, "")
+	check(ESH.buildMessage("auto:WARRIOR", "WHISPER"):sub(1, 6) == "Three ", "the whisper goes out with Auto 3's own line")
+	W.click(EnchSellerHelperAutoModeButton)
+	check(not A.frame:IsShown(), "a second click closes the menu")
+	W.slash("auto 1")
+	check(#W.violations == 0, "no restricted call")
+
+	E.skillUp, E.count, Pr.cost, Pr.matPrice, char.enchants, char.restock, W.bags, db.priceDefault, db.autoOn, db.autoLine, char.sales, db.log = unpack(old, 1, 12)
+	db.autoModes = {}
+	ESH.refresh()
+end
+
 print("== auto invite (0.52.0)")
 do
 	local I = ESH.Invite

@@ -2,7 +2,10 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.91.0, 30 December 2026)
+## Start here (left off at 0.92.0, 30 December 2026)
+
+30 Dec, last: 0.92.0 (owner's asks) three auto modes (`AutoModes.lua`: `A.pickMoney`, `A.pickMats`, `A.setMode`, the menu).
+Auto 1 is the old pick, untouched. `Sales.lua`: every sale (`char.sales`) and the report window. Decision trees: https://claude.ai/artifact/J5fGPjsBEPjUgXDPurhN9V. Not seen in game.
 
 30 Dec, last: 0.91.0 (owner's ask) a trade with someone he whispered puts them on top of the answers box
 (`Find.onTrade`, on TRADE_SHOW), under the same `findPopup` tick. Not seen in game: whether the box covers the trade window.

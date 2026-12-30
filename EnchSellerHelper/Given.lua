@@ -157,6 +157,7 @@ local function Complete(t, how)
 	if not t then return end
 	if t == G.trade then G.trade = nil end
 	if G.closed and G.closed.trade == t then G.closed = nil end
+	ESH.Sales.sold(t) -- (0.92.0) before the line below reaches the log
 	local any = {}
 	for id in pairs(t.cast) do
 		G.mark(t.key, t.name, id, true)
@@ -271,10 +272,10 @@ end
 local function ReadOffer(accepted)
 	local t = G.trade
 	if not t then return end
-	local any = false
+	local any, paid = false, 0
 	if GetTargetTradeMoney then
 		local ok, c = pcall(GetTargetTradeMoney)
-		if ok and not (issecretvalue and issecretvalue(c)) and (tonumber(c) or 0) > 0 then any = true end
+		if ok and not (issecretvalue and issecretvalue(c)) and (tonumber(c) or 0) > 0 then any, paid = true, tonumber(c) end
 	end
 	if not any and GetTradeTargetItemInfo then
 		for i = 1, G.SLOT - 1 do
@@ -283,6 +284,7 @@ local function ReadOffer(accepted)
 		end
 	end
 	if accepted ~= nil then t.locked = accepted or t.done end
+	t.paid = t.locked and math.max(paid, t.paid or 0) or paid -- (0.92.0) the gold, for the sales report (Sales.lua)
 	t.offered = any or (t.locked and t.offered) or false
 end
 G.readOffer = ReadOffer

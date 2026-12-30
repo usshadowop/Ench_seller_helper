@@ -3,9 +3,32 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.91.0
+## 0.92.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Three auto modes and a sales report (your asks of 2026-12-30).**
+
+- New: a small number button beside **Auto** opens the Auto modes menu (also `/esh auto`; `/esh auto 2` switches at once).
+- **Auto 1, level ups:** what auto mode did before, unchanged, and what it starts on.
+- **Auto 2, making money:** the most profit first, skill-ups ignored. Two ticks in the menu: **Prices** shows your prices
+  with the markup and goes by price less mats; **Tips** shows no prices and goes by what people really gave per sale less
+  mats, once an enchant has 3 sales.
+- **Auto 3, extra mats:** uses up what your Restock list does not need, always the best version you can make. By the total
+  mat cost of each enchant, cheapest first, or most expensive first with a tick. Tick mats in the menu to use only
+  those: then the best enchant for each mat goes first, and those made of several mats last.
+- **New: the sales report**, the Report button at the top of the main window (also `/esh report`): sales, paid, gold in,
+  tips, mats and profit for each enchant, for today, 7 days, 30 days or all. The sales in your log so far are in it.
+- Each mode keeps its own Auto line, Max, Price and Cut. Auto 2 starts with "Can I interest you in an enchant?
+  {enchant}" and prices on, Auto 3 with the line you have; both with no Max.
+- **Altered (layout):** the Auto line's box is 202 wide (was 220) to make room for the button.
+- To watch for: the Auto row's layout, the Report button's place in the title bar, and long mat names in the menu.
+- A /reload is enough. Not tested in game. Saved settings: new ones only (`autoMode`, `autoModes`, `autoMatsDear`,
+  `reportPeriod`, `reportSort`; per character `autoMats`, `sales`).
+
+## 0.91.0
+
+Build: `fb8ee2e` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/fb8ee2e8c558e2d6f87e82cbe5e5277465189002.zip))
 
 **The answers box comes up when someone you whispered trades with you (your ask of 2026-12-30).**
 

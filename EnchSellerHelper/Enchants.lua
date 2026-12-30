@@ -471,6 +471,7 @@ local function Have(itemID)
 	local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(itemID)) or (GetItemCount and GetItemCount(itemID)) or 0
 	return tonumber(n) or 0
 end
+E.have = Have -- (0.92.0) how many of an item are in your bags
 
 -- (0.66.0) The rod a recipe needs that you do not have, as its name; nil when none is missing or not known. With
 -- Enchanting open the game says (GetRecipeRequirements' met); closed, your bags by the kept names (E.read).

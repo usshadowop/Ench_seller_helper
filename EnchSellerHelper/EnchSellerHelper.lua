@@ -87,6 +87,10 @@ local DEFAULTS = {
 	thanksTipLine = "Thank you, that wasn't needed but truly appreciated", -- (0.82.0) its third: only when they gave something
 	askReplace = true,   -- (0.79.0) whisper them before an enchant on their item is replaced (Given.lua)
 	askReplaceLine = "Are you sure you want to replace {old} on your {item} with {new}?",
+	autoMode = 1,        -- (0.92.0) 1 level ups, 2 making money, 3 extra mats (AutoModes.lua)
+	autoModes = {},      -- (0.92.0) [mode] = { line, max, price, cut }: those of the modes not in use
+	reportPeriod = "all", reportSort = "profit", -- (0.92.0) the sales report (Sales.lua)
+	autoMatsDear = false, -- (0.92.0) Auto 3 offers the dearest first (off: the cheapest)
 	autoOn = false,      -- (0.51.0) auto mode: the list bar, the macros and the whisper list pick the enchants themselves (Auto.lua)
 	autoPrice = false,   -- (0.51.0) auto mode puts each enchant's price after it
 	autoCut = false,     -- (0.51.0) auto mode puts each enchant's price at the universal cut after it, and the cut once
@@ -96,7 +100,7 @@ local DEFAULTS = {
 	locOn = false,       -- (0.54.0) the list bar's Loc tick: every line sent starts with the city you are in ("UC-"; ESH.locPrefix)
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
-local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {} } -- (0.34.0) given: Given.lua
+local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {}, autoMats = {} } -- (0.34.0) given: Given.lua
 
 local function Fill(t, defaults)
 	for k, v in pairs(defaults) do
@@ -718,6 +722,8 @@ local function Help()
 	ESH.print("  /esh classes              - class whispers: a whisper of its own for each class")
 	ESH.print("  /esh find                 - the answers box: who answered your offers, with Find and Reply")
 	ESH.print("  /esh invite [on|off|whisper] - auto invite: invite people who ask in chat for your enchants; whisper: the newest one")
+	ESH.print("  /esh report               - the sales report: sales, gold, tips, mats and profit for each enchant")
+	ESH.print("  /esh auto [1|2|3|on|off]  - the auto modes: level ups, making money, extra mats; no word: their menu")
 	ESH.print("  /esh requests [on|off]    - enchant requests: which of your enchants people ask for in city chat")
 	ESH.print("  /esh say | yell | trade   - send your ticked list (what the macros run)")
 	ESH.print("  /esh whisper [name]       - whisper your target (or that name) your ticked list, with the check")
@@ -791,6 +797,8 @@ function ESH.slash(msg)
 		if ESH.Find then ESH.Find.toggle() end
 	elseif cmd == "invite" or cmd == "autoinvite" then -- (0.52.0) Invite.lua
 		if ESH.Invite then ESH.Invite.slash(rest) end
+	elseif cmd == "report" or cmd == "sales" then ESH.Sales.toggle() -- (0.92.0) Sales.lua
+	elseif cmd == "auto" then ESH.Auto.slash(rest) -- (0.92.0) AutoModes.lua
 	elseif cmd == "requests" or cmd == "asks" then -- (0.58.0) Requests.lua
 		if ESH.Requests then ESH.Requests.slash(rest) end
 	elseif cmd == "price" or cmd == "prices" then

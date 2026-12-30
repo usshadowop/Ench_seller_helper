@@ -383,6 +383,12 @@ do -- the title, the default message and its preview
 	Tip(closeAll, "Close all: every open Ench Seller Helper window closes, this one too (what Escape does). Also /esh windows close.")
 	ui.closeAll = closeAll
 
+	-- (0.92.0, the owner's ask) the sales report (Sales.lua), in the title bar: the button bar has no room left
+	local report = ESH.button(body, "Report", 60, "EnchSellerHelperReportButton")
+	report:SetPoint("TOPRIGHT", body, "TOPRIGHT", ESH.TITLE_X2 - 64, -4)
+	report:SetScript("OnClick", function() ESH.Sales.toggle() end)
+	Tip(report, "The sales report: for each enchant how many you sold, the gold and tips that came in, the mats and the profit. Also /esh report.")
+
 	-- (0.57.1, the owner: the tooltips covered the line boxes, so typing was hard) every tooltip of the lines and
 	-- their buttons opens under the lines (below the preview), lined up with what the mouse is on, never over them;
 	-- and clicking into a box hides it
@@ -419,7 +425,7 @@ do -- the title, the default message and its preview
 	-- auto mode; unticked, each button keeps its own line and auto mode only picks the enchants for {enchant}
 	local useAuto = CreateFrame("CheckButton", "EnchSellerHelperUseAutoLineCheck", body, "UICheckButtonTemplate")
 	useAuto:SetSize(20, 20)
-	useAuto:SetPoint("TOPLEFT", 66, -33 - 5 * 22) -- (0.87.0) right of the Auto tick and its word, in front of the line
+	useAuto:SetPoint("TOPLEFT", 84, -33 - 5 * 22) -- (0.87.0) right of the Auto tick and its word, in front of the line
 	useAuto:SetScript("OnClick", function(self)
 		ESH.setAutoOwnLines(not self:GetChecked())
 	end)
@@ -453,8 +459,8 @@ do -- the title, the default message and its preview
 		-- (0.87.0, the owner's yes) the Auto row holds all of auto mode: Auto, its line's tick, the line, Loc / All / Cut,
 		-- then Price, Cut, Loc and Max (Auto.buildUI), so the line is shorter than the others
 		if isAuto then
-			edit:SetSize(220, 20) -- (0.88.0: 270, before the Skill tick)
-			edit:SetPoint("TOPLEFT", 94, y)
+			edit:SetSize(202, 20) -- (0.92.0: 220, before the mode button; 0.88.0: 270, before the Skill tick)
+			edit:SetPoint("TOPLEFT", 112, y)
 		end
 		edit:SetAutoFocus(false)
 		edit:SetMaxLetters(ESH.MAX_CHAT)
@@ -1093,7 +1099,7 @@ function Win.paintLines()
 	local out, why, left = Out(kind)
 	if auto then
 		local n = type(left) == "table" and #left or 0
-		ui.tickCount:SetText(out and ("Auto: %d enchant%s |cff888888(%d/%d)|r"):format(n, n == 1 and "" or "s", #out, ESH.MAX_CHAT) or "Auto: |cffff6060nothing to send|r")
+		ui.tickCount:SetText(out and ("Auto%s: %d enchant%s |cff888888(%d/%d)|r"):format(ESH.Auto.mode() > 1 and " " .. ESH.Auto.mode() or "", n, n == 1 and "" or "s", #out, ESH.MAX_CHAT) or "Auto: |cffff6060nothing to send|r")
 		if out then
 			ui.preview:SetText(("%s, auto (%s): %s"):format(word, Len(out), out))
 			ui.previewFull = ("%s, auto mode (%s); a whisper keeps only what their class wants:\n\n|cffffffff%s|r"):format(word, Len(out), out)
