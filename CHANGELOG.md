@@ -3,9 +3,17 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.92.0
+## 0.92.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- New (your ask of 2026-12-30): a **Default** button beside the "replace" question in Settings puts the line back to
+  "Are you sure you want to replace {old} on your {item} with {new}?". The line's box is narrower to make room.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.92.0
+
+Build: `30d4169` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/30d416950e601cce6b39f55397092b901c9b4b8a.zip))
 
 **Three auto modes and a sales report (your asks of 2026-12-30).**
 

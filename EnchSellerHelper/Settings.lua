@@ -293,10 +293,20 @@ local function Build(parent, prefix, top)
 		"When you click their item in the trade window with an enchant and it already has one, the game asks you Yes or No. With this ticked they are whispered the line below with that same click, so they can answer before you press Yes. If the game reports it too late for the click, a small box comes up with an Ask them button. Once per trade for each pair of enchants.",
 		function() return ESH.db.askReplace end,
 		function(on) ESH.db.askReplace = on end)
-	Box("AskReplaceLine", top - 614, "Line", 330, "",
+	local ask = Box("AskReplaceLine", top - 614, "Line", 258, "", -- (0.92.1: 330, before the Default button)
 		"The question. {old} is what is on the item now, {new} what you are about to put on it, {item} the item's name, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.askReplaceLine or "") end,
 		function(text) ESH.db.askReplaceLine = text end)
+	-- (0.92.1, the owner's ask) puts the question back to the addon's own
+	local askDefault = ESH.button(parent, "Default", 60, prefix .. "AskReplaceDefault")
+	askDefault:SetPoint("LEFT", ask.help, "RIGHT", 8, 0)
+	askDefault:SetScript("OnClick", function()
+		ask:ClearFocus() -- (keeps what was being typed, so it goes first)
+		ESH.db.askReplaceLine = ESH.DEFAULTS.askReplaceLine
+		ask:SetText(ESH.db.askReplaceLine)
+		ESH.refresh()
+	end)
+	Tip(askDefault, "Puts the question back to:\n" .. ESH.DEFAULTS.askReplaceLine)
 
 	-- (0.82.0) the thank-you box's other two choices
 	Box("ThanksMoreLine", top - 502, "Or", 205, "",

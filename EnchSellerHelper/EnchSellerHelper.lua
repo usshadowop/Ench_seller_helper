@@ -100,6 +100,7 @@ local DEFAULTS = {
 	locOn = false,       -- (0.54.0) the list bar's Loc tick: every line sent starts with the city you are in ("UC-"; ESH.locPrefix)
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5
 }
+ESH.DEFAULTS = DEFAULTS -- (0.92.1) for the settings' Default button
 local CHAR_DEFAULTS = { enchants = {}, whispered = {}, ticked = {}, given = {}, autoMats = {} } -- (0.34.0) given: Given.lua
 
 local function Fill(t, defaults)
