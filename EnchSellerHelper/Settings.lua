@@ -34,7 +34,7 @@ local S = {}
 ESH.Settings = S
 local Tip = ESH.tip
 
-local WIDTH, HEIGHT = 440, 624 -- (0.64.0: 28 more, Wave; 0.61.0: 28 more, Pause; 0.59.0: 28 more, Only in capital cities; 0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
+local WIDTH, HEIGHT = 560, 624 -- (0.92.2: 440 wide cut the longest options off, the owner's screenshot; 0.64.0: 28 more, Wave; 0.61.0: 28 more, Pause; 0.59.0: 28 more, Only in capital cities; 0.58.0: 28 more, Enchant requests; 0.53.0: 28 more, Feature explanations; 0.52.0: 28 more, Auto invite; 0.47.0: Price after each enchant moved to the main window's rows; 0.45.0: 28 more, for Price modifier; 0.33.0: 28 taller, for the window size; 0.41.0: 56 more, for the thank-you; 0.42.0: 28 more, the no-materials warning)
 
 local frame = CreateFrame("Frame", "EnchSellerHelperSettingsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
 frame:SetSize(WIDTH, HEIGHT)
@@ -135,10 +135,11 @@ local function Build(parent, prefix, top)
 		local function Save(self)
 			keep(ESH.trim(self:GetText()))
 			self:SetText(get())
+			self:SetCursorPosition(0)
 			ESH.refresh()
 		end
 		e:SetScript("OnEnterPressed", function(self) Save(self); self:ClearFocus() end)
-		e:SetScript("OnEditFocusLost", function(self) if ESH.db and self:GetText() ~= get() then Save(self) end end)
+		e:SetScript("OnEditFocusLost", function(self) if ESH.db and self:GetText() ~= get() then Save(self) end; self:SetCursorPosition(0) end) -- (0.92.2: a long line shows from its start)
 		e:SetScript("OnEscapePressed", function(self) self:SetText(get()); self:ClearFocus() end)
 		Tip(e, tip)
 		local rest = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -186,7 +187,7 @@ local function Build(parent, prefix, top)
 		"When the answers box's Find button finds someone (targeted, so in sight), the same click whispers them the line below. Once per person: Re-ping does not whisper again. Nothing is sent when they are not in sight, or to someone the whisper list's Ping button put in the box.",
 		function() return ESH.db.findOmw end,
 		function(on) ESH.db.findOmw = on end)
-	Box("FindOmwLine", top - 132, "Line", 330, "",
+	Box("FindOmwLine", top - 132, "Line", 430, "",
 		"The whisper Find sends to someone it found. Empty: nothing is sent.",
 		function() return tostring(ESH.db.findOmwLine or "") end,
 		function(text) ESH.db.findOmwLine = text end)
@@ -196,7 +197,7 @@ local function Build(parent, prefix, top)
 		"When someone you whispered (their check still on, or any whisper from you in the last 30 minutes) invites you to a party, the invite is declined at once and they go on top of the answers box. Your click on Find there whispers them the line below and pings them. The game lets addons send chat and ping only from a click, so those two wait for that click. Invites from anyone else are left alone.",
 		function() return ESH.db.findInvite end,
 		function(on) ESH.db.findInvite = on end)
-	Box("FindInviteLine", top - 186, "Line", 330, "",
+	Box("FindInviteLine", top - 186, "Line", 430, "",
 		"The whisper Find sends to someone whose invite was declined. Empty: nothing is sent.",
 		function() return tostring(ESH.db.findInviteLine or "") end,
 		function(text) ESH.db.findInviteLine = text end)
@@ -283,7 +284,7 @@ local function Build(parent, prefix, top)
 		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials or no rod in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
 		function() return ESH.db.warnNoMats end,
 		function(on) ESH.db.warnNoMats = on end)
-	Box("ThanksLine", top - 474, "Line", 205, "",
+	Box("ThanksLine", top - 474, "Line", 300, "",
 		"The thank-you whisper. {enchant} is the enchant's link, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)
@@ -293,7 +294,7 @@ local function Build(parent, prefix, top)
 		"When you click their item in the trade window with an enchant and it already has one, the game asks you Yes or No. With this ticked they are whispered the line below with that same click, so they can answer before you press Yes. If the game reports it too late for the click, a small box comes up with an Ask them button. Once per trade for each pair of enchants.",
 		function() return ESH.db.askReplace end,
 		function(on) ESH.db.askReplace = on end)
-	local ask = Box("AskReplaceLine", top - 614, "Line", 258, "", -- (0.92.1: 330, before the Default button)
+	local ask = Box("AskReplaceLine", top - 614, "Line", 360, "",
 		"The question. {old} is what is on the item now, {new} what you are about to put on it, {item} the item's name, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.askReplaceLine or "") end,
 		function(text) ESH.db.askReplaceLine = text end)
@@ -304,16 +305,17 @@ local function Build(parent, prefix, top)
 		ask:ClearFocus() -- (keeps what was being typed, so it goes first)
 		ESH.db.askReplaceLine = ESH.DEFAULTS.askReplaceLine
 		ask:SetText(ESH.db.askReplaceLine)
+		ask:SetCursorPosition(0)
 		ESH.refresh()
 	end)
 	Tip(askDefault, "Puts the question back to:\n" .. ESH.DEFAULTS.askReplaceLine)
 
 	-- (0.82.0) the thank-you box's other two choices
-	Box("ThanksMoreLine", top - 502, "Or", 205, "",
+	Box("ThanksMoreLine", top - 502, "Or", 300, "",
 		"The box after a trade, second choice (Any others?). {enchant} is the enchant's link, {name} their first name. Empty: the choice is not shown.",
 		function() return tostring(ESH.db.thanksMoreLine or "") end,
 		function(text) ESH.db.thanksMoreLine = text end)
-	Box("ThanksTipLine", top - 530, "Tip", 205, "",
+	Box("ThanksTipLine", top - 530, "Tip", 300, "",
 		"The box after a trade, third choice (For the tip): shown only when they put gold or items in the trade for you. {enchant} is the enchant's link, {name} their first name. Empty: the choice is not shown.",
 		function() return tostring(ESH.db.thanksTipLine or "") end,
 		function(text) ESH.db.thanksTipLine = text end)
@@ -326,7 +328,7 @@ local function Build(parent, prefix, top)
 				local word = text:gsub("^/+", ""):lower()
 				if word ~= "" and not ESH.Whisper.emoteToken(word) then ESH.print("The game has no emote /%s.", (word:gsub("|", ""))) return end
 				ESH.db[key] = word
-			end, nil, 300, "Emote")
+			end, nil, 396, "Emote")
 	end
 	Emote("ThanksEmote", top - 474, "thanksEmote", "Send thanks")
 	Emote("ThanksMoreEmote", top - 502, "thanksMoreEmote", "Any others?")
@@ -385,7 +387,7 @@ local function Fill(set)
 	for _, c in ipairs(set.checks) do c:SetChecked(c.get() and true or false) end
 	set.minimap:SetEnabled(ESH.Minimap and ESH.Minimap.set ~= nil)
 	for _, e in ipairs(set.boxes) do
-		if not e:HasFocus() then e:SetText(e.get()) end
+		if not e:HasFocus() then e:SetText(e.get()); e:SetCursorPosition(0) end
 	end
 	local id, name = ESH.tradeChannel()
 	if ESH.Pricing then

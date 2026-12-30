@@ -3,12 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.92.1
+## 0.92.2
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
 
+- Fixed (your screenshot of 2026-12-30): options were cut off at the right edge of the Settings window. It is 560 wide now
+  (was 440), and the boxes for the whisper lines are longer.
+- Fixed: a line longer than its box showed only its end. It now shows from the start.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.92.1
+
+Build: `1b60939` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/1b60939e06195dc0308b2a9013d1ea165f121408.zip))
+
 - New (your ask of 2026-12-30): a **Default** button beside the "replace" question in Settings puts the line back to
-  "Are you sure you want to replace {old} on your {item} with {new}?". The line's box is narrower to make room.
+  "Are you sure you want to replace {old} on your {item} with {new}?".
 - A /reload is enough. Not tested in game. Saved settings unchanged.
 
 ## 0.92.0
