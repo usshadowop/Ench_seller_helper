@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.84.0
+## 0.85.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**No enchant ticked: the preview says nothing goes out (your yes of 2026-12-30).**
+
+- With nothing ticked and Auto off, the bar's buttons, the macros and the whisper list already refused to send. The
+  preview under the lines did not say so: it showed the first enchant on your list as if it would go out.
+- **Altered:** it now reads "nothing to send, no enchant is ticked". Hover it for an example with one enchant, marked as
+  an example; the same on each line's length.
+- An enchant's own row buttons still send that enchant, and a line that names its enchants ({bracer1}) still goes out.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.84.0
+
+Build: `48cfab7` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/48cfab75578b85f3f985d199a2be5e92c0bcdfcd.zip))
 
 **With Auto ticked, a click on an enchant's name no longer changes what is whispered (your choice of 2026-12-30).**
 

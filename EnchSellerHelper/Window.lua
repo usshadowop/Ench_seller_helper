@@ -1030,6 +1030,10 @@ function Win.paintLines()
 		local key = (kind == "ALL" or ESH.db.useAll or Typed(kind) == "") and "ALL" or kind
 		return ESH.fill(Effective(kind), links, ids, ESH.priceAfterOn(key))
 	end
+	-- (0.85.0, the owner's yes) nothing ticked, Auto off, and the line does not name its enchants: the bar, the macros
+	-- and the whisper list send nothing (ESH.rawMessageFor), so the first enchant's link here is only an example of the
+	-- length and is said to be one, never shown as what goes out
+	local function Example(kind) return #ticked == 0 and not auto and not ESH.onlyNamed(Effective(kind)) end
 	-- (0.54.0) with the Loc tick's city code in front, as it goes out
 	local function Out(kind)
 		local out, why, extra = Raw(kind)
@@ -1058,6 +1062,7 @@ function Win.paintLines()
 				or (autoLine and ("%s is not used while Auto is ticked: every button sends the Auto line."):format(word))
 				or ("%s is not used while every button sends the All line."):format(word)
 		elseif not links then line.full = nil
+		elseif out and Example(kind) then line.full = ("%s: no enchant is ticked, so the bar, the macros and the whisper list send nothing.\n\nWith one enchant it would be (%s):\n\n|cffffffff%s|r"):format(word, Len(out), out)
 		elseif out then line.full = ("%s goes out as (%s):\n\n|cffffffff%s|r"):format(word, Len(out), out)
 		else line.full = ("|cffff6060%s will not send: %s|r"):format(word, tostring(why)) end
 	end
@@ -1091,6 +1096,9 @@ function Win.paintLines()
 	elseif not out then
 		ui.preview:SetText(("|cffff6060%s will not send: %s|r"):format(word, tostring(why)))
 		ui.previewFull = ui.preview:GetText()
+	elseif Example(kind) then
+		ui.preview:SetText(("|cffff6060%s: nothing to send, no enchant is ticked.|r Tick some, turn on Auto, or use a row's own button."):format(word))
+		ui.previewFull = ("%s: no enchant is ticked, so the bar, the macros and the whisper list send nothing. Tick enchants, turn on Auto, or use the buttons on an enchant's own row.\n\nWith one enchant it would be (%s):\n\n|cffffffff%s|r"):format(word, Len(out), out)
 	elseif many then
 		ui.preview:SetText(("%s, ticked list (%s): %s%s"):format(word, Len(out), out, leftOut))
 		ui.previewFull = ("%s, ticked list (%s):%s\n\n|cffffffff%s|r"):format(word, Len(out), leftOut, out)

@@ -2,9 +2,13 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.84.0, 30 December 2026)
+## Start here (left off at 0.85.0, 30 December 2026)
 
-30 Dec, last: 0.83.0 (owner's yes) the thank-you box after every completed trade; the Trade button hook is gone. Not
+30 Dec, last: 0.85.0 (owner's yes to "a blank {enchant} should block the send") sends already refused
+(`ESH.rawMessageFor`: "nothing is ticked"); only the preview fell back to the first enchant listed. It now says nothing
+goes out (`Example` in `Win.paintLines`). Not seen in game.
+
+30 Dec, later: 0.83.0 (owner's yes) the thank-you box after every completed trade; the Trade button hook is gone. Not
 seen in game. 0.84.0 (his choice): in auto
 mode a click on an enchant's name no longer switches the open whisper list to it (`Window.lua`, the name's OnClick);
 that had sent a one-enchant whisper.

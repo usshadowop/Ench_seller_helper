@@ -211,13 +211,26 @@ boots.name._scripts.OnEnter(boots.name)
 check(W.tooltipLink == BOOTS, "hover a name: the game's tooltip for its spell link")
 check(win.ui.rows[1].header:GetText() == "2H Weapon" and win.ui.rows[1].header:IsShown() and not win.ui.rows[1].send.SAY:IsShown(), "slot headings are rows without buttons")
 check(win.ui.status:GetText():find("5 enchant(s) listed. Enchanting 150/225", 1, true) ~= nil, "the status line: how many, the skill")
-check(win.ui.preview:GetText():find("Say goes out as (", 1, true) == 1 and win.ui.preview:GetText():find("|Hspell:", 1, true), "under the lines: what goes out (Say's line to start with), with a link")
+check(win.ui.preview:GetText():find("Say: nothing to send, no enchant is ticked", 1, true) and not win.ui.preview:GetText():find("|Hspell:", 1, true), "(0.85.0) nothing ticked: the preview says nothing goes out, and shows no enchant")
+do
+	local n = #W.sent
+	for _, kind in ipairs({ "SAY", "YELL", "TRADE" }) do W.press(function() ESH.send(ESH.LIST, kind) end) end
+	W.press(function() ESH.Whisper.whisper("Zed", ESH.LIST) end)
+	W.press(function() ESH.Whisper.whisper("Zed", nil) end)
+	check(#W.sent == n, "(0.85.0) nothing ticked, Auto off: no button, macro or whisper sends")
+	local was = ESH.db.message
+	ESH.db.message = "WTS {boots1}"
+	win.refresh()
+	check(ESH.buildMessage(ESH.LIST, "SAY") ~= nil and win.ui.preview:GetText():find("Say goes out as (", 1, true) == 1, "(0.85.0) a line that names its enchants still goes out, and the preview shows it")
+	ESH.db.message = was
+	win.refresh()
+end
 W.tooltipLines = {}
 EnchSellerHelperPreviewHover._scripts.OnEnter(EnchSellerHelperPreviewHover)
-check(W.tooltipLines[1] and W.tooltipLines[1]:find("Say goes out as (", 1, true) == 1 and W.tooltipLines[1]:find("|Hspell:", 1, true) ~= nil, "(0.48.0) the mouse over that line: the whole message in a tooltip")
+check(W.tooltipLines[1] and W.tooltipLines[1]:find("With one enchant it would be (", 1, true) and W.tooltipLines[1]:find("|Hspell:", 1, true) ~= nil, "(0.48.0) the mouse over that line: the whole message in a tooltip")
 W.tooltipLines = {}
 EnchSellerHelperLineLenAll._scripts.OnEnter(EnchSellerHelperLineLenAll)
-check(W.tooltipLines[1] and W.tooltipLines[1]:find("All goes out as (", 1, true) == 1 and W.tooltipLines[1]:find("|Hspell:", 1, true), "(0.48.0) the mouse over a line's length: that whole line")
+check(W.tooltipLines[1] and W.tooltipLines[1]:find("With one enchant it would be (", 1, true) and W.tooltipLines[1]:find("|Hspell:", 1, true), "(0.48.0) the mouse over a line's length: that whole line")
 
 W.sent = {}
 check(W.click(boots.send.SAY), "click Say")
@@ -520,7 +533,7 @@ W.click(rowFor(7867).tick)
 check(ESH.char.ticked[5] == 7867, "ticked again, it goes at the end of the line")
 W.click(EnchSellerHelperUntickButton)
 check(#ESH.char.ticked == 0 and not rowFor(7418).tick:GetChecked() and not EnchSellerHelperListSay:IsEnabled(), "Untick all empties the list")
-check(win.ui.preview:GetText():find("All goes out as (", 1, true) == 1, "and the line under the lines is the first enchant's again")
+check(win.ui.preview:GetText():find("All: nothing to send", 1, true) ~= nil, "(0.85.0) and the line under the lines says nothing goes out")
 W.click(rowFor(7418).tick)
 ESH.char.ticked[#ESH.char.ticked + 1] = 99999
 check(#ESH.Enchants.tickedIDs() == 1, "a ticked enchant no longer on the list is left out")
