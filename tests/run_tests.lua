@@ -3194,7 +3194,21 @@ do
 	check(ESH.db.autoOn == false and ESH.db.autoPrice == false and ESH.db.autoCut == false, "auto mode, Price and Cut are off to start with")
 	check(ESH.db.autoLine == "{enchant}" and EnchSellerHelperMessageEditAuto, "(0.55.0) the Auto line is there, {enchant} to start with")
 	ESH.db.autoLine = "" -- blank: auto mode fills each button's own line (0.51.0), as the tests below expect
-	check(EnchSellerHelperAutoCheck and EnchSellerHelperAutoPrice and EnchSellerHelperAutoCut, "the three ticks are in the list bar")
+	check(EnchSellerHelperAutoCheck and EnchSellerHelperAutoPrice and EnchSellerHelperAutoCut, "the three ticks are there")
+	do -- (0.87.0) all of auto mode on the Auto line's row, left to right, nothing on top of another
+		local function Left(f) return (select(2, f:GetPoint())) end -- the stub keeps SetPoint's own arguments: "TOPLEFT", x, y
+		local y = select(3, EnchSellerHelperMessageEditAuto:GetPoint())
+		local row = { EnchSellerHelperAutoCheck, EnchSellerHelperUseAutoLineCheck, EnchSellerHelperMessageEditAuto, EnchSellerHelperAutoPrice, EnchSellerHelperAutoCut, EnchSellerHelperLocCheck, EnchSellerHelperAutoMax }
+		local ok = true
+		for i, f in ipairs(row) do
+			local fy = select(3, f:GetPoint())
+			if math.abs(fy - y) > 1 then ok = false end
+			if i > 1 and Left(f) <= Left(row[i - 1]) then ok = false end
+		end
+		check(ok, "(0.87.0) the Auto ticks and Max are on the Auto line's row, in order")
+		check(Left(EnchSellerHelperMessageEditAuto) + EnchSellerHelperMessageEditAuto:GetWidth() + 6 + 34 + 2 + 30 + 2 + 34 <= Left(EnchSellerHelperAutoPrice), "the line and its three buttons end before Price")
+		check(Left(EnchSellerHelperAutoMax) + EnchSellerHelperAutoMax:GetWidth() <= 724, "Max ends before the line's length")
+	end
 	E.untickAll()
 	W.click(EnchSellerHelperAutoCheck)
 	check(ESH.db.autoOn == true and EnchSellerHelperAutoCheck:GetChecked(), "a click turns auto mode on")

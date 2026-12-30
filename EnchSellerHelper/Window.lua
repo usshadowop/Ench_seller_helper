@@ -418,15 +418,15 @@ do -- the title, the default message and its preview
 	-- (0.86.0, the owner's ask) the Auto row's tick, as the All row's: ticked, every button sends the Auto line in
 	-- auto mode; unticked, each button keeps its own line and auto mode only picks the enchants for {enchant}
 	local useAuto = CreateFrame("CheckButton", "EnchSellerHelperUseAutoLineCheck", body, "UICheckButtonTemplate")
-	useAuto:SetSize(22, 22)
-	useAuto:SetPoint("TOPLEFT", 8, -32 - 5 * 22)
+	useAuto:SetSize(20, 20)
+	useAuto:SetPoint("TOPLEFT", 66, -33 - 5 * 22) -- (0.87.0) right of the Auto tick and its word, in front of the line
 	useAuto:SetScript("OnClick", function(self)
 		ESH.setAutoOwnLines(not self:GetChecked())
 	end)
-	Tip(useAuto, "While Auto is ticked on the bar:\n\n|cffffffffTicked:|r every button (Say, Yell, Trade, Whisper, and the macros) sends the Auto line.\n" ..
+	Tip(useAuto, "While Auto is ticked (left of this box):\n\n|cffffffffTicked:|r every button (Say, Yell, Trade, Whisper, and the macros) sends the Auto line.\n" ..
 		"|cffffffffUnticked:|r each button sends its own line above (an empty one: the All line), and auto mode only picks the enchants that go where {enchant} is: " ..
 		"your materials, skill-ups first, their class for a whisper, the Max limit. {enchant1}, {enchant2} ... are the first, second ... it picks. " ..
-		"A line's $ tick puts the prices in, as Price on the bar does.")
+		"A line's $ tick puts the prices in, as Price on this row does.")
 	ui.useAuto = useAuto
 	ui.lines = {}
 	local LINE_TIP = {
@@ -446,10 +446,16 @@ do -- the title, the default message and its preview
 		local isAuto = kind == "AUTO"
 		local label = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		label:SetPoint("TOPLEFT", 34, y - 5)
-		label:SetText(word .. ":")
+		label:SetText(isAuto and "" or (word .. ":")) -- (0.87.0) the Auto row's word is the Auto tick's (Auto.lua)
 		local edit = CreateFrame("EditBox", "EnchSellerHelperMessageEdit" .. (kind == "ALL" and "" or word), body, "InputBoxTemplate")
 		edit:SetSize(WIDTH - 88 - 314, 20) -- (0.29.0: 36 less, for Cut; 0.45.0: 44 less, for Price; 0.47.0: 36 less, for the price tick)
 		edit:SetPoint("TOPLEFT", 88, y)
+		-- (0.87.0, the owner's yes) the Auto row holds all of auto mode: Auto, its line's tick, the line, Loc / All / Cut,
+		-- then Price, Cut, Loc and Max (Auto.buildUI), so the line is shorter than the others
+		if isAuto then
+			edit:SetSize(270, 20)
+			edit:SetPoint("TOPLEFT", 94, y)
+		end
 		edit:SetAutoFocus(false)
 		edit:SetMaxLetters(ESH.MAX_CHAT)
 		local hint = edit:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -488,7 +494,7 @@ do -- the title, the default message and its preview
 		end)
 		if isAuto then
 			-- (0.55.0) the Auto line's own buttons: {loc}, {enchant}, {cutnote} at the cursor; no 1/2/3, Price or $ (auto
-			-- mode picks the enchants; Price on the bar puts each one's price after it)
+			-- mode picks the enchants; the row's Price tick puts each one's price after it)
 			-- (0.56.1, the owner's ask) the words explained, with examples
 			Tip(edit, ESH.yellowWords(LINE_TIP.AUTO .. "\n\n|cffffd100{enchant}|r the enchants auto mode picks (with prices after them when Price is ticked)\n" ..
 				"|cffffd100{loc}|r UC-, TB- or Org-, the city you are in (Loc ticked; else nothing)\n" ..
@@ -505,7 +511,7 @@ do -- the title, the default message and its preview
 				Tip(b, spec[4])
 				prev = b
 			end
-			len:SetPoint("LEFT", prev, "RIGHT", 10, 0)
+			len:SetPoint("TOPLEFT", body, "TOPLEFT", 724, y - 5) -- (0.87.0) under the other lines' lengths
 			local lenHover = CreateFrame("Frame", "EnchSellerHelperLineLenAuto", body)
 			lenHover:SetPoint("TOPLEFT", len, "TOPLEFT", 0, 4)
 			lenHover:SetPoint("BOTTOMRIGHT", len, "BOTTOMRIGHT", 0, -4)
@@ -1073,7 +1079,7 @@ function Win.paintLines()
 		local word = Win.lineWord(kind)
 		if not used then
 			line.full = (kind == "AUTO" and auto and "The Auto line is not used: its tick box is off, so each button sends its own line with the enchants auto mode picks.")
-				or (kind == "AUTO" and "The Auto line is used only while Auto is ticked on the bar.")
+				or (kind == "AUTO" and "The Auto line is used only while Auto is ticked, at the left of this row.")
 				or (autoLine and ("%s is not used while Auto is ticked: every button sends the Auto line."):format(word))
 				or ("%s is not used while every button sends the All line."):format(word)
 		elseif not links then line.full = nil

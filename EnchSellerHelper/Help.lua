@@ -31,7 +31,7 @@ H.TOPICS = {
 		"As many go in as fit in chat's 255 characters: one that does not fit is skipped and the next is tried.\n\n" ..
 		"The words around the enchants come from the " .. G .. "Auto:" .. W .. " line under Whisper, for every button. " ..
 		"What {enchant}, {loc} and {cutnote} do, with examples: the next page, " .. G .. "Auto line: words" .. W .. ".\n\n" ..
-		G .. "Price" .. W .. " (beside Auto): each enchant's price right after it, \"[Boots - Minor Agility] 22s\". Settings' Price modifier decides whether your cut is on it.\n" ..
+		G .. "Price" .. W .. " (same row): each enchant's price right after it, \"[Boots - Minor Agility] 22s\". Settings' Price modifier decides whether your cut is on it.\n" ..
 		G .. "Cut" .. W .. ": each enchant's price at your universal cut, and the cut once, \"(25% under AH mat cost)\", where {cutnote} is (else after the list).\n" ..
 		"An enchant missing a material price goes in without one.\n\n" ..
 		"The bar then reads \"Auto: 4 enchants (180/255)\", and the preview under the lines shows the line Say would send.\n\n" ..
@@ -49,7 +49,7 @@ H.TOPICS = {
 		G .. "{cutnote}" .. W .. ": your universal cut in brackets, \"(25% under AH mat cost)\", while Cut is ticked. Nothing when Cut is off. " ..
 		"Without {cutnote}, Cut puts it right after the list.\n\n" ..
 		"The " .. G .. "Loc" .. W .. ", " .. G .. "All" .. W .. " and " .. G .. "Cut" .. W .. " buttons beside the line put {loc}, {enchant} and {cutnote} in where the cursor is. " ..
-		"Ticking Loc on the bar puts {loc} at the front of the line, ticking Cut puts {cutnote} at the end; unticking takes them out.\n\n" ..
+		"Ticking Loc puts {loc} at the front of the line, ticking Cut puts {cutnote} at the end; unticking takes them out.\n\n" ..
 		G .. "Examples" .. W .. " (in Undercity, Loc, Price and Cut ticked):\n" ..
 		"{loc}WTS {enchant} {cutnote} pst\n   |cffccccccUC-WTS [Boots - Minor Agility] 22s / [Bracer - Minor Health] 9s (25% under AH mat cost) pst|r\n" ..
 		"{loc} Enchanting! {enchant}, your mats or mine {cutnote}\n   |cffccccccUC- Enchanting! [Boots - Minor Agility] 22s / ..., your mats or mine (25% under AH mat cost)|r\n" ..

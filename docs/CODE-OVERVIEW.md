@@ -119,7 +119,9 @@ part off it. Files load in `.toc` order.
   in brackets) in for any line; `Auto`'s `Fill` puts the cut at `{cutnote}` only with Cut ticked. Everything
   below the lines moved 22 px down (`ROWS_Y` -238). (0.86.0) The Auto row's tick box (`EnchSellerHelperUseAutoLineCheck`,
   `db.autoOwnLines` when unticked, `ESH.setAutoOwnLines`): `ESH.autoLineUsed()` is then nil, so `Auto.messageFor` and
-  `Effective` build on the button's own line, and that row's `$` tick counts (`Auto.ownPrice`).
+  `Effective` build on the button's own line, and that row's `$` tick counts (`Auto.ownPrice`). (0.87.0) The Auto,
+  Price, Cut, Loc ticks and Max (`Auto.buildUI`) sit on this row (`ROW_Y`), not the list bar; the Auto edit box is 270
+  wide at x 94, its length at x 724.
 - **Loc** (0.54.0). `ESH.messageFor` is `ESH.withLoc(ESH.rawMessageFor(...))`: with `db.locOn` and
   `ESH.locCode()` (`GetRealZoneText()` in `ESH.LOC_CODES`, else `C_Map.GetBestMapForUnit("player")` in `ESH.LOC_MAPS`)
   the line starts "UC-" / "TB-" / "Org-" (no space, 0.54.1) (`ESH.locPrefix`), not twice. So every send, preview and length through

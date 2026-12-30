@@ -29,7 +29,7 @@
 	wherever a recipeID goes; ESH.autoOf). An enchant's own row buttons still send that enchant. Auto mode wins over
 	class whispers. Nothing here sends by itself: the send is still the click (ESH.send).
 
-	The controls sit at the left of the list bar, above the enchants (A.build).
+	(0.87.0) The controls sit on the Auto line's own row, under Whisper (A.buildUI); before, at the left of the list bar.
 ]]
 
 local ESH = _G.EnchSellerHelper
@@ -230,16 +230,17 @@ function A.label(class)
 end
 
 -------------------------------------------------------------------------------
--- The controls, at the left of the main window's list bar
+-- The controls, on the Auto line's row of the main window (0.87.0; before, the list bar)
 -------------------------------------------------------------------------------
 
 function A.buildUI()
 	local Win = ESH.Window
 	local body, ui = Win.body, Win.ui
+	local ROW_Y = -33 - 5 * 22 -- the Auto line's row (Window.lua: the sixth line)
 	local function Tick(name, x, text, tip, key)
 		local b = CreateFrame("CheckButton", name, body, "UICheckButtonTemplate")
 		b:SetSize(20, 20)
-		b:SetPoint("TOPLEFT", x, -212) -- (0.55.1: 22 lower with the bar, under the Auto line)
+		b:SetPoint("TOPLEFT", x, ROW_Y) -- (0.87.0, the owner's yes: on the Auto line's own row; was the list bar, -212)
 		b:SetScript("OnClick", function(self) A.set(key, self:GetChecked()) end)
 		local label = body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 		label:SetPoint("LEFT", b, "RIGHT", 0, 0)
@@ -254,19 +255,19 @@ function A.buildUI()
 		b.label = label
 		return b
 	end
-	local auto = Tick("EnchSellerHelperAutoCheck", 8, "Auto",
+	local auto = Tick("EnchSellerHelperAutoCheck", 8, "Auto:",
 		"Auto mode: the bar's Say, Yell, Trade and Whisper (and the macros and the whisper list) pick the enchants themselves, nothing need be ticked:\n\n" ..
 		"|cffffffff1.|r only enchants you have the materials for now,\n|cffffffff2.|r skill-ups first: orange and yellow, the cheapest first; then green, then none,\n" ..
 		"|cffffffff3.|r a whisper to someone whose class is known: only the enchants their class wants,\n|cffffffff4.|r only one version of an enchant: the better skill-up, else the better one (Boots - Lesser Agility over Boots - Minor Agility).\n\n" ..
 		"As many go in as fit in 255 characters. The words around them are the button's line, {enchant} being where they go. Auto mode wins over class whispers.", "autoOn")
-	local price = Tick("EnchSellerHelperAutoPrice", 62, "Price", function()
+	local price = Tick("EnchSellerHelperAutoPrice", 480, "Price", function()
 		return ("Auto mode puts each enchant's price right after it: \"[Boots - Minor Agility] 22s / ...\". It is {price}'s figure, so Settings' Price modifier decides whether your cut is on it (now %s). An enchant with no price for a material goes in without one."):format(A.cutOn() and "Cut is ticked, so the price at the cut goes in" or ((ESH.Pricing and ESH.Pricing.modifierOn()) and "on" or "off"))
 	end, "autoPrice")
-	local cut = Tick("EnchSellerHelperAutoCut", 118, "Cut", function()
+	local cut = Tick("EnchSellerHelperAutoCut", 536, "Cut", function()
 		return ("Auto mode puts each enchant's price at your universal cut (Settings) right after it, and the cut once after the list: \"... 16s (%s)\". With Cut ticked, Price's figure is the one at the cut."):format(ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
 	end, "autoCut")
 	-- (0.54.0) Loc: not auto mode's, but it sits with these ticks (ESH.locPrefix, EnchSellerHelper.lua)
-	local loc = Tick("EnchSellerHelperLocCheck", 168, "Loc", function()
+	local loc = Tick("EnchSellerHelperLocCheck", 586, "Loc", function()
 		local code = ESH.locCode()
 		return ("Loc: every line you send (Say, Yell, Trade, whispers, auto, class whispers, the price line) starts with the city you are in, so buyers know where to come:\n\n" ..
 			"|cffffffffUC-|r Undercity, |cffffffffTB-|r Thunder Bluff, |cffffffffOrg-|r Orgrimmar.\n\nAnywhere else nothing is put in front.\n\n" ..
@@ -275,11 +276,11 @@ function A.buildUI()
 	end, "locOn")
 	-- (0.76.0) the cost limit
 	local maxLabel = body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	maxLabel:SetPoint("TOPLEFT", 214, -216)
+	maxLabel:SetPoint("TOPLEFT", 632, ROW_Y - 4)
 	maxLabel:SetText("Max")
 	local max = CreateFrame("EditBox", "EnchSellerHelperAutoMax", body, "InputBoxTemplate")
 	max:SetSize(52, 18)
-	max:SetPoint("TOPLEFT", 246, -212)
+	max:SetPoint("TOPLEFT", 664, ROW_Y - 1)
 	max:SetAutoFocus(false)
 	local function Keep(self)
 		local text = ESH.trim(self:GetText())
@@ -294,7 +295,6 @@ function A.buildUI()
 	max:SetScript("OnEscapePressed", function(self) self:SetText(A.maxCost() and ESH.Pricing.money(A.maxCost()) or ""); self:ClearFocus() end)
 	ESH.tip(max, "Auto mode's cost limit: an enchant whose materials for one cast cost more than this is left out of the auto line. Type it as 30s (or 1g 20s, or 3000) and press Enter. Empty: no limit. It is the raw auction house mat cost, before your cut. An enchant with no price for one of its materials stays in.")
 	ui.auto = { on = auto, price = price, cut = cut, loc = loc, max = max, maxLabel = maxLabel }
-	ui.tickCount:SetPoint("TOPLEFT", 306, -216) -- (0.76.0: 214)
 end
 
 function A.paint()

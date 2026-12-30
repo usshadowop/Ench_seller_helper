@@ -2,7 +2,11 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.86.0, 30 December 2026)
+## Start here (left off at 0.87.0, 30 December 2026)
+
+30 Dec, last: 0.87.0 (owner's "do it") the Auto, Price, Cut, Loc ticks and Max moved from the list bar onto the Auto
+line's row (`Auto.buildUI`, `ROW_Y`); the Auto edit box is 270 wide. Laid out by arithmetic only: not seen in game,
+overlaps at his UI scale are the thing to check.
 
 30 Dec, last: 0.86.0 (owner's ask: auto mode picks {enchant}, the buttons keep their own words) a tick box left of the
 Auto line (`db.autoOwnLines` when unticked; `ESH.autoLineUsed`, `Auto.ownPrice`). Ticked to start with, so nothing is

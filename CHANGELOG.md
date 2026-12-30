@@ -3,9 +3,25 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.86.0
+## 0.87.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**All of auto mode on one row (your "do it" of 2026-12-30).**
+
+- **Altered (where things sit, nothing else):** the Auto, Price, Cut and Loc ticks and the Max box moved from the bar
+  above the enchants up onto the **Auto:** line's row, under Whisper. The row now reads, left to right: the Auto tick
+  (its word is the row's name), the tick that makes every button send the Auto line, the line, the Loc / All / Cut
+  buttons that put words in it, then the Price, Cut and Loc ticks and Max.
+- The Auto line's box is shorter (270 wide, was 416) to make room; a long line scrolls in it as you type.
+- The bar above the enchants keeps the count ("Ticked: 2", "Auto: 4 enchants"), Say / Yell / Trade / Whisper and
+  Untick all; the count now starts at the left edge.
+- Watch for: anything overlapping on the Auto row at your UI scale. Loc still counts for every line, not only Auto's.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.86.0
+
+Build: `6553231` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/6553231e34d02c6c25598a9680b1482405a74378.zip))
 
 **Auto mode can fill each button's own line (your ask of 2026-12-30).**
 
