@@ -117,7 +117,9 @@ part off it. Files load in `.toc` order.
   same for the lengths and preview. `A.set` calls `ESH.autoLineWord` so ticking Loc / Cut puts `{loc}` (front) /
   `{cutnote}` (end) in and unticking takes it out. `ESH.fill` puts `{loc}` (`locPrefix`) and `{cutnote}` (the cut
   in brackets) in for any line; `Auto`'s `Fill` puts the cut at `{cutnote}` only with Cut ticked. Everything
-  below the lines moved 22 px down (`ROWS_Y` -238).
+  below the lines moved 22 px down (`ROWS_Y` -238). (0.86.0) The Auto row's tick box (`EnchSellerHelperUseAutoLineCheck`,
+  `db.autoOwnLines` when unticked, `ESH.setAutoOwnLines`): `ESH.autoLineUsed()` is then nil, so `Auto.messageFor` and
+  `Effective` build on the button's own line, and that row's `$` tick counts (`Auto.ownPrice`).
 - **Loc** (0.54.0). `ESH.messageFor` is `ESH.withLoc(ESH.rawMessageFor(...))`: with `db.locOn` and
   `ESH.locCode()` (`GetRealZoneText()` in `ESH.LOC_CODES`, else `C_Map.GetBestMapForUnit("player")` in `ESH.LOC_MAPS`)
   the line starts "UC-" / "TB-" / "Org-" (no space, 0.54.1) (`ESH.locPrefix`), not twice. So every send, preview and length through

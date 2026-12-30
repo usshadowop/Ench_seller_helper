@@ -3307,6 +3307,30 @@ do
 	W.click(EnchSellerHelperAutoCut)
 	W.click(EnchSellerHelperLocCheck)
 	check(ESH.db.autoLine == "WTS {enchant}", "unticking takes the words out: " .. ESH.db.autoLine)
+	-- (0.86.0) the Auto row's tick: off, each button keeps its own line and auto mode only picks the enchants
+	local box = EnchSellerHelperUseAutoLineCheck
+	check(box and box:GetChecked() and ESH.db.autoOwnLines == false, "(0.86.0) the Auto row's tick box, ticked to start with")
+	local oldKinds, oldAfter = ESH.db.kindMessages, ESH.db.priceAfter
+	ESH.db.kindMessages, ESH.db.priceAfter = { SAY = "Say: {enchant} here", YELL = "First {enchant1}!" }, {}
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "WTS " .. order, "ticked: Say sends the Auto line")
+	W.click(box)
+	check(ESH.db.autoOwnLines == true and not box:GetChecked(), "untick it: kept")
+	check(ESH.db.autoLine == "WTS {enchant}", "the Auto line itself is kept for later")
+	check(ESH.buildMessage(ESH.LIST, "SAY") == "Say: " .. order .. " here", "unticked: Say's own words around auto's enchants: " .. tostring(ESH.buildMessage(ESH.LIST, "SAY")))
+	check(ESH.buildMessage(ESH.LIST, "TRADE") == "WTS " .. order .. " - your mats", "an empty line: the All line's words")
+	local y1 = ESH.buildMessage(ESH.LIST, "YELL")
+	check(y1 and y1:find("^First |c") and y1:sub(-1) == "!" and order:sub(1, #y1 - 7) == y1:sub(7, -2), "{enchant1} is the first enchant auto mode picks: " .. tostring(y1))
+	local wm = ESH.buildMessage("auto:MAGE", "WHISPER")
+	check(wm == "WTS " .. L(13622) .. " - your mats", "a whisper still keeps only what their class wants: " .. tostring(wm))
+	ESH.db.priceAfter.SAY = true
+	local pm = ESH.buildMessage("auto:MAGE", "SAY")
+	check(pm == "Say: " .. L(13622) .. " " .. tostring(ESH.Pricing.words(13622).price) .. " here", "Say's $ tick puts the price in: " .. tostring(pm))
+	check(ESH.buildMessage("auto:MAGE", "WHISPER") == wm, "and not in a line whose $ is off")
+	ESH.Window.paintLines()
+	check(tostring(ESH.Window.ui.lines.AUTO.full):find("not used"), "the Auto line says it is resting")
+	W.click(box)
+	check(ESH.db.autoOwnLines == false and ESH.buildMessage("auto:MAGE", "SAY") == "WTS " .. L(13622), "tick it again: the Auto line, and the $ tick no longer counts")
+	ESH.db.kindMessages, ESH.db.priceAfter = oldKinds, oldAfter
 	ESH.db.autoLine = ""
 	W.zone = "Stormwind City"
 

@@ -2,7 +2,13 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.85.0, 30 December 2026)
+## Start here (left off at 0.86.0, 30 December 2026)
+
+30 Dec, last: 0.86.0 (owner's ask: auto mode picks {enchant}, the buttons keep their own words) a tick box left of the
+Auto line (`db.autoOwnLines` when unticked; `ESH.autoLineUsed`, `Auto.ownPrice`). Ticked to start with, so nothing is
+altered. A blank Auto line already did this; the tick makes it a choice that keeps the Auto line. He also asked for a
+UI redo "if it makes sense": not done, the tick sits where All's does; offered folding Price / Cut / Max into one Auto
+row. Not seen in game.
 
 30 Dec, last: 0.85.0 (owner's yes to "a blank {enchant} should block the send") sends already refused
 (`ESH.rawMessageFor`: "nothing is ticked"); only the preview fell back to the first enchant listed. It now says nothing

@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.85.0
+## 0.86.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Auto mode can fill each button's own line (your ask of 2026-12-30).**
+
+- New: a tick box left of the **Auto:** line, like the one left of All. Ticked (as it starts, and as before): with Auto
+  on, every button sends the Auto line. Unticked: Say, Yell, Trade and Whisper each send their own line (an empty one
+  the All line), and auto mode only picks the enchants that go where {enchant} is: materials on hand, skill-ups first,
+  one version of each, the Max limit, their class for a whisper.
+- With the box unticked, {enchant1}, {enchant2} ... in a line are the first, second ... enchant auto mode picks, and a
+  line's own $ tick puts each price after its enchant, as Price on the bar does. The Auto line dims and is kept.
+- Nothing changes until you untick the box. An empty Auto line still means each button's own line, as before.
+- A /reload is enough. Not tested in game. Saved settings: one new one (`autoOwnLines`), the others unchanged.
+
+## 0.85.0
+
+Build: `423b2b3` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/423b2b3e57251000db88e3fc9c9bbd6accc5ab1c.zip))
 
 **No enchant ticked: the preview says nothing goes out (your yes of 2026-12-30).**
 

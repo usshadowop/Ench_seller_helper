@@ -415,6 +415,19 @@ do -- the title, the default message and its preview
 	end)
 	Tip(useAll, "Ticked: every button (Say, Yell, Trade, Whisper, and the macros) sends the All line.\nUnticked: each button sends its own line below; an empty one sends the All line.")
 	ui.useAll = useAll
+	-- (0.86.0, the owner's ask) the Auto row's tick, as the All row's: ticked, every button sends the Auto line in
+	-- auto mode; unticked, each button keeps its own line and auto mode only picks the enchants for {enchant}
+	local useAuto = CreateFrame("CheckButton", "EnchSellerHelperUseAutoLineCheck", body, "UICheckButtonTemplate")
+	useAuto:SetSize(22, 22)
+	useAuto:SetPoint("TOPLEFT", 8, -32 - 5 * 22)
+	useAuto:SetScript("OnClick", function(self)
+		ESH.setAutoOwnLines(not self:GetChecked())
+	end)
+	Tip(useAuto, "While Auto is ticked on the bar:\n\n|cffffffffTicked:|r every button (Say, Yell, Trade, Whisper, and the macros) sends the Auto line.\n" ..
+		"|cffffffffUnticked:|r each button sends its own line above (an empty one: the All line), and auto mode only picks the enchants that go where {enchant} is: " ..
+		"your materials, skill-ups first, their class for a whisper, the Max limit. {enchant1}, {enchant2} ... are the first, second ... it picks. " ..
+		"A line's $ tick puts the prices in, as Price on the bar does.")
+	ui.useAuto = useAuto
 	ui.lines = {}
 	local LINE_TIP = {
 		ALL = "The All line: what every button sends while the tick box left of it is ticked, and what a button with an empty line sends.",
@@ -423,7 +436,7 @@ do -- the title, the default message and its preview
 		TRADE = "What Trade sends. Empty: the All line.",
 		WHISPER = "What a whisper sends (the whisper list, the Whisper target macro). Empty: the All line.",
 		-- (0.56.1, the owner: "hard to read") short; the words and examples follow in the edit box's own tooltip
-		AUTO = "The Auto line: while Auto is ticked, every button sends this line.\nAuto off: each button sends its own line above.\nEmpty: auto mode uses each button's own line.",
+		AUTO = "The Auto line: while Auto is ticked, every button sends this line.\nAuto off: each button sends its own line above.\nEmpty, or its tick box off: auto mode fills each button's own line.",
 	}
 	local KEYS = { "ALL", unpack(ESH.LINE_KINDS) }
 	KEYS[#KEYS + 1] = "AUTO" -- (0.55.0) under Whisper
@@ -1002,7 +1015,7 @@ local function Typed(kind)
 end
 local function Effective(kind)
 	-- (0.55.0) in auto mode the Auto line, when it has anything in it, is every button's
-	if ESH.Auto and ESH.Auto.on() and ui.lines.AUTO then
+	if ESH.Auto and ESH.Auto.on() and ui.lines.AUTO and not ESH.Auto.ownLines() then
 		local a = ESH.trim(ui.lines.AUTO.edit:GetText() or "")
 		if a ~= "" then return a end
 	end
@@ -1025,9 +1038,9 @@ function Win.paintLines()
 	local auto = ESH.Auto and ESH.Auto.on() -- (0.51.0) the lines as auto mode fills them
 	if auto then links, many = true, true end
 	local function Raw(kind)
-		if auto then return ESH.Auto.build(Effective(kind), nil) end
+		local key = (kind == "ALL" or kind == "AUTO" or ESH.db.useAll or Typed(kind) == "") and "ALL" or kind
+		if auto then return ESH.Auto.build(Effective(kind), nil, ESH.Auto.ownPrice(key)) end
 		if not links then return nil end
-		local key = (kind == "ALL" or ESH.db.useAll or Typed(kind) == "") and "ALL" or kind
 		return ESH.fill(Effective(kind), links, ids, ESH.priceAfterOn(key))
 	end
 	-- (0.85.0, the owner's yes) nothing ticked, Auto off, and the line does not name its enchants: the bar, the macros
@@ -1046,8 +1059,9 @@ function Win.paintLines()
 	for kind, line in pairs(ui.lines) do
 		local used = kind == "ALL" or not ESH.db.useAll
 		-- (0.55.0) auto mode with an Auto line: that line is every button's, the others rest
-		local autoLine = auto and ui.lines.AUTO and ESH.trim(ui.lines.AUTO.edit:GetText() or "") ~= ""
-		if kind == "AUTO" then used = auto and true or false elseif autoLine then used = false end
+		local ownLines = ESH.Auto and ESH.Auto.ownLines() -- (0.86.0) the Auto row's tick is off: the Auto line rests
+		local autoLine = auto and not ownLines and ui.lines.AUTO and ESH.trim(ui.lines.AUTO.edit:GetText() or "") ~= ""
+		if kind == "AUTO" then used = (auto and not ownLines) and true or false elseif autoLine then used = false end
 		local empty = (line.edit:GetText() or "") == ""
 		line.edit:SetAlpha(used and 1 or 0.45)
 		line.label:SetAlpha(used and 1 or 0.45)
@@ -1058,7 +1072,8 @@ function Win.paintLines()
 		-- (0.48.0) the whole line, for the tooltip on its length
 		local word = Win.lineWord(kind)
 		if not used then
-			line.full = (kind == "AUTO" and "The Auto line is used only while Auto is ticked on the bar.")
+			line.full = (kind == "AUTO" and auto and "The Auto line is not used: its tick box is off, so each button sends its own line with the enchants auto mode picks.")
+				or (kind == "AUTO" and "The Auto line is used only while Auto is ticked on the bar.")
 				or (autoLine and ("%s is not used while Auto is ticked: every button sends the Auto line."):format(word))
 				or ("%s is not used while every button sends the All line."):format(word)
 		elseif not links then line.full = nil
@@ -1122,6 +1137,8 @@ function Win.refresh()
 		if not line.edit:HasFocus() then line.edit:SetText(line.kept()) end
 	end
 	ui.useAll:SetChecked(ESH.db.useAll and true or false)
+	ui.useAuto:SetChecked(not ESH.db.autoOwnLines)
+	ui.useAuto:SetAlpha((ESH.Auto and ESH.Auto.on()) and 1 or 0.5)
 	for key, line in pairs(ui.lines) do if line.priceAfter then line.priceAfter:SetChecked(ESH.priceAfterOn(key)) end end -- (0.47.0)
 	ui.all:SetChecked(ESH.db.showAll and true or false)
 

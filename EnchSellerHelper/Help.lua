@@ -54,7 +54,7 @@ H.TOPICS = {
 		"{loc}WTS {enchant} {cutnote} pst\n   |cffccccccUC-WTS [Boots - Minor Agility] 22s / [Bracer - Minor Health] 9s (25% under AH mat cost) pst|r\n" ..
 		"{loc} Enchanting! {enchant}, your mats or mine {cutnote}\n   |cffccccccUC- Enchanting! [Boots - Minor Agility] 22s / ..., your mats or mine (25% under AH mat cost)|r\n" ..
 		"Cheap enchants {cutnote}: {enchant} - at the bank {loc}\n   |cffccccccCheap enchants (25% under AH mat cost): [Boots ...] 22s / ... - at the bank UC-|r\n\n" ..
-		"{loc} and {cutnote} work in the other lines too. Empty the Auto line and auto mode uses each button's own line instead. The length beside the line shows what it comes to." },
+		"{loc} and {cutnote} work in the other lines too. Untick the box left of the Auto line (or empty the line) and each button keeps its own line: auto mode only picks the enchants for its {enchant}, and that line's $ tick puts prices in. The length beside the line shows what it comes to." },
 
 	{ key = "lines", title = "The message lines", text =
 		"The five lines at the top of the main window are what the buttons send.\n\n" ..

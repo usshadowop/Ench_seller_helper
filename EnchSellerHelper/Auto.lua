@@ -147,8 +147,9 @@ function A.candidates(class)
 end
 
 -- the figure after an enchant: its price at the cut with Cut ticked, else {price}'s with Price ticked; nil: none
-local function Figure(id)
-	if not ESH.Pricing or not (A.priceOn() or A.cutOn()) then return nil end
+-- (0.86.0) priceAfter: the "$" tick of the button's own line, which counts while auto mode fills that line
+local function Figure(id, priceAfter)
+	if not ESH.Pricing or not (A.priceOn() or A.cutOn() or priceAfter) then return nil end
 	local words = ESH.Pricing.words(id)
 	if not words then return nil end
 	return A.cutOn() and words.cutMoney or words.price
@@ -181,12 +182,12 @@ local function Fill(template, ids, figures)
 end
 
 -- The auto line on a template: msg, nil, ids; or nil and why.
-function A.build(template, class)
+function A.build(template, class, priceAfter)
 	local list, why = A.candidates(class)
 	if #list == 0 then return nil, why end
 	template = ESH.trim(template)
 	local figures = {}
-	for _, id in ipairs(list) do figures[id] = Figure(id) end
+	for _, id in ipairs(list) do figures[id] = Figure(id, priceAfter) end
 	local chosen, best, lastWhy = {}, nil, nil
 	local room = ESH.MAX_CHAT - #ESH.locPrefix() -- (0.54.0) the Loc tick's "UC-" goes in front afterwards
 	for _, id in ipairs(list) do
@@ -208,8 +209,18 @@ end
 -- The auto line a button (kind) sends, for a class (a whisper) or none.
 function A.messageFor(kind, class)
 	-- (0.55.0) the Auto line, when it has anything in it, for every button; else the button's own (0.51.0)
-	local msg, why, ids = A.build(ESH.autoLine() or (ESH.lineFor(kind)), class)
+	-- (0.86.0) the Auto row's tick off (db.autoOwnLines): the button's own line whatever the Auto line holds, and
+	-- that line's "$" tick puts the prices in as Price does
+	local own, key = ESH.lineFor(kind)
+	local msg, why, ids = A.build(ESH.autoLineUsed() or own, class, A.ownPrice(key))
 	return msg, why, ids
+end
+
+-- true when auto mode fills the buttons' own lines by the owner's choice (the Auto row's tick is off)
+function A.ownLines() return (ESH.db and ESH.db.autoOwnLines) and true or false end
+-- the "$" tick of a line row ("ALL", "SAY" ...) counts for auto mode only then (a blank Auto line keeps 0.51.0's way)
+function A.ownPrice(key)
+	return A.ownLines() and ESH.priceAfterOn(key)
 end
 
 -- "your auto line", "your auto line for a Mage"
