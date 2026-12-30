@@ -3,9 +3,18 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.89.0
+## 0.89.1
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**No bow with Any others? (your ask of 2026-12-30).**
+
+- **Altered:** Any others? sends its whisper without the /bow. Send thanks and For the tip still bow.
+- A /reload is enough. Not tested in game. Saved settings: nothing changed.
+
+## 0.89.0
+
+Build: `c982d51` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/c982d5148c9daaee2f33939263c706cfad8d4231.zip))
 
 **A /bow with the thank-you (your ask of 2026-12-30).**
 

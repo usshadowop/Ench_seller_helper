@@ -305,7 +305,8 @@ function G.sendThanks(t, which)
 	send(msg, "WHISPER", nil, t.name)
 	if ESH.Log then ESH.Log.sent("WHISPER", msg, t.name) end -- (0.68.0, S25)
 	-- (0.89.0, the owner's ask) and a /bow at them, in the same click; by name, as they need not be your target
-	if ESH.db.thanksBow then ESH.Whisper.emote("BOW", t.name) end
+	-- (0.89.1, the owner's ask) not with "Any others?" (2): that one is a question, the sale is not over
+	if ESH.db.thanksBow and which ~= 2 then ESH.Whisper.emote("BOW", t.name) end
 	Debug("thank-you whispered to %s", tostring(t.name))
 end
 

@@ -2321,7 +2321,7 @@ do
 		check(#W.sent == n + 1 and lastSent().target == "Zed" and lastSent().msg == "Enjoy the " .. L(7867) .. " any others?" and not G.ask:IsShown(), "(0.82.0) Any others? sends its line: " .. tostring(lastSent().msg))
 		W.click(EnchSellerHelperThanksSend)
 		check(#W.sent == n + 1, "(0.82.0) one of them per trade")
-		check(#W.emotes == bows + 1 and W.emotes[#W.emotes].emote == "BOW" and W.emotes[#W.emotes].target == "Zed", "(0.89.0) one bow, at them by name")
+		check(#W.emotes == bows, "(0.89.1) no bow with Any others?")
 		W.run(4)
 		trade(function() W.tradeMoney = 5000 W.fire("TRADE_MONEY_CHANGED") end, function() W.tradeMoney = 0 W.fire("TRADE_MONEY_CHANGED") end)
 		check(tip:IsShown(), "(0.82.0) gold in the trade: the tip line is there, also when the window empties as it completes")
@@ -2347,11 +2347,17 @@ do
 		check(not more:IsShown() and tip:IsShown() and tip.line:GetText() == "Cheers Zed", "(0.82.0) an empty line takes its choice off")
 		W.click(EnchSellerHelperThanksNo)
 		check(#W.sent == n + 2 and #W.violations == 0, "(0.82.0) nothing else was sent, and all from clicks")
-		check(#W.emotes == bows + 2, "(0.89.0) the tip line bowed too, Not now never does")
+		check(#W.emotes == bows + 1 and W.emotes[#W.emotes].emote == "BOW" and W.emotes[#W.emotes].target == "Zed", "(0.89.0) the tip line bowed, at them by name; Not now never does")
+		ESH.db.thanksBow = true
 		W.run(4)
 		trade()
 		W.click(EnchSellerHelperThanksSend)
-		check(#W.sent == n + 3 and #W.emotes == bows + 2 and #W.violations == 0, "(0.89.0) unticked: the whisper goes, no bow")
+		check(#W.sent == n + 3 and #W.emotes == bows + 2, "(0.89.0) Send thanks bows")
+		ESH.db.thanksBow = false
+		W.run(4)
+		trade()
+		W.click(EnchSellerHelperThanksSend)
+		check(#W.sent == n + 4 and #W.emotes == bows + 2 and #W.violations == 0, "(0.89.0) unticked: the whisper goes, no bow")
 		ESH.db.thanksBow = true
 		W.tradeMoney = nil
 		W.run(4)

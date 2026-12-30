@@ -307,9 +307,9 @@ local function Build(parent, prefix, top)
 		"The box after a trade, third choice (For the tip): shown only when they put gold or items in the trade for you. {enchant} is the enchant's link, {name} their first name. Empty: the choice is not shown.",
 		function() return tostring(ESH.db.thanksTipLine or "") end,
 		function(text) ESH.db.thanksTipLine = text end)
-	-- (0.89.0, the owner's ask) a /bow with whichever of the three goes out
+	-- (0.89.0, the owner's ask) a /bow with the thank-you or the tip line (0.89.1: not with Any others?)
 	Check("ThanksBow", top - 558, "    ... and /bow at them",
-		"The click that sends one of the three lines from the box also makes you /bow at them. Not now does not bow, and neither does a line that cannot be sent.",
+		"Send thanks and For the tip, in the box after a trade, also make you /bow at them with the same click. Any others? and Not now do not bow, and neither does a line that cannot be sent.",
 		function() return ESH.db.thanksBow end,
 		function(on) ESH.db.thanksBow = on end)
 
