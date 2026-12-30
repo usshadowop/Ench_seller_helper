@@ -78,6 +78,7 @@ local DEFAULTS = {
 	ahScan = {},         -- (0.43.0) ["realm-faction"] = { at, asked, found, none, unloaded, prices = { [itemID] = { p, n, t } }, levels = { [itemID] = level } } (Scan.lua)
 	warnNoMats = true,   -- (0.42.0) ask before sending a line with an enchant you have no materials for (Settings)
 	waveOn = false,      -- (0.64.0) /wave at your target after the Whisper target macro whispers them (Whisper.wave)
+	thanksBow = true,    -- (0.89.0) /bow at them with the thank-you (Given.sendThanks)
 	thanksOn = false,    -- (0.41.0) whisper a thank-you when you click Trade in a trade you enchanted in (Given.lua)
 	thanksLine = "Thanks! Enjoy your {enchant}.",
 	thanksMoreLine = "Enjoy the {enchant} any others?", -- (0.82.0) the box's second choice

@@ -179,15 +179,19 @@ function Wh.whisperTarget(name)
 	return Wh.whisper(name, ESH.LIST)
 end
 
--- (0.64.0) /wave at your target. [doc] C_ChatInfo.PerformEmote(emoteName, targetName) is HasRestrictions in the
--- forever branch's ChatInfoDocumentation.lua, so only inside the macro's key press or click; with no targetName
--- the game aims it at your target (general knowledge, unchecked for Forever). DoEmote is the older global.
-function Wh.wave()
-	local perform = C_ChatInfo and C_ChatInfo.PerformEmote
-	if perform then perform("WAVE"); ESH.log("sent", "/wave at your target") return true end
-	if DoEmote then DoEmote("WAVE"); ESH.log("sent", "/wave at your target") return true end
-	return false
+-- An emote ("WAVE", "BOW") at a player by name, or with no name at your target. [doc] C_ChatInfo.PerformEmote(
+-- emoteName, targetName) is HasRestrictions in the forever branch's ChatInfoDocumentation.lua, so only inside a key
+-- press or click; that no targetName means your target is general knowledge, unchecked for Forever. DoEmote is the
+-- older global.
+function Wh.emote(token, name)
+	local perform = C_ChatInfo and C_ChatInfo.PerformEmote or DoEmote
+	if not perform then return false end
+	perform(token, name)
+	ESH.log("sent", "/%s at %s", token:lower(), name or "your target")
+	return true
 end
+-- (0.64.0) /wave at your target, after the Whisper target macro
+function Wh.wave() return Wh.emote("WAVE") end
 
 -------------------------------------------------------------------------------
 -- "Whisper again?"

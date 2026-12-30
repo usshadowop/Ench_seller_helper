@@ -2312,13 +2312,16 @@ do
 			W.fire("TRADE_CLOSED")
 		end
 		W.run(3)
-		local n = #W.sent
+		local n, bows = #W.sent, #W.emotes
+		check(ESH.db.thanksBow == true, "(0.89.0) the bow is on to start with")
 		trade()
+		check(#W.emotes == bows, "(0.89.0) no bow from the trade's events")
 		check(G.ask:IsShown() and EnchSellerHelperThanksSend:IsShown() and more:IsShown() and not tip:IsShown(), "(0.82.0) nothing offered: the thank-you and Any others?, no tip line")
 		W.click(more)
 		check(#W.sent == n + 1 and lastSent().target == "Zed" and lastSent().msg == "Enjoy the " .. L(7867) .. " any others?" and not G.ask:IsShown(), "(0.82.0) Any others? sends its line: " .. tostring(lastSent().msg))
 		W.click(EnchSellerHelperThanksSend)
 		check(#W.sent == n + 1, "(0.82.0) one of them per trade")
+		check(#W.emotes == bows + 1 and W.emotes[#W.emotes].emote == "BOW" and W.emotes[#W.emotes].target == "Zed", "(0.89.0) one bow, at them by name")
 		W.run(4)
 		trade(function() W.tradeMoney = 5000 W.fire("TRADE_MONEY_CHANGED") end, function() W.tradeMoney = 0 W.fire("TRADE_MONEY_CHANGED") end)
 		check(tip:IsShown(), "(0.82.0) gold in the trade: the tip line is there, also when the window empties as it completes")
@@ -2335,6 +2338,8 @@ do
 		W.run(4)
 		ESH.Settings.open()
 		W.type(EnchSellerHelperSettingsThanksMoreLine, "")
+		W.click(EnchSellerHelperSettingsThanksBow)
+		check(ESH.db.thanksBow == false, "(0.89.0) the Settings tick turns the bow off")
 		W.type(EnchSellerHelperSettingsThanksTipLine, "Cheers {name}")
 		ESH.Settings.close()
 		check(ESH.db.thanksMoreLine == "" and ESH.db.thanksTipLine == "Cheers {name}", "(0.82.0) both lines are in Settings")
@@ -2342,6 +2347,12 @@ do
 		check(not more:IsShown() and tip:IsShown() and tip.line:GetText() == "Cheers Zed", "(0.82.0) an empty line takes its choice off")
 		W.click(EnchSellerHelperThanksNo)
 		check(#W.sent == n + 2 and #W.violations == 0, "(0.82.0) nothing else was sent, and all from clicks")
+		check(#W.emotes == bows + 2, "(0.89.0) the tip line bowed too, Not now never does")
+		W.run(4)
+		trade()
+		W.click(EnchSellerHelperThanksSend)
+		check(#W.sent == n + 3 and #W.emotes == bows + 2 and #W.violations == 0, "(0.89.0) unticked: the whisper goes, no bow")
+		ESH.db.thanksBow = true
 		W.tradeMoney = nil
 		W.run(4)
 	end

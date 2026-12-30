@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.88.0
+## 0.89.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**A /bow with the thank-you (your ask of 2026-12-30).**
+
+- New: the click that sends a line from the box after a trade (Send thanks, Any others? or For the tip) also makes you
+  /bow at that person, by name, so they need not be your target. Not now does not bow.
+- New tick in Settings, under the three thank-you lines: **... and /bow at them**. On to start with. The options below
+  it sit one row lower.
+- The log window's Sent lines show the bow.
+- To watch for: whether the bow names them ("You bow before ...") when they are not your target.
+- A /reload is enough. Not tested in game. Saved settings: one new one (`thanksBow`).
+
+## 0.88.0
+
+Build: `516b243` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/516b24330e629487a01c3fae24fec24affafe1e0.zip))
 
 **Auto mode: a Skill tick, only enchants that give a skill-up (your yes of 2026-12-30).**
 

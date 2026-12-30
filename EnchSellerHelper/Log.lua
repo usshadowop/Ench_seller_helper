@@ -7,7 +7,7 @@
 	  trim; the window repaints only while it is shown. The core's ESH.log is a do-nothing until this file loads.
 	* What goes in (L.KINDS, in L.ORDER):
 	  - sent: every line the addon sends (ESH.send: Say, Yell, Trade, whispers; the thank-you; auto invite's whisper;
-	    the /wave; the zone /who);
+	    the /wave and /bow; the zone /who);
 	  - whisper: every whisper you get (CHAT_MSG_WHISPER), and every whisper you send by hand (CHAT_MSG_WHISPER_INFORM);
 	  - invite: auto invite's invites, and why one was not sent;
 	  - request: enchant requests counted from chat (Requests.heard);
@@ -33,7 +33,7 @@ ESH.Log = L
 L.MAX = 3000
 L.ORDER = { "sent", "whisper", "invite", "request", "trade", "gold", "scan", "setting", "pause", "command", "message", "error" }
 L.KINDS = {
-	sent = { label = "Sent", color = "ff66ff66", help = "Every line the addon sent: Say, Yell, Trade, whispers, the thank-you, auto invite's whisper, the /wave, the zone /who." },
+	sent = { label = "Sent", color = "ff66ff66", help = "Every line the addon sent: Say, Yell, Trade, whispers, the thank-you, auto invite's whisper, the /wave and /bow, the zone /who." },
 	whisper = { label = "Whispers", color = "ffff80ff", help = "Every whisper to you, and every whisper you typed yourself." },
 	invite = { label = "Invites", color = "ff80c0ff", help = "Auto invite: who was invited for which enchant, and who was not and why." },
 	request = { label = "Requests", color = "ffffd100", help = "Enchant requests counted from chat (the Enchant requests window)." },
