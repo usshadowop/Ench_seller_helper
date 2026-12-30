@@ -2169,6 +2169,46 @@ do
 	W.click(row.gave, "RightButton")
 	check(not G.box:IsShown(), "a second right-click closes the box")
 
+	-- (0.91.0, the owner's ask) someone you whispered trades without answering: the box comes up with what you offered
+	do
+		local list, npc, told = F.list, W.units.NPC, F.told
+		F.list, F.told = {}, {}
+		F.close()
+		W.units.NPC = { name = "Quiet", player = true, faction = "Alliance", class = "MAGE", level = 30 }
+		W.fire("TRADE_SHOW")
+		W.fire("TRADE_CLOSED")
+		check(not F.frame:IsShown() and #F.list == 0, "(0.91.0) never whispered: a trade brings no box")
+		W.fire("TRADE_SHOW")
+		W.fire("TRADE_CLOSED")
+		check(#F.list == 0, "(0.91.0) nor a second one (the trade's own check is no whisper)")
+		W.fire("CHAT_MSG_WHISPER_INFORM", "Enchants: " .. L(7867) .. " " .. L(7418), "Quiet")
+		check(#F.list == 0, "(0.91.0) your whisper alone brings no box")
+		ESH.db.findPopup = false
+		W.fire("TRADE_SHOW")
+		check(#F.list == 0, "(0.91.0) not with the pop-up tick off")
+		W.fire("TRADE_CLOSED")
+		ESH.db.findPopup = true
+		W.fire("TRADE_SHOW")
+		check(F.frame:IsShown() and F.list[1] and F.list[1].key == "quiet" and row.why:GetText():find("is trading with you", 1, true) ~= nil, "(0.91.0) whispered, no answer, trades: the box opens with them")
+		check(row.casts[1].id == 7867 and row.casts[2].id == 7418 and row.casts[1]:IsShown(), "(0.91.0) with a Cast button for each enchant offered")
+		W.fire("TRADE_CLOSED")
+		F.list[1].text, F.list[1].found = "omw", true
+		F.add("other", "Other", "hi", "whispered you")
+		W.fire("TRADE_SHOW")
+		check(#F.list == 2 and F.list[1].key == "quiet" and F.list[1].text == "omw" and F.list[1].found == true and row.find:GetText() == "Re-ping", "(0.91.0) already in the box: to the top, keeping what they said")
+		W.fire("TRADE_CLOSED")
+		-- (kept from before a /reload: the whisper check alone)
+		F.list, F.told, F.toldIDs.quiet = {}, {}, nil
+		ESH.char.whispered.quiet = { t = time(), name = "Quiet", n = 1, ids = { 7418 } }
+		W.fire("TRADE_SHOW")
+		check(F.list[1] and F.list[1].key == "quiet" and row.casts[1].id == 7418, "(0.91.0) a whisper from before a /reload counts too")
+		W.fire("TRADE_CLOSED")
+		check(#W.violations == 0, "(0.91.0) no restricted call")
+		ESH.char.whispered.quiet = nil
+		F.list, F.told, W.units.NPC = list, told, npc
+		F.open()
+	end
+
 	-- by itself, from a trade
 	W.units.NPC = { name = "Zed", player = true, faction = "Alliance", class = "PRIEST", level = 30 }
 	W.fire("TRADE_SHOW")

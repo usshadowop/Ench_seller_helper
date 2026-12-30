@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.90.0
+## 0.91.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**The answers box comes up when someone you whispered trades with you (your ask of 2026-12-30).**
+
+- New: when a trade opens with someone you whispered, they go on top of the answers box even if they never whispered
+  back, with a Cast button for each enchant you offered them. The row says "is trading with you".
+- It counts anyone you whispered since you logged in or did a /reload, and before that while their check on the
+  whisper list has not run out. Someone you never whispered does not bring the box up.
+- Someone already in the box moves to the top and keeps what they said.
+- It follows the same Settings tick as before (Pop up when someone answers your offer). In combat it waits for the end
+  of combat, as the box always does.
+- A /reload is enough. Not tested in game. Saved settings: nothing changed.
+
+## 0.90.0
+
+Build: `f760ca7` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/f760ca7ed41d57c70fc73ae7fdcbb983e14276f7.zip))
 
 **Choose the emote each thank-you does (your ask of 2026-12-30).**
 

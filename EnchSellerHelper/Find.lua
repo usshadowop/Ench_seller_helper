@@ -6,6 +6,7 @@
 	  an offer and the check has not run out), or from anyone within F.POST_MINUTES of a Say, Yell or Trade post the
 	  addon sent (ESH.lastSent), or (0.32.1) from someone you sent any whisper to in the last F.TOLD_MINUTES, or (0.32.0) from anyone at all while the main window is open. db.findPopup turns it off. Whispers are not "near you": nobody is added to the whisper
 	  list by one.
+	* (0.91.0) Someone you whispered who opens a trade with you, or you with them, counts too (F.onTrade).
 	* Up to F.ROWS answers, newest on top; someone who whispers again moves to the top with their newest line.
 	* Find is a secure button (the forever branch's SecureActionButtonTemplate, type "macro", its "macrotext" run by
 	  C_Macro.RunMacroText, SecureTemplates.lua): an addon may not target anyone itself, but a click on such a button
@@ -646,6 +647,27 @@ ESH.on("CHAT_MSG_WHISPER", function(text, sender, _, _, _, _, _, _, _, _, _, gui
 	local why = F.why(key)
 	if not why then return end
 	F.add(key, full, Plain(text), why, ESH.Nearby.classFromGUID and ESH.Nearby.classFromGUID(guid) or nil)
+end)
+
+-- (0.91.0, the owner's ask) Someone you whispered trades with you without whispering back: they go on top of the box
+-- with the Cast buttons of what you offered them, as if they had answered. Any whisper of yours this session counts,
+-- and one kept from before a /reload while its check has not run out. A row they already have keeps what they said.
+function F.onTrade(key, name)
+	if not (ESH.db and ESH.db.findPopup) or not key or key == ESH.Nearby.selfKey() then return end
+	local rec = ESH.Whisper.checked(key)
+	if not (F.told[key] or (rec and (rec.n or 1) > 0)) then return end -- (n 0: a check from a trade alone)
+	local old
+	for _, a in ipairs(F.list) do if a.key == key then old = a end end
+	F.add(key, name, old and old.text, "is trading with you", old and old.class)
+	local new = F.list[1]
+	if old and new.key == key then
+		new.found, new.pings, new.pingError, new.pingRetry = old.found, old.pings, old.pingError, old.pingRetry
+		F.layout()
+	end
+end
+ESH.on("TRADE_SHOW", function()
+	local key, full = ESH.Nearby.key(UnitName("NPC"))
+	F.onTrade(key, full)
 end)
 
 ESH.on("PARTY_INVITE_REQUEST", function(name, _, _, _, _, _, _, guid) F.onInvite(name, guid) end)

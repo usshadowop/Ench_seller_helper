@@ -2,7 +2,10 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.90.0, 30 December 2026)
+## Start here (left off at 0.91.0, 30 December 2026)
+
+30 Dec, last: 0.91.0 (owner's ask) a trade with someone he whispered puts them on top of the answers box
+(`Find.onTrade`, on TRADE_SHOW), under the same `findPopup` tick. Not seen in game: whether the box covers the trade window.
 
 30 Dec, last: 0.90.0 (owner's ask) an emote per thank-you line, typed in Settings (`Given.EMOTES`,
 `Whisper.emoteToken` through the game's `hash_EmoteTokenList`); replaces 0.89's `thanksBow` tick. Not seen in game: the

@@ -182,7 +182,7 @@ H.TOPICS = {
 
 	{ key = "find", title = "Answers box (Find)", text =
 		"A box pops up when someone answers your offer: a whisper from someone you whispered (check still on), anyone within 10 minutes of a Say, Yell or Trade post, " ..
-		"anyone you whispered in the last 30 minutes, or anyone at all while the main window is open. Turn it off in Settings; /esh find opens it again.\n\n" ..
+		"anyone you whispered in the last 30 minutes, or anyone at all while the main window is open. It also opens when someone you whispered trades with you. Turn it off in Settings; /esh find opens it again.\n\n" ..
 		G .. "Find" .. W .. ": targets them and pings On My Way over them, plus a star if Settings says so, so you can spot them in a crowd. " ..
 		"It only finds someone the game can see. Once found it reads Re-ping. If the game refuses the ping, the row says why and how long the cooldown has left. " ..
 		"The click that finds them also whispers them \"On my way to you!\" (once per person; the tick and the line are in Settings). Nobody the whisper list's Ping button put in the box is whispered.\n" ..
@@ -191,8 +191,7 @@ H.TOPICS = {
 		G .. "Reply" .. W .. ": opens your chat box with a whisper to them; nothing is sent until you press Enter.\n" ..
 		G .. "Gave" .. W .. ": what you have enchanted for them (see Given). Right-click it to correct it.\n" ..
 		G .. "Cast" .. W .. ": up to three buttons for the enchants you offered them by whisper, each with its skill-up arrow (orange, yellow, green) as in the main window. Under each: the mat cost, and how many you can make now. They stay after a sale. When they put an item in the trade window, the ones that go on it turn green.\n\n" ..
-		"The main window's Answers button opens or closes the box at any time.\n\n" ..
-		"Up to 4 people, newest on top. In combat the box waits until combat ends to show new rows." },
+		"The main window's Answers button opens or closes it. Up to 4 people, newest on top. In combat the box waits until combat ends to show new rows." },
 
 	{ key = "given", title = "Given and thank-you", text =
 		G .. "Given" .. W .. ": when you cast one of your enchants in a trade and the trade completes, the addon notes it against that person. " ..
