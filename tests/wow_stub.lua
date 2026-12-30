@@ -195,6 +195,12 @@ function Frame:HookScript(h, fn)
 end
 -- the trade window's Trade (accept) button [source: TradeFrame.xml, forever branch: TradeFrameTradeButton]
 CreateFrame("Button", "TradeFrameTradeButton", UIParent)
+-- their "Will not be traded" slot [source: TradeFrame.xml]; W.replaceEnchant = { old, new }: a click on it fires
+-- TRADE_REPLACE_ENCHANT inside the click (ItemDocumentation.lua: a synchronous event) [sim: not seen in game]
+CreateFrame("Button", "TradeRecipientItem7ItemButton", UIParent)
+TradeRecipientItem7ItemButton:SetScript("OnClick", function()
+	if W.replaceEnchant then W.fire("TRADE_REPLACE_ENCHANT", W.replaceEnchant[1], W.replaceEnchant[2]) end
+end)
 -- the minimap: 140 across, its centre where W.minimapX/Y say; the cursor where W.cursorX/Y say (GetCursorPosition
 -- answers in screen pixels, which the effective scale turns into UI units: 1 here)
 Minimap = CreateFrame("Frame", "Minimap", UIParent)

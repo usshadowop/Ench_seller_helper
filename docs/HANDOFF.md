@@ -2,7 +2,11 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.78.0, 30 December 2026)
+## Start here (left off at 0.79.0, 30 December 2026)
+
+30 Dec, later: 0.79.0 (owner's ask) `TRADE_REPLACE_ENCHANT` -> whisper asking before their enchant is replaced
+(`Given.askReplace`, from a hook on `TradeRecipientItem7ItemButton`'s OnClick; the Ask them box when the event comes
+after the click). Not seen in game: whether the event comes inside the click, and how the two enchant names read.
 
 30 Dec: 0.78.0 (owner's ask) the answers box keeps all 3 offered enchants: the thank-you's link had replaced them
 (seen in his log). `Find.offer` merges, `Find.thanksAt` marks the thank-you. Not seen in game.

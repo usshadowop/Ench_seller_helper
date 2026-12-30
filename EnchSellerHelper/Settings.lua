@@ -288,8 +288,18 @@ local function Build(parent, prefix, top)
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)
 
+	-- (0.79.0) their item already has an enchant (Given.lua)
+	Check("AskReplace", top - 530, "Whisper them before replacing an enchant on their item",
+		"When you click their item in the trade window with an enchant and it already has one, the game asks you Yes or No. With this ticked they are whispered the line below with that same click, so they can answer before you press Yes. If the game reports it too late for the click, a small box comes up with an Ask them button. Once per trade for each pair of enchants.",
+		function() return ESH.db.askReplace end,
+		function(on) ESH.db.askReplace = on end)
+	Box("AskReplaceLine", top - 558, "Line", 330, "",
+		"The question. {old} is what is on the item now, {new} what you are about to put on it, {item} the item's name, {name} their first name. Empty: nothing is sent.",
+		function() return tostring(ESH.db.askReplaceLine or "") end,
+		function(text) ESH.db.askReplaceLine = text end)
+
 	-- (0.52.0) auto invite (Invite.lua); the rest of its settings are in its own window
-	local invite = Check("AutoInvite", top - 530, "Auto invite people who ask in chat for my enchants",
+	local invite = Check("AutoInvite", top - 586, "Auto invite people who ask in chat for my enchants",
 		"Watches chat for someone asking for one of your enchants (near spellings and short forms count) and invites them at once. The whisper (\"I can be of assistance...\") goes with one key press or click: bind \"Whisper the newest auto-invited buyer\" in Options, Keybindings, AddOns. More in the Auto invite window (/esh invite).",
 		function() return ESH.db.inviteOn end,
 		function(on) if ESH.Invite then ESH.Invite.setOn(on) else ESH.db.inviteOn = on end end)
@@ -300,7 +310,7 @@ local function Build(parent, prefix, top)
 
 	-- (0.58.0) enchant requests (Requests.lua): the counts are in its own window
 	-- (0.59.0, the owner's ask: "a checkbox to scan chats when in capital cities even if the window is closed")
-	local requests = Check("Requests", top - 558, "Scan chats for enchant requests",
+	local requests = Check("Requests", top - 614, "Scan chats for enchant requests",
 		"Reads Say, Yell, Trade, General, LookingForGroup and the other channels, whispers and guild chat, and counts which of your enchants people ask for. It runs all the time while ticked, with every window closed. It sends nothing. The counts are in the Enchant requests window (Open... or /esh requests).",
 		function() return ESH.db.requestsOn end,
 		function(on) if ESH.Requests then ESH.Requests.setOn(on) else ESH.db.requestsOn = on end end)
@@ -308,20 +318,20 @@ local function Build(parent, prefix, top)
 	reqMore:SetPoint("LEFT", requests.help, "RIGHT", 8, 0)
 	reqMore:SetScript("OnClick", function() if ESH.Requests then ESH.Requests.toggle() end end)
 	Tip(reqMore, "Opens the Enchant requests window: each enchant asked for in the last hour, day, week or ever (/esh requests).")
-	Check("RequestsCityOnly", top - 586, "    ... only in capital cities",
+	Check("RequestsCityOnly", top - 642, "    ... only in capital cities",
 		"Count only while you are in Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge or Darnassus. Unticked: everywhere. The same tick as Only in cities in the Enchant requests window.",
 		function() return ESH.db.requestsCityOnly end,
 		function(on) ESH.db.requestsCityOnly = on end)
 
 	-- (0.64.0, the owner's ask) a /wave after the Whisper target macro's whisper (Whisper.whisperTarget)
-	Check("Wave", top - 614, "/wave at them after the Whisper target macro whispers them",
+	Check("Wave", top - 670, "/wave at them after the Whisper target macro whispers them",
 		"When the Whisper target macro (/esh whisper) whispers your target, you also /wave at them, in the same key press. Only the macro on your target: clicking names on the whisper list never waves. Nothing when the whisper does not go out (already whispered, no materials, no line).",
 		function() return ESH.db.waveOn end,
 		function(on) ESH.db.waveOn = on end)
 
 	-- (0.53.0) Feature explanations (Help.lua): a write-up of each feature, Auto mode first
 	local helpLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	helpLabel:SetPoint("TOPLEFT", 16, top - 646)
+	helpLabel:SetPoint("TOPLEFT", 16, top - 702)
 	helpLabel:SetText("Feature explanation")
 	local help = ESH.button(parent, "Open...", 70, prefix .. "Help")
 	help:SetPoint("LEFT", helpLabel, "RIGHT", 10, 0)
@@ -332,7 +342,7 @@ local function Build(parent, prefix, top)
 	helpHint:SetText("how each feature works")
 	Help(helpHint, "Feature explanation", "Opens a window with a short write-up of each feature of the addon (/esh help).")
 
-	set.bottom = top - 670 -- (0.72.0: declined invites; 0.71.0: Find's whisper; 0.64.0: Wave; 0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
+	set.bottom = top - 726 -- (0.79.0: the replace question; 0.72.0: declined invites; 0.71.0: Find's whisper; 0.64.0: Wave; 0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
 	return set
 end
 

@@ -200,6 +200,8 @@ H.TOPICS = {
 		G .. "Thank-you whisper" .. W .. " (Settings): once a trade where you cast an enchant is complete, the person gets your thank-you line as a whisper, once per trade. " ..
 		"The game lets addons send chat only from a click, so: when they have accepted already, your click on Trade finishes the trade and sends it. When you accept first, a small box comes up as the trade completes; Send thanks sends it, Not now sends nothing. A cancelled trade sends nothing. " ..
 		"{enchant} is the enchant's link, {name} their first name. An empty line sends nothing.\n\n" ..
+		G .. "Replacing an enchant" .. W .. " (Settings): when you click their item with an enchant and it already has one, they are whispered \"Are you sure you want to replace ...?\" with that click, naming both enchants. Wait for their answer, then press Yes or No in the game's own box. " ..
+		"The line is yours to change: {old}, {new}, {item}, {name}. Once per trade for each pair of enchants.\n\n" ..
 		G .. "No-materials warning" .. W .. " (Settings): before a line goes out with an enchant you cannot make now, a box asks Send anyway or Cancel. A missing rod counts as missing materials." },
 
 	{ key = "invite", title = "Auto invite", text =

@@ -343,6 +343,139 @@ function G.thanksDue(t)
 	if ask.Raise then ask:Raise() end
 end
 
+-------------------------------------------------------------------------------
+-- (0.79.0, the owner's ask) Their item already has an enchant: ask them before replacing it
+-------------------------------------------------------------------------------
+-- Clicking their item (slot 7) with an enchant on the cursor, when it already has one, fires TRADE_REPLACE_ENCHANT
+-- (existing, replacement) and the game's own Yes / No box waits for you [source: ItemDocumentation.lua, a synchronous
+-- event; GameDialogDefs.lua]. No event may send chat, so the handler only notes it (G.replace) and the whisper goes
+-- from a hook on that slot's OnClick, which runs after the game's own click code and still inside the click (the way
+-- the thank-you goes from the Trade button). Should the event come after the click, a box asks for one (Ask them).
+-- The game's Yes / No box is left alone.
+G.replace = nil -- { trade, old, new }: noted, not asked yet
+
+local function Clean(v)
+	if issecretvalue and issecretvalue(v) then return nil end
+	if type(v) ~= "string" then return nil end
+	v = v:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("[|\r\n]", " ")
+	v = ESH.trim(v)
+	return v ~= "" and v or nil
+end
+
+-- the question for a noted replacement, or nil and why
+function G.replaceLine(r)
+	local line = ESH.db and ESH.trim(ESH.db.askReplaceLine or "") or ""
+	if line == "" then return nil, "the line is empty (Settings)" end
+	local ok, item = false, nil
+	if GetTradeTargetItemInfo then ok, item = pcall(GetTradeTargetItemInfo, G.SLOT) end
+	local words = { old = r.old, new = r.new, item = ok and Clean(item) or "item",
+		name = tostring(r.trade.name or ""):match("^([^%-]+)") or "" }
+	line = line:gsub("{(%a+)}", function(w) return words[w:lower()] end)
+	if #line > ESH.MAX_CHAT then return nil, ("it is %d characters, chat takes %d"):format(#line, ESH.MAX_CHAT) end
+	return line
+end
+
+local replaceBox = CreateFrame("Frame", "EnchSellerHelperReplaceFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+G.replaceBox = replaceBox
+
+-- whispers the question (from a click only), once per trade for each pair of enchants
+function G.askReplace(r)
+	G.replace = nil
+	replaceBox:Hide()
+	if not r or ESH.paused or G.trade ~= r.trade then return false end
+	local msg, why = G.replaceLine(r)
+	if not msg then ESH.print("They were not asked about replacing the enchant: %s.", why) return false end
+	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
+	if not send then return false end
+	r.trade.asked = r.trade.asked or {}
+	r.trade.asked[r.old .. "\n" .. r.new] = true
+	send(msg, "WHISPER", nil, r.trade.name)
+	if ESH.Log then ESH.Log.sent("WHISPER", msg, r.trade.name) end
+	return true
+end
+
+ESH.on("TRADE_REPLACE_ENCHANT", function(old, new)
+	local t = G.trade
+	old, new = Clean(old), Clean(new)
+	Debug("their item already has %s; replacing it with %s", tostring(old), tostring(new))
+	if not (t and old and new and ESH.db and ESH.db.askReplace) then return end
+	if t.asked and t.asked[old .. "\n" .. new] then return end
+	if ESH.trim(ESH.db.askReplaceLine or "") == "" then return end
+	G.replace = { trade = t, old = old, new = new }
+	replaceBox.wait:Show() -- the click's hook asks now; otherwise the box comes up on the next frame
+end)
+
+-- (an answer is in, or the trade is over: nothing left to ask)
+local function Drop() G.replace = nil; replaceBox:Hide() end
+ESH.on("TRADE_CLOSED", Drop)
+ESH.on("TRADE_REQUEST_CANCEL", Drop)
+ESH.on("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
+	local e = unit == "player" and ESH.Enchants.get(spellID)
+	if e and e.enchant then Drop() end
+end)
+
+-- [source: TradeFrame.xml, forever branch: TradeRecipientItem7, its $parentItemButton]
+if TradeRecipientItem7ItemButton and TradeRecipientItem7ItemButton.HookScript then
+	TradeRecipientItem7ItemButton:HookScript("OnClick", function()
+		if ESH.paused then return end -- (S13: Pause.lua)
+		if G.replace then G.askReplace(G.replace) end
+	end)
+	G.replaceHooked = true
+end
+
+do -- the box for a replacement the click did not catch
+	replaceBox:SetSize(380, 112)
+	replaceBox:SetPoint("TOP", UIParent, "TOP", 0, -340) -- (below the game's own Yes / No box)
+	replaceBox:SetFrameStrata("DIALOG")
+	replaceBox:SetToplevel(true)
+	replaceBox:EnableMouse(true)
+	replaceBox:SetMovable(true)
+	replaceBox:RegisterForDrag("LeftButton")
+	replaceBox:SetScript("OnDragStart", replaceBox.StartMoving)
+	replaceBox:SetScript("OnDragStop", replaceBox.StopMovingOrSizing)
+	replaceBox:SetClampedToScreen(true)
+	replaceBox:Hide()
+	ESH.backdrop(replaceBox)
+	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "EnchSellerHelperReplaceFrame") end
+	local head = replaceBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	head:SetPoint("TOPLEFT", 12, -10)
+	head:SetPoint("RIGHT", replaceBox, "RIGHT", -12, 0)
+	head:SetJustifyH("LEFT")
+	head:SetWordWrap(false)
+	head:SetText("Their item already has an enchant")
+	local line = replaceBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	line:SetPoint("TOPLEFT", 12, -32)
+	line:SetPoint("RIGHT", replaceBox, "RIGHT", -12, 0)
+	line:SetHeight(40)
+	line:SetJustifyH("LEFT")
+	line:SetJustifyV("TOP")
+	replaceBox.line = line
+	local yes = Button(replaceBox, "Ask them", 110, "EnchSellerHelperReplaceSend")
+	yes:SetPoint("BOTTOMRIGHT", replaceBox, "BOTTOM", -4, 10)
+	yes:SetScript("OnClick", function() G.askReplace(replaceBox.ask) end)
+	Tip(yes, "Whispers them this line now.")
+	local no = Button(replaceBox, "Not now", 90, "EnchSellerHelperReplaceNo")
+	no:SetPoint("BOTTOMLEFT", replaceBox, "BOTTOM", 4, 10)
+	no:SetScript("OnClick", Drop)
+	Tip(no, "Sends nothing.")
+	local wait = CreateFrame("Frame")
+	wait:Hide()
+	wait:SetScript("OnUpdate", function(self)
+		self:Hide()
+		if ESH.paused then return end -- (S13: Pause.lua)
+		local r = G.replace
+		if not r then return end
+		G.replace = nil
+		local msg, why = G.replaceLine(r)
+		if not msg then ESH.print("They were not asked about replacing the enchant: %s.", why) return end
+		replaceBox.ask = r
+		line:SetText(msg)
+		replaceBox:Show()
+		if replaceBox.Raise then replaceBox:Raise() end
+	end)
+	replaceBox.wait = wait
+end
+
 function G.toggleDebug()
 	if not ESH.db then return end
 	ESH.db.tradeDebug = not ESH.db.tradeDebug or nil

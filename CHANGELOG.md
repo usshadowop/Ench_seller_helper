@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.78.0
+## 0.79.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Asks the buyer before you replace an enchant (your ask of 2026-12-30).**
+
+- Click their item in the trade window with an enchant, and if it already has one they are whispered: "Are you sure
+  you want to replace (the old one) on your (item) with (the new one)?" It goes with that same click.
+- The game's own Yes / No box stays up as before: wait for their answer, then press Yes or No.
+- Once per trade for each pair of enchants, so clicking again does not ask twice.
+- If the game reports it too late for the click, a small box comes up with an Ask them button instead.
+- Settings: a tick (on to start with) and the line, with {old}, {new}, {item} and {name}.
+- A /reload is enough. Not tested in game. Saved settings: new only (`askReplace`, `askReplaceLine`).
+
+## 0.78.0
+
+Build: `e0195ab` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/e0195abc41029b94a15251c5da692b7e76c26bc6.zip))
 
 **The answers box keeps all 3 enchants after a sale (your ask of 2026-12-30).**
 

@@ -2252,6 +2252,62 @@ do
 	check(#W.sent == sent0 + 2 and not G.ask:IsShown(), "(0.63.0) Not now: nothing sent")
 	W.run(4)
 	ESH.db.thanksOn = false
+	-- (0.79.0) their item already has an enchant: they are asked with the click that would replace it
+	do
+		local slot = TradeRecipientItem7ItemButton
+		check(G.replaceHooked and ESH.db.askReplace == true, "(0.79.0) their item's slot is hooked, on to start with")
+		W.tradeTarget[7] = { name = "Cape" }
+		W.fire("TRADE_SHOW")
+		W.run(3)
+		local n = #W.sent
+		W.click(slot)
+		check(#W.sent == n, "(0.79.0) no enchant on it: nothing is asked")
+		W.replaceEnchant = { "|cff00ff00Agility +1|r", "Agility +3" }
+		W.click(slot)
+		check(#W.sent == n + 1 and lastSent().target == "Zed" and lastSent().chatType == "WHISPER" and lastSent().msg == "Are you sure you want to replace Agility +1 on your Cape with Agility +3?", "(0.79.0) the click asks them: " .. tostring(lastSent().msg))
+		W.run(1)
+		check(not G.replaceBox:IsShown(), "(0.79.0) and no box after it")
+		W.click(slot)
+		W.run(1)
+		check(#W.sent == n + 1 and not G.replaceBox:IsShown(), "(0.79.0) the same pair is asked once per trade")
+		-- the event comes after the click: a box, and its click asks
+		W.fire("TRADE_REPLACE_ENCHANT", "Agility +1", "Stamina +5")
+		check(#W.sent == n + 1, "(0.79.0) the event itself sends nothing")
+		W.run(1)
+		check(G.replaceBox:IsShown() and G.replaceBox.line:GetText():find("Stamina +5", 1, true), "(0.79.0) outside a click a box asks for one")
+		W.click(EnchSellerHelperReplaceSend)
+		check(#W.sent == n + 2 and lastSent().msg:find("Stamina +5", 1, true) and not G.replaceBox:IsShown(), "(0.79.0) Ask them sends it")
+		W.fire("TRADE_REPLACE_ENCHANT", "Agility +1", "Spirit +3")
+		W.run(1)
+		W.click(EnchSellerHelperReplaceNo)
+		check(#W.sent == n + 2 and not G.replaceBox:IsShown(), "(0.79.0) Not now sends nothing")
+		W.fire("TRADE_REPLACE_ENCHANT", "Agility +1", "Spirit +3")
+		W.run(1)
+		W.fire("TRADE_REQUEST_CANCEL")
+		W.fire("TRADE_CLOSED")
+		check(not G.replaceBox:IsShown(), "(0.79.0) the box closes with the trade")
+		W.fire("TRADE_SHOW")
+		W.click(slot)
+		check(#W.sent == n + 3, "(0.79.0) a new trade asks again")
+		ESH.Settings.open()
+		W.type(EnchSellerHelperSettingsAskReplaceLine, "{name}, {old} to {new}?")
+		check(ESH.db.askReplaceLine == "{name}, {old} to {new}?", "(0.79.0) the line is kept")
+		W.click(EnchSellerHelperSettingsAskReplace)
+		check(ESH.db.askReplace == false, "(0.79.0) the Settings tick turns it off")
+		ESH.Settings.close()
+		W.replaceEnchant = { "A", "B" }
+		W.click(slot)
+		W.run(1)
+		check(#W.sent == n + 3 and not G.replaceBox:IsShown(), "(0.79.0) off: nothing")
+		ESH.db.askReplace = true
+		W.click(slot)
+		check(lastSent().msg == "Zed, A to B?", "(0.79.0) your own line, with the names in it")
+		check(#W.violations == 0, "(0.79.0) every one from a click")
+		W.replaceEnchant = nil
+		W.fire("TRADE_REQUEST_CANCEL")
+		W.fire("TRADE_CLOSED")
+		W.run(4)
+	end
 	W.tradeTarget = {}
 	W.slash("tradedebug")
 	check(not ESH.db.tradeDebug, "(0.40.0) and off again")
@@ -3563,7 +3619,7 @@ do
 	local missing, notFold, wins = {}, {}, ESH.windows()
 	-- the popups that want an answer do not fold (an enchant's message box, Whisper again?, no materials, the Gave pick; 0.63.0: the thank-you ask)
 	local POPUPS = { EnchSellerHelperAskFrame = true, EnchSellerHelperNoMatsFrame = true, EnchSellerHelperOwnMessageFrame = true,
-		EnchSellerHelperGaveFrame = true, EnchSellerHelperThanksFrame = true, EnchSellerHelperLinkTest = true }
+		EnchSellerHelperGaveFrame = true, EnchSellerHelperThanksFrame = true, EnchSellerHelperReplaceFrame = true, EnchSellerHelperLinkTest = true }
 	for _, f in ipairs(W.frames) do
 		local n = f:GetName()
 		if n and n:find("^EnchSellerHelper") and f:GetParent() == UIParent and not n:find("Button$") then
