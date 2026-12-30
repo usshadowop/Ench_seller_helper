@@ -871,7 +871,9 @@ local function MakeRow(i)
 		local id = self:GetParent().id
 		if not id then return end
 		if IsShiftKeyDown() then InsertLink(ESH.Enchants.link(id))
-		elseif ESH.Whisper.isOpen() then ESH.Whisper.open(id) end
+		-- (0.84.0, the owner's choice) not in auto mode: a stray click on a name had the next whispers send that one
+		-- enchant instead of the Auto line. The row's Whisper button still picks it.
+		elseif ESH.Whisper.isOpen() and not (ESH.Auto and ESH.Auto.on()) then ESH.Whisper.open(id) end
 	end)
 	name:SetScript("OnEnter", function(self)
 		local id = self:GetParent().id

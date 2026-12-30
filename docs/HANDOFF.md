@@ -2,11 +2,12 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.83.0, 30 December 2026)
+## Start here (left off at 0.84.0, 30 December 2026)
 
 30 Dec, last: 0.83.0 (owner's yes) the thank-you box after every completed trade; the Trade button hook is gone. Not
-seen in game. Asked him (his screenshot: a one-enchant whisper went out with Auto ticked): a click on an enchant's name
-while the whisper list is open switches the list to it (`Window.lua`, the name's OnClick), also with Auto on.
+seen in game. 0.84.0 (his choice): in auto
+mode a click on an enchant's name no longer switches the open whisper list to it (`Window.lua`, the name's OnClick);
+that had sent a one-enchant whisper.
 
 30 Dec, later: 0.82.0 (owner's ask) three choices in the thank-you box (`Given.THANKS`, `thanksFor(t, which)`,
 `t.offered` from `Given.readOffer`). His log shows 0.79.0's replace question going out with the click [game]. 0.82.0 not seen in game.

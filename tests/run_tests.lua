@@ -3218,6 +3218,24 @@ do
 	check(none == nil and why:find("a Mage wants", 1, true) ~= nil, "no Intellect mats: a mage gets nothing, and why: " .. tostring(why))
 	COUNT[13622] = 1
 
+	-- (0.84.0) a click on an enchant's name leaves the open whisper list on the auto line
+	do
+		local was = wh.recipeID
+		wh.open(ESH.LIST)
+		W.click(rowFor(7418).name)
+		check(wh.recipeID == ESH.LIST, "(0.84.0) auto mode: a click on a name does not switch the whisper list")
+		W.click(rowFor(7418).whisper)
+		check(wh.recipeID == 7418, "(0.84.0) the row's Whisper button still does")
+		W.click(EnchSellerHelperListWhisper)
+		check(wh.isOpen() and wh.recipeID == ESH.LIST and wh.ui.enchant.text:GetText():find("your auto line", 1, true), "(0.84.0) and the bar's Whisper goes back to the auto line")
+		ESH.db.autoOn = false
+		W.click(rowFor(7418).name)
+		check(wh.recipeID == 7418, "(0.84.0) Auto off: a click on a name picks it, as before")
+		ESH.db.autoOn = true
+		wh.recipeID = was
+		wh.close()
+	end
+
 	-- Price and Cut
 	W.click(EnchSellerHelperAutoPrice)
 	check(ESH.buildMessage("auto:MAGE", "WHISPER") == "WTS " .. L(13622) .. " 213622c - your mats", "Price: the price right after each enchant")

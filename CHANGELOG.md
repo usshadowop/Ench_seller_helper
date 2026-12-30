@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.83.0
+## 0.84.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**With Auto ticked, a click on an enchant's name no longer changes what is whispered (your choice of 2026-12-30).**
+
+- **Altered:** while the whisper list is open, clicking a name in the main window switched the list to that one enchant,
+  also in Auto mode. With Auto ticked it now does nothing; shift-click still links the name.
+- A row's own Whisper button still picks that one enchant. The Whisper button on the bar goes back to the Auto line; the
+  "Sends:" line at the top of the whisper list says which it is.
+- With Auto off, nothing changed.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.83.0
+
+Build: `06b29e3` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/06b29e3e019367005a1cb822bd9ae5f87da36b24.zip))
 
 **The thank-you box comes up after every trade (your yes of 2026-12-30).**
 
