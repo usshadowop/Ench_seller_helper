@@ -3,9 +3,22 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.79.0
+## 0.80.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Auto mode lists only the best version of an enchant (your ask of 2026-12-30).**
+
+- **Altered:** when two versions of the same enchant for the same slot both pass (materials in your bags, the Max cost,
+  the class), only the better goes in: Boots - Lesser Agility in, Boots - Minor Agility out. The room goes to the next
+  enchant on the list.
+- If you cannot make the better one, or it costs more than your Max, the lesser one is still offered.
+- This holds even when the lesser version gives the better skill-up.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.79.0
+
+Build: `a568cdd` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/a568cddeae54c9229504db62eea7588231edb43b.zip))
 
 **Asks the buyer before you replace an enchant (your ask of 2026-12-30).**
 

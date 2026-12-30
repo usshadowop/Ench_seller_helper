@@ -26,8 +26,9 @@ H.TOPICS = {
 		"1. Only enchants you have the materials for right now (the [n] after each name).\n" ..
 		"2. Skill-ups first: orange and yellow together, the cheapest to make first (raw mat cost; ones with no price for a material after the priced ones, orange before yellow on a tie). Then green, then the ones that give no skill.\n" ..
 		"3. A whisper to someone whose class is known lists only the enchants their class wants (the same stats that turn enchants gold in the Classes window). " ..
-		"Say, Yell, Trade, and a whisper to someone of unknown class, get every enchant.\n\n" ..
-		"As many go in as fit in chat's 255 characters: each enchant in turn goes in if the whole line still fits, otherwise it is skipped and the next one is tried.\n\n" ..
+		"Say, Yell, Trade, and a whisper to someone of unknown class, get every enchant.\n" ..
+		"4. Only the best version: Boots - Lesser Agility in, Boots - Minor Agility out.\n\n" ..
+		"As many go in as fit in chat's 255 characters: one that does not fit is skipped and the next is tried.\n\n" ..
 		"The words around the enchants come from the " .. G .. "Auto:" .. W .. " line under Whisper, for every button. " ..
 		"What {enchant}, {loc} and {cutnote} do, with examples: the next page, " .. G .. "Auto line: words" .. W .. ".\n\n" ..
 		G .. "Price" .. W .. " (beside Auto): each enchant's price right after it, \"[Boots - Minor Agility] 22s\". Settings' Price modifier decides whether your cut is on it.\n" ..

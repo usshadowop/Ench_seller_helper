@@ -558,6 +558,19 @@ function E.rank(name)
 	return best or E.RANK_PLAIN
 end
 
+-- (0.80.0) What an enchant is without its rank: "boots - agility" for Minor and for Lesser Agility on boots. Two
+-- enchants with the same one are versions of each other (E.rank says which is the better). "Minor Deflect" is the
+-- game's own name for the lesser version of "Lesser Deflection".
+function E.family(name)
+	local slot, what = tostring(name or ""):match("^Enchant (.-) %- (.+)$")
+	if not slot then return tostring(name or ""):lower() end
+	local words = {}
+	for w in what:lower():gmatch("%S+") do
+		if not E.RANK[w] then words[#words + 1] = (w == "deflect") and "deflection" or w end
+	end
+	return slot:lower() .. " - " .. table.concat(words, " ")
+end
+
 -- Rows in order: { header = "Boots" } then { id = recipeID, e = enchant } for each enchant under it. Groups
 -- are sorted by slot (A to Z, "Other" last), enchants by rank (E.rank, lowest first; 0.73.0), then by name. all: rods, wands and oils too. find: only names
 -- that contain this text (any case).

@@ -2,7 +2,11 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.79.0, 30 December 2026)
+## Start here (left off at 0.80.0, 30 December 2026)
+
+30 Dec, last: 0.80.0 (owner's ask) auto mode keeps only the best version of an enchant per slot (`Enchants.family`,
+`Enchants.rank`) among those that pass every filter, whatever the skill-ups. Matched by name only, so Cloak - Defense
+and Cloak - Lesser Protection count as different. Not seen in game.
 
 30 Dec, later: 0.79.0 (owner's ask) `TRADE_REPLACE_ENCHANT` -> whisper asking before their enchant is replaced
 (`Given.askReplace`, from a hook on `TradeRecipientItem7ItemButton`'s OnClick; the Ask them box when the event comes

@@ -3206,6 +3206,33 @@ do
 	ESH.refresh()
 end
 
+print("== auto mode: only the best version of an enchant (0.80.0)")
+do
+	local E, A, Pr = ESH.Enchants, ESH.Auto, ESH.Pricing
+	check(E.family("Enchant Boots - Minor Agility") == E.family("Enchant Boots - Lesser Agility") and E.family("Enchant Bracer - Stamina") == E.family("Enchant Bracer - Inferior Stamina"), "versions of one enchant are one family, with or without a rank word")
+	check(E.family("Enchant Boots - Minor Agility") ~= E.family("Enchant Cloak - Minor Agility") and E.family("Enchant Cloak - Lesser Fire Resistance") ~= E.family("Enchant Cloak - Minor Resistance"), "another slot or another effect is not")
+	check(E.family("Enchant Bracer - Minor Deflect") == E.family("Enchant Bracer - Lesser Deflection"), "Minor Deflect is the lesser Lesser Deflection")
+	local oldList, oldSkill, oldCount, oldCost, oldMax = ESH.char.enchants, E.skillUp, E.count, Pr.cost, ESH.db.autoMaxCost
+	local function ench(name, slot) return { name = name, slot = slot, enchant = true } end
+	ESH.char.enchants = { [1] = ench("Enchant Boots - Minor Agility", "Boots"), [2] = ench("Enchant Boots - Lesser Agility", "Boots"),
+		[3] = ench("Enchant Cloak - Minor Agility", "Cloak"), [4] = ench("Enchant Boots - Minor Stamina", "Boots") }
+	local COST, COUNT, SKILL = { 100, 2000, 300, 400 }, { 5, 5, 5, 5 }, { 0, 2, 1, 1 }
+	Pr.cost = function(id) return COST[id] end
+	E.count = function(id) return COUNT[id], "bags" end
+	E.skillUp = function(id) return SKILL[id], 1 end
+	ESH.db.autoMaxCost = nil
+	local function ids(class) return table.concat((A.candidates(class)), ",") end
+	check(ids() == "3,4,2", "Lesser Agility in, so Minor Agility on boots is out; the cloak's stays: " .. ids())
+	check(ids("ROGUE") == "3,2", "a whisper to a rogue the same: " .. ids("ROGUE"))
+	ESH.db.autoMaxCost = 1000
+	check(ids() == "1,3,4", "the better one over the cost limit: the lesser is offered: " .. ids())
+	ESH.db.autoMaxCost = nil
+	COUNT[2] = 0
+	check(ids() == "1,3,4", "no materials for the better one: the lesser is offered")
+	ESH.char.enchants, E.skillUp, E.count, Pr.cost, ESH.db.autoMaxCost = oldList, oldSkill, oldCount, oldCost, oldMax
+	ESH.refresh()
+end
+
 print("== auto mode's cost limit (0.76.0)")
 do
 	local E, A, Pr = ESH.Enchants, ESH.Auto, ESH.Pricing
