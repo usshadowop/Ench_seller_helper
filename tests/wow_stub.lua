@@ -430,6 +430,8 @@ C_ChatInfo = {
 	end,
 }
 W.emotes = {}
+-- typed emote -> token, as ChatFrameUtil.ImportEmoteTokensToHash fills it [source: forever branch]
+hash_EmoteTokenList = { ["/BOW"] = "BOW", ["/WAVE"] = "WAVE", ["/THANK"] = "THANK", ["/TY"] = "THANK", ["/CHEER"] = "CHEER" }
 -- W.channels[number] = name: the channels you are in. GetChannelName(number) answers 0 for one you are not in.
 W.channels = { [1] = "General - Stormwind City", [2] = "Trade - City", [4] = "LocalDefense - Stormwind City" }
 function GetChannelName(x)

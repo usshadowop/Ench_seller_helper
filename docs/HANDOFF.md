@@ -2,7 +2,11 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.89.1, 30 December 2026)
+## Start here (left off at 0.90.0, 30 December 2026)
+
+30 Dec, last: 0.90.0 (owner's ask) an emote per thank-you line, typed in Settings (`Given.EMOTES`,
+`Whisper.emoteToken` through the game's `hash_EmoteTokenList`); replaces 0.89's `thanksBow` tick. Not seen in game: the
+narrower line boxes' layout.
 
 30 Dec, last: 0.89.0 (owner's ask) a /bow (`Whisper.emote("BOW", name)`, tick `db.thanksBow`, on) with the
 thank-you or the tip line; 0.89.1 (owner's ask): not with Any others?. Not seen in game: whether the bow is aimed by name at someone who is not the target.

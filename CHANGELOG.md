@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.89.1
+## 0.90.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Choose the emote each thank-you does (your ask of 2026-12-30).**
+
+- New: a small **/** box right of each of the three thank-you lines in Settings (and Options, AddOns). Type any emote
+  of the game's without the slash: bow, thank, cheer, wave, salute. Empty: no emote. A word the game has no emote for
+  is not kept, and chat says so.
+- To start with: Send thanks and For the tip bow, Any others? does nothing, as in 0.89.1.
+- **Altered:** these boxes replace 0.89's "... and /bow at them" tick (if you had unticked it, the boxes start empty).
+  The three line boxes are narrower to make room; long lines scroll inside them.
+- A /reload is enough. Not tested in game. Saved settings: three new ones (`thanksEmote`, `thanksMoreEmote`,
+  `thanksTipEmote`), `thanksBow` removed.
+
+## 0.89.1
+
+Build: `1551efc` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/1551efc3007d55680c5a0c8218244428c584cd73.zip))
 
 **No bow with Any others? (your ask of 2026-12-30).**
 

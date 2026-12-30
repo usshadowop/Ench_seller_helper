@@ -2313,7 +2313,7 @@ do
 		end
 		W.run(3)
 		local n, bows = #W.sent, #W.emotes
-		check(ESH.db.thanksBow == true, "(0.89.0) the bow is on to start with")
+		check(ESH.db.thanksEmote == "bow" and ESH.db.thanksMoreEmote == "" and ESH.db.thanksTipEmote == "bow" and ESH.db.thanksBow == nil, "(0.90.0) to start with: bow, none, bow")
 		trade()
 		check(#W.emotes == bows, "(0.89.0) no bow from the trade's events")
 		check(G.ask:IsShown() and EnchSellerHelperThanksSend:IsShown() and more:IsShown() and not tip:IsShown(), "(0.82.0) nothing offered: the thank-you and Any others?, no tip line")
@@ -2338,8 +2338,10 @@ do
 		W.run(4)
 		ESH.Settings.open()
 		W.type(EnchSellerHelperSettingsThanksMoreLine, "")
-		W.click(EnchSellerHelperSettingsThanksBow)
-		check(ESH.db.thanksBow == false, "(0.89.0) the Settings tick turns the bow off")
+		W.type(EnchSellerHelperSettingsThanksEmote, "/TY")
+		W.type(EnchSellerHelperSettingsThanksTipEmote, "")
+		W.type(EnchSellerHelperSettingsThanksMoreEmote, "blorp")
+		check(ESH.db.thanksEmote == "ty" and ESH.db.thanksTipEmote == "" and ESH.db.thanksMoreEmote == "", "(0.90.0) each emote is typed in Settings; one the game lacks is not kept")
 		W.type(EnchSellerHelperSettingsThanksTipLine, "Cheers {name}")
 		ESH.Settings.close()
 		check(ESH.db.thanksMoreLine == "" and ESH.db.thanksTipLine == "Cheers {name}", "(0.82.0) both lines are in Settings")
@@ -2348,17 +2350,16 @@ do
 		W.click(EnchSellerHelperThanksNo)
 		check(#W.sent == n + 2 and #W.violations == 0, "(0.82.0) nothing else was sent, and all from clicks")
 		check(#W.emotes == bows + 1 and W.emotes[#W.emotes].emote == "BOW" and W.emotes[#W.emotes].target == "Zed", "(0.89.0) the tip line bowed, at them by name; Not now never does")
-		ESH.db.thanksBow = true
 		W.run(4)
 		trade()
 		W.click(EnchSellerHelperThanksSend)
-		check(#W.sent == n + 3 and #W.emotes == bows + 2, "(0.89.0) Send thanks bows")
-		ESH.db.thanksBow = false
+		check(#W.sent == n + 3 and #W.emotes == bows + 2 and W.emotes[#W.emotes].emote == "THANK", "(0.90.0) Send thanks does the emote chosen for it")
+		ESH.db.thanksEmote = ""
 		W.run(4)
 		trade()
 		W.click(EnchSellerHelperThanksSend)
-		check(#W.sent == n + 4 and #W.emotes == bows + 2 and #W.violations == 0, "(0.89.0) unticked: the whisper goes, no bow")
-		ESH.db.thanksBow = true
+		check(#W.sent == n + 4 and #W.emotes == bows + 2 and #W.violations == 0, "(0.90.0) an empty box: the whisper goes, no emote")
+		ESH.db.thanksEmote, ESH.db.thanksTipEmote = "bow", "bow"
 		W.tradeMoney = nil
 		W.run(4)
 	end

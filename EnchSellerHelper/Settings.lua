@@ -123,9 +123,9 @@ local function Build(parent, prefix, top)
 	end
 
 	-- a box with text before and after it; get() gives the saved value as text, keep(text) keeps it when it makes sense
-	local function Box(name, y, before, width, after, tip, get, keep, numeric)
+	local function Box(name, y, before, width, after, tip, get, keep, numeric, x, title) -- (0.90.0: x, title for the help)
 		local label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		label:SetPoint("TOPLEFT", 16, y - 4)
+		label:SetPoint("TOPLEFT", x or 16, y - 4)
 		label:SetText(before)
 		local e = CreateFrame("EditBox", prefix .. name, parent, "InputBoxTemplate")
 		e:SetSize(width, 20)
@@ -145,7 +145,7 @@ local function Build(parent, prefix, top)
 		rest:SetPoint("LEFT", e, "RIGHT", 8, 0)
 		rest:SetText(after)
 		e.get = get
-		e.help = Help(rest, before, tip)
+		e.help = Help(rest, title or before, tip)
 		set.boxes[#set.boxes + 1] = e
 		return e
 	end
@@ -279,42 +279,51 @@ local function Build(parent, prefix, top)
 		function() return ESH.db.thanksOn end,
 		function(on) ESH.db.thanksOn = on end)
 	-- (0.42.0) the no-materials warning (EnchSellerHelper.lua, ESH.send)
-	Check("WarnNoMats", top - 586, "Warn before advertising an enchant you have no materials for",
+	Check("WarnNoMats", top - 558, "Warn before advertising an enchant you have no materials for",
 		"Before Say, Yell, Trade or a whisper sends a line with an enchant you cannot make now (no materials or no rod in your bags, the same count as the [n] in the main window), a box asks first: Send anyway or Cancel.",
 		function() return ESH.db.warnNoMats end,
 		function(on) ESH.db.warnNoMats = on end)
-	Box("ThanksLine", top - 474, "Line", 330, "",
+	Box("ThanksLine", top - 474, "Line", 205, "",
 		"The thank-you whisper. {enchant} is the enchant's link, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.thanksLine or "") end,
 		function(text) ESH.db.thanksLine = text end)
 
 	-- (0.79.0) their item already has an enchant (Given.lua)
-	Check("AskReplace", top - 614, "Whisper them before replacing an enchant on their item",
+	Check("AskReplace", top - 586, "Whisper them before replacing an enchant on their item",
 		"When you click their item in the trade window with an enchant and it already has one, the game asks you Yes or No. With this ticked they are whispered the line below with that same click, so they can answer before you press Yes. If the game reports it too late for the click, a small box comes up with an Ask them button. Once per trade for each pair of enchants.",
 		function() return ESH.db.askReplace end,
 		function(on) ESH.db.askReplace = on end)
-	Box("AskReplaceLine", top - 642, "Line", 330, "",
+	Box("AskReplaceLine", top - 614, "Line", 330, "",
 		"The question. {old} is what is on the item now, {new} what you are about to put on it, {item} the item's name, {name} their first name. Empty: nothing is sent.",
 		function() return tostring(ESH.db.askReplaceLine or "") end,
 		function(text) ESH.db.askReplaceLine = text end)
 
 	-- (0.82.0) the thank-you box's other two choices
-	Box("ThanksMoreLine", top - 502, "Or", 330, "",
+	Box("ThanksMoreLine", top - 502, "Or", 205, "",
 		"The box after a trade, second choice (Any others?). {enchant} is the enchant's link, {name} their first name. Empty: the choice is not shown.",
 		function() return tostring(ESH.db.thanksMoreLine or "") end,
 		function(text) ESH.db.thanksMoreLine = text end)
-	Box("ThanksTipLine", top - 530, "Tip", 330, "",
+	Box("ThanksTipLine", top - 530, "Tip", 205, "",
 		"The box after a trade, third choice (For the tip): shown only when they put gold or items in the trade for you. {enchant} is the enchant's link, {name} their first name. Empty: the choice is not shown.",
 		function() return tostring(ESH.db.thanksTipLine or "") end,
 		function(text) ESH.db.thanksTipLine = text end)
-	-- (0.89.0, the owner's ask) a /bow with the thank-you or the tip line (0.89.1: not with Any others?)
-	Check("ThanksBow", top - 558, "    ... and /bow at them",
-		"Send thanks and For the tip, in the box after a trade, also make you /bow at them with the same click. Any others? and Not now do not bow, and neither does a line that cannot be sent.",
-		function() return ESH.db.thanksBow end,
-		function(on) ESH.db.thanksBow = on end)
+	-- (0.90.0, the owner's ask) the emote each of the three does, on the right of its line
+	local function Emote(name, y, key, which)
+		Box(name, y, "/", 60, "",
+			"The emote you do at them when you click " .. which .. ": any of the game's, without the slash (bow, thank, cheer, wave, salute...). Empty: none. A word the game has no emote for is not kept.",
+			function() return tostring(ESH.db[key] or "") end,
+			function(text)
+				local word = text:gsub("^/+", ""):lower()
+				if word ~= "" and not ESH.Whisper.emoteToken(word) then ESH.print("The game has no emote /%s.", (word:gsub("|", ""))) return end
+				ESH.db[key] = word
+			end, nil, 300, "Emote")
+	end
+	Emote("ThanksEmote", top - 474, "thanksEmote", "Send thanks")
+	Emote("ThanksMoreEmote", top - 502, "thanksMoreEmote", "Any others?")
+	Emote("ThanksTipEmote", top - 530, "thanksTipEmote", "For the tip")
 
 	-- (0.52.0) auto invite (Invite.lua); the rest of its settings are in its own window
-	local invite = Check("AutoInvite", top - 670, "Auto invite people who ask in chat for my enchants",
+	local invite = Check("AutoInvite", top - 642, "Auto invite people who ask in chat for my enchants",
 		"Watches chat for someone asking for one of your enchants (near spellings and short forms count) and invites them at once. The whisper (\"I can be of assistance...\") goes with one key press or click: bind \"Whisper the newest auto-invited buyer\" in Options, Keybindings, AddOns. More in the Auto invite window (/esh invite).",
 		function() return ESH.db.inviteOn end,
 		function(on) if ESH.Invite then ESH.Invite.setOn(on) else ESH.db.inviteOn = on end end)
@@ -325,7 +334,7 @@ local function Build(parent, prefix, top)
 
 	-- (0.58.0) enchant requests (Requests.lua): the counts are in its own window
 	-- (0.59.0, the owner's ask: "a checkbox to scan chats when in capital cities even if the window is closed")
-	local requests = Check("Requests", top - 698, "Scan chats for enchant requests",
+	local requests = Check("Requests", top - 670, "Scan chats for enchant requests",
 		"Reads Say, Yell, Trade, General, LookingForGroup and the other channels, whispers and guild chat, and counts which of your enchants people ask for. It runs all the time while ticked, with every window closed. It sends nothing. The counts are in the Enchant requests window (Open... or /esh requests).",
 		function() return ESH.db.requestsOn end,
 		function(on) if ESH.Requests then ESH.Requests.setOn(on) else ESH.db.requestsOn = on end end)
@@ -333,20 +342,20 @@ local function Build(parent, prefix, top)
 	reqMore:SetPoint("LEFT", requests.help, "RIGHT", 8, 0)
 	reqMore:SetScript("OnClick", function() if ESH.Requests then ESH.Requests.toggle() end end)
 	Tip(reqMore, "Opens the Enchant requests window: each enchant asked for in the last hour, day, week or ever (/esh requests).")
-	Check("RequestsCityOnly", top - 726, "    ... only in capital cities",
+	Check("RequestsCityOnly", top - 698, "    ... only in capital cities",
 		"Count only while you are in Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge or Darnassus. Unticked: everywhere. The same tick as Only in cities in the Enchant requests window.",
 		function() return ESH.db.requestsCityOnly end,
 		function(on) ESH.db.requestsCityOnly = on end)
 
 	-- (0.64.0, the owner's ask) a /wave after the Whisper target macro's whisper (Whisper.whisperTarget)
-	Check("Wave", top - 754, "/wave at them after the Whisper target macro whispers them",
+	Check("Wave", top - 726, "/wave at them after the Whisper target macro whispers them",
 		"When the Whisper target macro (/esh whisper) whispers your target, you also /wave at them, in the same key press. Only the macro on your target: clicking names on the whisper list never waves. Nothing when the whisper does not go out (already whispered, no materials, no line).",
 		function() return ESH.db.waveOn end,
 		function(on) ESH.db.waveOn = on end)
 
 	-- (0.53.0) Feature explanations (Help.lua): a write-up of each feature, Auto mode first
 	local helpLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	helpLabel:SetPoint("TOPLEFT", 16, top - 786)
+	helpLabel:SetPoint("TOPLEFT", 16, top - 758)
 	helpLabel:SetText("Feature explanation")
 	local help = ESH.button(parent, "Open...", 70, prefix .. "Help")
 	help:SetPoint("LEFT", helpLabel, "RIGHT", 10, 0)
@@ -357,7 +366,7 @@ local function Build(parent, prefix, top)
 	helpHint:SetText("how each feature works")
 	Help(helpHint, "Feature explanation", "Opens a window with a short write-up of each feature of the addon (/esh help).")
 
-	set.bottom = top - 810 -- (0.89.0: the bow; 0.82.0: the other two thank-yous; 0.79.0: the replace question; 0.72.0: declined invites; 0.71.0: Find's whisper; 0.64.0: Wave; 0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
+	set.bottom = top - 782 -- (0.82.0: the other two thank-yous; 0.79.0: the replace question; 0.72.0: declined invites; 0.71.0: Find's whisper; 0.64.0: Wave; 0.48.1) under the last control (0.53.0: feature explanations; 0.58.0 and 0.59.0: moved down for Enchant requests): keep in step when adding one
 	return set
 end
 

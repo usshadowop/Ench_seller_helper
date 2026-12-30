@@ -78,7 +78,9 @@ local DEFAULTS = {
 	ahScan = {},         -- (0.43.0) ["realm-faction"] = { at, asked, found, none, unloaded, prices = { [itemID] = { p, n, t } }, levels = { [itemID] = level } } (Scan.lua)
 	warnNoMats = true,   -- (0.42.0) ask before sending a line with an enchant you have no materials for (Settings)
 	waveOn = false,      -- (0.64.0) /wave at your target after the Whisper target macro whispers them (Whisper.wave)
-	thanksBow = true,    -- (0.89.0) /bow at them with the thank-you (Given.sendThanks)
+	thanksEmote = "bow", -- (0.90.0) the emote that goes with each of the three lines below ("": none; Given.sendThanks)
+	thanksMoreEmote = "",
+	thanksTipEmote = "bow",
 	thanksOn = false,    -- (0.41.0) whisper a thank-you when you click Trade in a trade you enchanted in (Given.lua)
 	thanksLine = "Thanks! Enjoy your {enchant}.",
 	thanksMoreLine = "Enjoy the {enchant} any others?", -- (0.82.0) the box's second choice
@@ -167,6 +169,8 @@ ESH.on("ADDON_LOADED", function(name)
 	EnchSellerHelperDB = type(EnchSellerHelperDB) == "table" and EnchSellerHelperDB or {}
 	EnchSellerHelperCharDB = type(EnchSellerHelperCharDB) == "table" and EnchSellerHelperCharDB or {}
 	ESH.db, ESH.char = EnchSellerHelperDB, EnchSellerHelperCharDB
+	if ESH.db.thanksBow == false then ESH.db.thanksEmote, ESH.db.thanksTipEmote = "", "" end -- (0.90.0) 0.89's tick, off
+	ESH.db.thanksBow = nil
 	Fill(ESH.db, DEFAULTS)
 	Fill(ESH.char, CHAR_DEFAULTS)
 	if type(ESH.db.message) ~= "string" then ESH.db.message = ESH.DEFAULT_MESSAGE end

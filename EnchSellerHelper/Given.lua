@@ -245,6 +245,7 @@ end
 -- the thank-you line for a trade, or nil and why. (0.82.0) which: nil or 1 the thank-you, 2 "any others?", 3 for a
 -- tip (only when they put gold or items in the trade: t.offered). 2 and 3 get the link only where {enchant} is.
 G.THANKS = { "thanksLine", "thanksMoreLine", "thanksTipLine" }
+G.EMOTES = { "thanksEmote", "thanksMoreEmote", "thanksTipEmote" } -- (0.90.0) the emote each does
 function G.thanksFor(t, which)
 	which = which or 1
 	local line = ESH.db and ESH.trim(ESH.db[G.THANKS[which]] or "") or ""
@@ -304,9 +305,9 @@ function G.sendThanks(t, which)
 	if key and ESH.Find then ESH.Find.thanksAt[key] = GetTime() end -- (0.78.0) a thank-you is no new offer
 	send(msg, "WHISPER", nil, t.name)
 	if ESH.Log then ESH.Log.sent("WHISPER", msg, t.name) end -- (0.68.0, S25)
-	-- (0.89.0, the owner's ask) and a /bow at them, in the same click; by name, as they need not be your target
-	-- (0.89.1, the owner's ask) not with "Any others?" (2): that one is a question, the sale is not over
-	if ESH.db.thanksBow and which ~= 2 then ESH.Whisper.emote("BOW", t.name) end
+	-- (0.90.0, the owner's ask) and that line's own emote at them, in the same click; by name, as they need not be your target
+	local token = ESH.Whisper.emoteToken(ESH.db[G.EMOTES[which or 1]])
+	if token then ESH.Whisper.emote(token, t.name) end
 	Debug("thank-you whispered to %s", tostring(t.name))
 end
 

@@ -199,7 +199,7 @@ H.TOPICS = {
 		"It shows as \"Gave: ...\" in the answers box and the whisper list's tooltip, and is kept between sessions. " ..
 		"A cancelled trade marks nothing. Right-click the Gave line to tick or untick by hand. /esh tradedebug prints every trade signal in chat, to check what the game sends.\n\n" ..
 		G .. "Thank-you whisper" .. W .. " (Settings): once a trade where you cast an enchant is complete, the person gets your thank-you line as a whisper, once per trade. " ..
-		"The game lets addons send chat only from a click, so a small box comes up as the trade completes, to choose from: Send thanks (your line), Any others? (asks if they want another) and, only when they put gold or items in the trade, For the tip. Not now sends nothing. All three lines are in Settings. Send thanks and For the tip also make you /bow at them, Any others? does not (untick \"... and /bow at them\" in Settings to stop it). A cancelled trade sends nothing. " ..
+		"The game lets addons send chat only from a click, so a small box comes up as the trade completes, to choose from: Send thanks (your line), Any others? (asks if they want another) and, only when they put gold or items in the trade, For the tip. Not now sends nothing. All three lines are in Settings. Each can also do an emote at them with the same click: its box is right of its line in Settings (bow, thank, cheer...; empty: none). A cancelled trade sends nothing. " ..
 		"{enchant} is the enchant's link, {name} their first name. An empty line sends nothing.\n\n" ..
 		G .. "Replacing an enchant" .. W .. " (Settings): when you click their item with an enchant and it already has one, they are whispered \"Are you sure you want to replace ...?\" with that click, naming both enchants. Wait for their answer, then press Yes or No in the game's own box. " ..
 		"The line is yours to change: {old}, {new}, {item}, {name}. Once per trade for each pair of enchants.\n\n" ..
@@ -262,7 +262,7 @@ H.TOPICS = {
 		"Everything the addon did and saw, one timed line each, so you can check later what went out and what came in.\n\n" ..
 		G .. "Open it" .. W .. ": the Log button on the main window, or /esh log. It opens while paused too (it only reads).\n\n" ..
 		G .. "What goes in" .. W .. ":\n" ..
-		"- Sent: every line the addon sent (Say, Yell, Trade, whispers, the thank-you, auto invite's whisper, the /wave and /bow, the zone /who)\n" ..
+		"- Sent: every line the addon sent (Say, Yell, Trade, whispers, the thank-you, auto invite's whisper, the emotes, the zone /who)\n" ..
 		"- Whispers: every whisper to you, and the ones you type yourself\n" ..
 		"- Invites: who auto invite invited for what, and who it did not and why\n" ..
 		"- Requests: enchant requests counted from chat\n" ..

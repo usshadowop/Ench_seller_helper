@@ -190,6 +190,16 @@ function Wh.emote(token, name)
 	ESH.log("sent", "/%s at %s", token:lower(), name or "your target")
 	return true
 end
+-- (0.90.0) The game's token for an emote as you would type it ("bow", "ty"), or nil when there is none. The chat box
+-- looks typed emotes up in hash_EmoteTokenList["/BOW"] [source: ChatFrameUtil.lua, ChatFrameEditBox.lua]; without that
+-- table the word itself is the token.
+function Wh.emoteToken(word)
+	word = ESH.trim(word or ""):upper()
+	if word == "" then return nil end
+	local list = hash_EmoteTokenList
+	if type(list) ~= "table" or next(list) == nil then return word end
+	return list["/" .. word]
+end
 -- (0.64.0) /wave at your target, after the Whisper target macro
 function Wh.wave() return Wh.emote("WAVE") end
 
