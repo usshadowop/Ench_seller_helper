@@ -344,6 +344,39 @@ function G.thanksDue(t)
 end
 
 -------------------------------------------------------------------------------
+-- (0.81.0, the owner's ask) Which enchants go on the item they put in the trade window
+-------------------------------------------------------------------------------
+-- The item in slot 7 ("Will not be traded", the only one an enchant can be cast on), its equip slot from
+-- C_Item.GetItemInfoInstant (no waiting for item data) [source: ItemDocumentation.lua], and the slot word of an
+-- enchant's name (Enchants.slotOf). A two-handed weapon takes the "Weapon" enchants as well as the "2H Weapon" ones.
+G.FITS = {
+	INVTYPE_FEET = { Boots = true }, INVTYPE_WRIST = { Bracer = true }, INVTYPE_HAND = { Gloves = true },
+	INVTYPE_CHEST = { Chest = true }, INVTYPE_ROBE = { Chest = true }, INVTYPE_CLOAK = { Cloak = true },
+	INVTYPE_SHIELD = { Shield = true }, INVTYPE_WEAPON = { Weapon = true }, INVTYPE_WEAPONMAINHAND = { Weapon = true },
+	INVTYPE_WEAPONOFFHAND = { Weapon = true }, INVTYPE_2HWEAPON = { Weapon = true, ["2H Weapon"] = true },
+}
+
+-- the enchant slots the item now in the trade takes ({ Boots = true }), when the trade is with this key; else nil
+function G.itemSlots(key)
+	local t = G.trade
+	if not (t and key and t.key == key and GetTradeTargetItemLink and C_Item and C_Item.GetItemInfoInstant) then return nil end
+	local ok, link = pcall(GetTradeTargetItemLink, G.SLOT)
+	if not ok or type(link) ~= "string" or (issecretvalue and issecretvalue(link)) then return nil end
+	local ok2, _, _, _, equip = pcall(C_Item.GetItemInfoInstant, link)
+	return ok2 and equip and G.FITS[equip] or nil
+end
+-- (slots: from G.itemSlots) true when this enchant goes on that item
+function G.fits(slots, recipeID)
+	local e = slots and ESH.Enchants.get(recipeID)
+	local slot = e and ESH.Enchants.slotOf(e.name)
+	return slot ~= nil and slots[slot] == true
+end
+local function PaintAnswers() if ESH.Find and ESH.Find.frame:IsShown() then ESH.Find.paint() end end
+for _, event in ipairs({ "TRADE_SHOW", "TRADE_UPDATE", "TRADE_TARGET_ITEM_CHANGED", "TRADE_CLOSED", "TRADE_REQUEST_CANCEL" }) do
+	ESH.on(event, PaintAnswers)
+end
+
+-------------------------------------------------------------------------------
 -- (0.79.0, the owner's ask) Their item already has an enchant: ask them before replacing it
 -------------------------------------------------------------------------------
 -- Clicking their item (slot 7) with an enchant on the cursor, when it already has one, fires TRADE_REPLACE_ENCHANT

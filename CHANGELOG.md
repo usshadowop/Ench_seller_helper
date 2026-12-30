@@ -3,9 +3,28 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.80.0
+## 0.81.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Auto mode: skill-ups take priority over the better version (your word of 2026-12-30).**
+
+- **Altered:** when two versions of one enchant pass, the one with the better skill-up goes in (orange, then yellow, then
+  green, then none). Only on the same skill-up does the better version win. Still only one of the two.
+
+**The answers box turns the right enchants green (your ask of 2026-12-30).**
+
+- When the person you are trading with puts an item in the "Will not be traded" slot, the Cast buttons on their row
+  that go on that item turn green: boots light the boot enchants, bracers the bracer ones, and so on.
+- A two-handed weapon lights both the 2H Weapon and the Weapon enchants.
+- Taking the item out, changing it or closing the trade puts the colours back. An enchant already given (blue) is
+  green too while its item is in.
+- Only the enchants you offered them are on the row, so if none of them fits the item, nothing turns green.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.80.0
+
+Build: `d87d23a` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/d87d23ab57478259c5030f4c6919b8a7b76957fb.zip))
 
 **Auto mode lists only the best version of an enchant (your ask of 2026-12-30).**
 

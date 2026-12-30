@@ -2,9 +2,13 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.80.0, 30 December 2026)
+## Start here (left off at 0.81.0, 30 December 2026)
 
-30 Dec, last: 0.80.0 (owner's ask) auto mode keeps only the best version of an enchant per slot (`Enchants.family`,
+30 Dec, last: 0.81.0 (owner's ask) the Cast buttons that go on the item in their trade slot 7 turn green
+(`Given.itemSlots`, `Given.fits`, `Given.FITS`; painted by `Find.paintRow`). Auto mode's one version per enchant is now the
+better skill-up first, then the better rank (the owner: "skill-ups should always take priority"). Not seen in game.
+
+30 Dec, later: 0.80.0 (owner's ask) auto mode keeps only the best version of an enchant per slot (`Enchants.family`,
 `Enchants.rank`) among those that pass every filter, whatever the skill-ups. Matched by name only, so Cloak - Defense
 and Cloak - Lesser Protection count as different. Not seen in game.
 

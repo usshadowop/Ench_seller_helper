@@ -315,12 +315,16 @@ local function Paint(row)
 	local gave = ESH.Given and ESH.Given.text(a.key)
 	row.gaveText:SetText(gave and ("|cff66ccffGave: " .. gave .. "|r") or "|cff777777Gave: nothing yet (found from your trades)|r")
 	local ids = F.offered(a.key)
+	local slots = ESH.Given and ESH.Given.itemSlots(a.key) -- (0.81.0) what their item in the trade window takes
 	for i, b in ipairs(row.casts) do
 		local id = ids[i]
 		local e = id and ESH.Enchants.get(id)
 		b.id = e and id or nil
 		if e then
-			b:SetText(((ESH.Given and ESH.Given.has(a.key, id)) and "|cff66ccff" or "") .. (ESH.Given and ESH.Given.short(e.name) or e.name))
+			-- (0.81.0, the owner's ask) green while the item they put in the trade window takes this enchant
+			b.fits = slots ~= nil and ESH.Given.fits(slots, id)
+			b.fitGlow:SetShown(b.fits)
+			b:SetText((b.fits and "|cff40ff40" or (ESH.Given and ESH.Given.has(a.key, id)) and "|cff66ccff" or "") .. (ESH.Given and ESH.Given.short(e.name) or e.name))
 			-- (0.63.0, the owner's ask) the skill-up arrow, as the main window shows it, left of the name; the name
 			-- stays inside the button (cut with "..." when too long) so the buttons never run into each other
 			ESH.paintSkill(b.skill, id)
@@ -336,6 +340,8 @@ local function Paint(row)
 			b.cost:Show()
 			b:Show()
 		else
+			b.fits = false
+			b.fitGlow:Hide()
 			b.cost:Hide()
 			b:Hide()
 		end
@@ -437,6 +443,13 @@ for i = 1, F.ROWS do
 		cost:SetWordWrap(false)
 		cost:Hide()
 		b.cost = cost
+		-- (0.81.0) the green edge around it while their item takes it
+		local glow = row:CreateTexture(nil, "BACKGROUND")
+		glow:SetPoint("TOPLEFT", b, "TOPLEFT", -2, 2)
+		glow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 2, -2)
+		glow:SetColorTexture(0.2, 1, 0.2, 0.55)
+		glow:Hide()
+		b.fitGlow = glow
 		b:SetScript("OnClick", function(self) if self.id then ESH.Enchants.cast(self.id) end end)
 		Tip(b, function(self)
 			local e = self.id and ESH.Enchants.get(self.id)
@@ -455,7 +468,7 @@ for i = 1, F.ROWS do
 			skill = "\n\n" .. money .. (n and ("\nYou can make %d now."):format(n) or "\nOpen your Enchanting window once to count how many you can make.") .. skill
 			return ("Casts %s, as Cast in the main window: the cursor then waits for the item, in your bags or the trade window's \"Will not be traded\" slot.%s\n\nYou offered it in your whisper to them.%s%s"):format(
 				e.name, ESH.Enchants.windowOpen() and "" or " Enchanting is closed: Cast opens it, casts, and closes it again.",
-				given and " |cff66ccffMarked as given to them.|r" or "", skill)
+				(self.fits and " |cff40ff40It goes on the item they put in the trade window.|r" or "") .. (given and " |cff66ccffMarked as given to them.|r" or ""), skill)
 		end)
 		b:Hide()
 		row.casts[c] = b

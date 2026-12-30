@@ -2101,6 +2101,41 @@ do
 		E.count, P.matPrice = oldCount, oldMat
 		F.paint()
 	end
+	-- (0.81.0, the owner's ask) the enchants for the item they put in the trade window turn green
+	do
+		F.toldIDs.zed = { 7418, 7867, 7454 } -- bracer, boots, cloak
+		local function green()
+			local out = {}
+			for i, b in ipairs(row.casts) do
+				local on = b:GetText():find("|cff40ff40", 1, true) ~= nil
+				check(on == (b.fitGlow:IsShown() and true or false), "(0.81.0) the green text and edge go together")
+				if on then out[#out + 1] = b.id end
+			end
+			return table.concat(out, ",")
+		end
+		F.paint()
+		check(green() == "", "(0.81.0) no trade: nothing is green")
+		W.units.NPC = { name = "Zed", player = true, faction = "Alliance", class = "PRIEST", level = 30 }
+		W.fire("TRADE_SHOW")
+		local function put(equip) W.tradeTarget[7] = equip and { name = "Thing", equip = equip } or nil; W.fire("TRADE_TARGET_ITEM_CHANGED", 7) return green() end
+		local boots
+		for id, e in pairs(ESH.char.enchants) do if id == 7867 then boots = ESH.Enchants.slotOf(e.name) end end
+		check(boots == "Boots" and put("INVTYPE_FEET") == "7867", "(0.81.0) boots in: the boot enchant turns green")
+		W.tooltipLines = {}
+		row.casts[2]:GetScript("OnEnter")(row.casts[2])
+		check(table.concat(W.tooltipLines, "\n"):find("goes on the item they put in", 1, true) ~= nil, "(0.81.0) its tooltip says so")
+		check(put("INVTYPE_WRIST") == "7418" and put("INVTYPE_CLOAK") == "7454", "(0.81.0) bracers and a cloak light theirs")
+		check(put("INVTYPE_HEAD") == "" and put(nil) == "", "(0.81.0) a helmet or no item: none")
+		put("INVTYPE_FEET")
+		check(G.itemSlots("someoneelse") == nil, "(0.81.0) only on the row of the person you trade with")
+		check(G.fits(G.FITS.INVTYPE_2HWEAPON, 7745) and not G.fits(G.FITS.INVTYPE_WEAPON, 7745), "(0.81.0) a 2H enchant goes on a two-hander only")
+		W.fire("TRADE_REQUEST_CANCEL")
+		W.fire("TRADE_CLOSED")
+		check(green() == "", "(0.81.0) the trade closed: the colours are back")
+		W.tradeTarget, W.units.NPC = {}, nil
+		F.toldIDs.zed = { 7867 }
+		F.paint()
+	end
 	W.crafted = {}
 	W.click(row.casts[1])
 	check((#W.crafted > 0 and W.crafted[#W.crafted].id == 7867) or (ESH.Enchants.pending and ESH.Enchants.pending.id == 7867), "Cast casts it, as the main window's Cast")
@@ -3222,7 +3257,13 @@ do
 	E.skillUp = function(id) return SKILL[id], 1 end
 	ESH.db.autoMaxCost = nil
 	local function ids(class) return table.concat((A.candidates(class)), ",") end
-	check(ids() == "3,4,2", "Lesser Agility in, so Minor Agility on boots is out; the cloak's stays: " .. ids())
+	check(ids() == "1,3,4", "(0.81.0) skill-ups first: orange Minor Agility beats green Lesser Agility: " .. ids())
+	SKILL[2] = 0
+	check(ids() == "3,4,2", "both orange: Lesser Agility in, so Minor Agility on boots is out; the cloak's stays: " .. ids())
+	SKILL[1], SKILL[2] = nil, nil
+	check(ids() == "3,4,2", "(0.81.0) neither gives a skill-up: the better version")
+	SKILL[1], SKILL[2] = 1, 0
+	check(ids() == "3,4,2", "(0.81.0) the better version orange, the lesser yellow: the better")
 	check(ids("ROGUE") == "3,2", "a whisper to a rogue the same: " .. ids("ROGUE"))
 	ESH.db.autoMaxCost = 1000
 	check(ids() == "1,3,4", "the better one over the cost limit: the lesser is offered: " .. ids())

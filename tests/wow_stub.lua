@@ -469,6 +469,9 @@ W.classNames = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", RO
 	SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", MONK = "Monk", DRUID = "Druid", DEMONHUNTER = "Demon Hunter", EVOKER = "Evoker" }
 function GetNumClasses() return #W.classes end
 function GetClassInfo(i) local f = W.classes[i]; if f then return W.classNames[f], f, i end end
+-- (0.81.0) GetTradeTargetItemLink(slot) [source: TradeFrame.xml]; W.tradeTarget[slot].equip is what
+-- C_Item.GetItemInfoInstant gives as the 4th value (itemEquipLoc) [source: ItemDocumentation.lua] for that link
+function GetTradeTargetItemLink(slot) local x = W.tradeTarget[slot]; if x and x.equip then return "|Hitem:1:" .. x.equip .. "|h[" .. x.name .. "]|h" end end
 -- (0.40.0) the trade window's other side: GetTradeTargetItemInfo(slot) -> name, texture, quantity, quality, isUsable,
 -- enchantment [general knowledge of the modern client's TradeFrame, not checked for Forever]; W.tradeTarget[slot]
 W.tradeTarget = {}
@@ -647,6 +650,10 @@ end }
 -- GetItemInfo(id): name, link, quality, itemLevel, ... ; nil until the client has the item [doc: ItemDocumentation,
 -- forever branch]. W.itemLevels[id] = level (nil: not loaded yet; RequestLoadItemDataByID lands it in W.loadRequests).
 W.itemLevels, W.loadRequests = {}, {}
+C_Item.GetItemInfoInstant = function(link)
+	local equip = tostring(link):match("|Hitem:1:([%w_]+)|h")
+	if equip then return 1, "Armor", "Cloth", equip, 0, 4, 1 end
+end
 C_Item.GetItemInfo = function(id)
 	local level = W.itemLevels[id]
 	if level then return W.itemNames[id] or ("item " .. id), nil, 1, level end

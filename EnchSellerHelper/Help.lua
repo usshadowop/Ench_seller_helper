@@ -27,7 +27,7 @@ H.TOPICS = {
 		"2. Skill-ups first: orange and yellow together, the cheapest to make first (raw mat cost; ones with no price for a material after the priced ones, orange before yellow on a tie). Then green, then the ones that give no skill.\n" ..
 		"3. A whisper to someone whose class is known lists only the enchants their class wants (the same stats that turn enchants gold in the Classes window). " ..
 		"Say, Yell, Trade, and a whisper to someone of unknown class, get every enchant.\n" ..
-		"4. Only the best version: Boots - Lesser Agility in, Boots - Minor Agility out.\n\n" ..
+		"4. Only one version of an enchant: the better skill-up, else Lesser over Minor.\n\n" ..
 		"As many go in as fit in chat's 255 characters: one that does not fit is skipped and the next is tried.\n\n" ..
 		"The words around the enchants come from the " .. G .. "Auto:" .. W .. " line under Whisper, for every button. " ..
 		"What {enchant}, {loc} and {cutnote} do, with examples: the next page, " .. G .. "Auto line: words" .. W .. ".\n\n" ..
@@ -190,7 +190,7 @@ H.TOPICS = {
 		G .. "Trade" .. W .. ": targets them and opens a trade (the game's /trade). It lights up green while they are in trade range; grey while they are too far, or when the game cannot see them (target them with Find, or turn on friendly nameplates).\n" ..
 		G .. "Reply" .. W .. ": opens your chat box with a whisper to them; nothing is sent until you press Enter.\n" ..
 		G .. "Gave" .. W .. ": what you have enchanted for them (see Given). Right-click it to correct it.\n" ..
-		G .. "Cast" .. W .. ": up to three buttons for the enchants you offered them by whisper, each with its skill-up arrow (orange, yellow, green) as the main window shows it. Under each: what the materials for one cost, and how many you can make now. They all stay after a sale, so you can cast another.\n\n" ..
+		G .. "Cast" .. W .. ": up to three buttons for the enchants you offered them by whisper, each with its skill-up arrow (orange, yellow, green) as in the main window. Under each: the mat cost, and how many you can make now. They stay after a sale. When they put an item in the trade window, the ones that go on it turn green.\n\n" ..
 		"The main window's Answers button opens or closes the box at any time.\n\n" ..
 		"Up to 4 people, newest on top. In combat the box waits until combat ends to show new rows." },
 

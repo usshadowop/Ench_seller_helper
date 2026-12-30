@@ -14,8 +14,9 @@
 	  Classes.WANTS: Intellect for a mage or a priest, Agility for a rogue ...). Say, Yell and Trade (and a whisper to
 	  someone of unknown class): every enchant, by the two rules above.
 	* (0.80.0) The owner's ask: of two versions of one enchant (same slot, same effect: Enchants.family) that both pass
-	  all of the above and the cost limit, only the better (Enchants.rank) goes in, whatever skill-up the lesser gives;
-	  the room goes to something else. A better one that is left out (no materials, too dear) does not hide the lesser.
+	  all of the above and the cost limit, only one goes in, and the room goes to something else. (0.81.0, the owner:
+	  "skill-ups should always take priority") The one with the better skill-up (orange, yellow, green, none, then more
+	  points); on the same skill-up the better version (Enchants.rank). A better one that is left out (no materials, too dear) does not hide the lesser.
 	* As many as fit: each enchant in turn goes in when the whole line still fits in chat's 255 characters, else it
 	  is skipped and the next is tried.
 	* Two ticks of its own: Price (each enchant's price right after it, Pricing.priceAfter: {price}'s figure, so
@@ -108,16 +109,21 @@ function A.candidates(class)
 			end
 		end
 	end
-	-- (0.80.0) only the best version of each enchant
+	-- (0.80.0) only one version of each enchant: (0.81.0) the better skill-up, else the better version
+	local function Beats(x, y)
+		if x.rank ~= y.rank then return x.rank < y.rank end
+		if x.pts ~= y.pts then return x.pts > y.pts end
+		return x.version > y.version
+	end
 	local best = {}
 	for _, id in ipairs(list) do
 		local x = info[id]
 		x.family, x.version = E.family(x.name), E.rank(x.name)
-		best[x.family] = math.max(best[x.family] or 0, x.version)
+		if not best[x.family] or Beats(x, best[x.family]) then best[x.family] = x end
 	end
 	for i = #list, 1, -1 do
 		local x = info[list[i]]
-		if x.version < best[x.family] then table.remove(list, i) end
+		if Beats(best[x.family], x) then table.remove(list, i) end
 	end
 	table.sort(list, function(a, b)
 		local x, y = info[a], info[b]
@@ -240,7 +246,7 @@ function A.buildUI()
 	local auto = Tick("EnchSellerHelperAutoCheck", 8, "Auto",
 		"Auto mode: the bar's Say, Yell, Trade and Whisper (and the macros and the whisper list) pick the enchants themselves, nothing need be ticked:\n\n" ..
 		"|cffffffff1.|r only enchants you have the materials for now,\n|cffffffff2.|r skill-ups first: orange and yellow, the cheapest first; then green, then none,\n" ..
-		"|cffffffff3.|r a whisper to someone whose class is known: only the enchants their class wants,\n|cffffffff4.|r only the best version: Boots - Lesser Agility in, so Boots - Minor Agility out.\n\n" ..
+		"|cffffffff3.|r a whisper to someone whose class is known: only the enchants their class wants,\n|cffffffff4.|r only one version of an enchant: the better skill-up, else the better one (Boots - Lesser Agility over Boots - Minor Agility).\n\n" ..
 		"As many go in as fit in 255 characters. The words around them are the button's line, {enchant} being where they go. Auto mode wins over class whispers.", "autoOn")
 	local price = Tick("EnchSellerHelperAutoPrice", 62, "Price", function()
 		return ("Auto mode puts each enchant's price right after it: \"[Boots - Minor Agility] 22s / ...\". It is {price}'s figure, so Settings' Price modifier decides whether your cut is on it (now %s). An enchant with no price for a material goes in without one."):format(A.cutOn() and "Cut is ticked, so the price at the cut goes in" or ((ESH.Pricing and ESH.Pricing.modifierOn()) and "on" or "off"))
