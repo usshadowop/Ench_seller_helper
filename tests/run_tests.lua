@@ -2025,7 +2025,30 @@ do
 	-- a whisper typed by hand (or a macro) with a link: that is what was offered now
 	W.fire("CHAT_MSG_WHISPER_INFORM", "how about " .. L(7867) .. "?", "Zed")
 	F.paint()
-	check(row.casts[1].id == 7867 and not row.casts[2]:IsShown(), "the last whisper you sent them decides the Cast buttons")
+	check(row.casts[1].id == 7867 and row.casts[2].id == 7418 and row.casts[3].id == 7454 and row.casts[3]:IsShown(), "(0.78.0) a new offer goes first, the earlier ones stay after it")
+	-- (0.78.0, the owner's ask) the thank-you links what was given: the others stay
+	do
+		local function now() return table.concat({ row.casts[1].id or 0, row.casts[2].id or 0, row.casts[3].id or 0 }, ",") end
+		W.fire("CHAT_MSG_WHISPER_INFORM", L(7418) .. " Thanks! Enjoy.", "Zed")
+		F.paint()
+		check(now() == "7867,7418,7454", "(0.78.0) after a sale all three stay, in their places: " .. now())
+		local oldLine, oldOn = ESH.db.thanksLine, ESH.db.thanksOn
+		ESH.db.thanksOn, ESH.db.thanksLine = true, "Thanks! {enchant}"
+		local n = #W.sent
+		W.press(function() G.sendThanks({ name = "Zed", cast = { [13935] = true } }) end)
+		check(#W.sent == n + 1 and F.thanksAt.zed ~= nil, "(0.78.0) the thank-you is marked as one")
+		W.fire("CHAT_MSG_WHISPER_INFORM", L(13935) .. " Thanks!", "Zed")
+		F.paint()
+		check(now() == "7867,7418,7454" and F.thanksAt.zed == nil, "(0.78.0) a thank-you for another enchant pushes none out: " .. now())
+		ESH.db.thanksOn, ESH.db.thanksLine = oldOn, oldLine
+		-- from the saved whisper check alone (after a /reload)
+		F.toldIDs.zed = nil
+		W.fire("CHAT_MSG_WHISPER_INFORM", L(7454) .. " Thanks! Enjoy.", "Zed")
+		F.paint()
+		check(row.casts[1].id == 7418 and row.casts[2].id == 7454, "(0.78.0) the same after a /reload, from the whisper check")
+		F.offer("zed", { 7867 })
+		F.paint()
+	end
 	W.fire("CHAT_MSG_WHISPER_INFORM", "on my way", "Zed")
 	F.paint()
 	check(row.casts[1].id == 7867, "a whisper with no link keeps what was offered")
@@ -2057,6 +2080,8 @@ do
 		local c = row.casts[1]
 		local want = P.money(P.cost(7867))
 		check(c.cost:IsShown() and c.cost:GetText():find(want, 1, true) and c.cost:GetText():find("make 5", 1, true), "(0.77.0) under Cast: the mat cost and how many you can make: " .. tostring(c.cost:GetText()))
+		F.toldIDs.zed = { 7867 }
+		F.paint()
 		check(not row.casts[2].cost:IsShown(), "(0.77.0) nothing under a hidden Cast button")
 		W.tooltipLines = {}
 		c:GetScript("OnEnter")(c)

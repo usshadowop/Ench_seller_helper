@@ -3,9 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.77.0
+## 0.78.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**The answers box keeps all 3 enchants after a sale (your ask of 2026-12-30).**
+
+- The thank-you whisper links the enchant you just gave, and the box took that for a new offer, so only that one kept
+  its Cast button. Now all the enchants you offered stay; the one given still turns blue.
+- **Altered:** when you whisper someone another enchant later, it goes first and the earlier ones fill the other
+  places, up to 3. Before, the new one replaced them all.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.77.0
+
+Build: `56b5d2a` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/56b5d2a818a04ad5954358357394626869f05220.zip))
 
 **What an enchant costs and how many you can make, in the answers box (your ask of 2026-12-29).**
 

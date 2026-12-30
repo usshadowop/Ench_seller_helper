@@ -189,7 +189,7 @@ H.TOPICS = {
 		G .. "Trade" .. W .. ": targets them and opens a trade (the game's /trade). It lights up green while they are in trade range; grey while they are too far, or when the game cannot see them (target them with Find, or turn on friendly nameplates).\n" ..
 		G .. "Reply" .. W .. ": opens your chat box with a whisper to them; nothing is sent until you press Enter.\n" ..
 		G .. "Gave" .. W .. ": what you have enchanted for them (see Given). Right-click it to correct it.\n" ..
-		G .. "Cast" .. W .. ": up to three buttons for the enchants your last whisper to them linked, each with its skill-up arrow (orange, yellow, green) as the main window shows it. Under each: what the materials for one cost, and how many you can make now.\n\n" ..
+		G .. "Cast" .. W .. ": up to three buttons for the enchants you offered them by whisper, each with its skill-up arrow (orange, yellow, green) as the main window shows it. Under each: what the materials for one cost, and how many you can make now. They all stay after a sale, so you can cast another.\n\n" ..
 		"The main window's Answers button opens or closes the box at any time.\n\n" ..
 		"Up to 4 people, newest on top. In combat the box waits until combat ends to show new rows." },
 

@@ -2,7 +2,10 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.77.0, 29 December 2026)
+## Start here (left off at 0.78.0, 30 December 2026)
+
+30 Dec: 0.78.0 (owner's ask) the answers box keeps all 3 offered enchants: the thank-you's link had replaced them
+(seen in his log). `Find.offer` merges, `Find.thanksAt` marks the thank-you. Not seen in game.
 
 29 Dec: 0.77.0 (owner's ask) mat cost and count (`Pricing.costAndCount`) under each Cast button in the answers box, and
 in the whisper list's tooltips (`Whisper.costLines`). Read "whisper window" as the answers box again, "cost" as the raw

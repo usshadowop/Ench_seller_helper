@@ -269,6 +269,8 @@ function G.sendThanks(t)
 	if not msg then ESH.print("No thank-you sent: %s.", tostring(why)) return end
 	local send = C_ChatInfo and C_ChatInfo.SendChatMessage
 	if not send then return end
+	local key = ESH.Nearby.key(t.name)
+	if key and ESH.Find then ESH.Find.thanksAt[key] = GetTime() end -- (0.78.0) a thank-you is no new offer
 	send(msg, "WHISPER", nil, t.name)
 	if ESH.Log then ESH.Log.sent("WHISPER", msg, t.name) end -- (0.68.0, S25)
 	Debug("thank-you whispered to %s", tostring(t.name))

@@ -60,7 +60,7 @@ local WIDTH, ROW_H, TOP = 520, 106, -30 -- (0.34.0: 40 wider for Gave, 40 taller
                                         -- 0.77.0: 14 taller, for the cost and count under each Cast button)
 F.CASTS = 3         -- (0.34.0) Cast buttons per row
 F.CAST_W, F.CAST_X, F.CAST_GAP = 150, 34, 4 -- (0.63.0) each Cast button's width, the first one's x, the gap between
-F.toldIDs = {}      -- (0.34.0) [key] = the enchants (ids) the last whisper you sent them linked
+F.toldIDs = {}      -- (0.34.0) [key] = the enchants (ids) your whispers to them linked, newest offer first (F.offer)
 local KIND_NAME = { SAY = "/say", YELL = "yell", TRADE = "Trade" }
 
 local function Plain(v)
@@ -344,6 +344,30 @@ local function Paint(row)
 end
 F.paintRow = Paint
 function F.paint() for _, row in ipairs(ui.rows) do Paint(row) end end
+
+-- (0.78.0, the owner's ask: "always keep all 3 enchants visible") A whisper to someone that links enchants (ids).
+-- Before, those replaced what you had offered, so the thank-you after a sale left only the enchant just given.
+-- Now an offer goes in front and what you offered before fills the row up to F.CASTS; a line that only names
+-- enchants already on the buttons changes nothing. thanks: the thank-you, whose enchants only take a free place.
+function F.offer(key, ids, thanks)
+	if not key or #ids == 0 then return end
+	local old = F.offered(key)
+	local shown, new = {}, false
+	for i = 1, math.min(#old, F.CASTS) do shown[old[i]] = true end
+	for _, id in ipairs(ids) do if not shown[id] then new = true end end
+	if not new then return end
+	local first, second = ids, old
+	if thanks then first, second = old, ids end
+	local out, has = {}, {}
+	for _, id in ipairs(first) do if not has[id] then has[id] = true; out[#out + 1] = id end end
+	for _, id in ipairs(second) do
+		if #out >= F.CASTS then break end
+		if not has[id] then has[id] = true; out[#out + 1] = id end
+	end
+	F.toldIDs[key] = out
+end
+F.thanksAt = {} -- [key] = GetTime() the thank-you went to them (Given.sendThanks), so its echo is known for one
+F.THANKS_SECONDS = 10
 
 -- (0.34.0) The enchants offered to someone: those the last whisper you sent them linked (this session), else those
 -- the addon's whisper to them linked (kept with the whisper check).
@@ -635,7 +659,11 @@ ESH.on("CHAT_MSG_WHISPER_INFORM", function(text, target)
 		F.told[key] = time()
 		-- (0.34.0) the enchants it linked, for the Cast buttons (a line with none keeps what was offered before)
 		local ids = ESH.linkIDs(Plain(text))
-		if #ids > 0 then F.toldIDs[key] = ids end
+		local at = F.thanksAt[key]
+		if #ids > 0 then
+			F.thanksAt[key] = nil
+			F.offer(key, ids, at ~= nil and GetTime() - at <= F.THANKS_SECONDS) -- (0.78.0)
+		end
 	end
 end)
 
