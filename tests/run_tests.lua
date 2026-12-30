@@ -3207,7 +3207,7 @@ do
 		end
 		check(ok, "(0.87.0) the Auto ticks and Max are on the Auto line's row, in order")
 		check(Left(EnchSellerHelperMessageEditAuto) + EnchSellerHelperMessageEditAuto:GetWidth() + 6 + 34 + 2 + 30 + 2 + 34 <= Left(EnchSellerHelperAutoPrice), "the line and its three buttons end before Price")
-		check(Left(EnchSellerHelperAutoMax) + EnchSellerHelperAutoMax:GetWidth() <= 724, "Max ends before the line's length")
+		check(Left(EnchSellerHelperAutoMax) + EnchSellerHelperAutoMax:GetWidth() <= Left(EnchSellerHelperAutoSkill) and Left(EnchSellerHelperAutoSkill) + 20 + 30 <= 724, "Max, then Skill, end before the line's length")
 	end
 	E.untickAll()
 	W.click(EnchSellerHelperAutoCheck)
@@ -3403,6 +3403,18 @@ do
 	check(A.maxCost() == nil and EnchSellerHelperAutoMax and EnchSellerHelperAutoMax:GetText() == "", "no cost limit to start with: the Max box is empty")
 	local all = A.candidates()
 	check(has(all, 7867) and has(all, 13622) and has(all, 7418) and has(all, 7745), "without a limit every enchant you have materials for may go in")
+	-- (0.88.0) the Skill tick: only enchants that give a skill-up
+	check(EnchSellerHelperAutoSkill and not EnchSellerHelperAutoSkill:GetChecked() and ESH.db.autoSkillOnly == false, "(0.88.0) the Skill tick, off to start with")
+	E.skillUp = function(id) if id == 7867 then return 1, 1 elseif id == 7745 then return 2, 1 end end
+	W.click(EnchSellerHelperAutoSkill)
+	local up = A.candidates()
+	check(ESH.db.autoSkillOnly == true and #up == 2 and up[1] == 7867 and up[2] == 7745, "Skill ticked: only the two with an arrow, yellow before green")
+	E.skillUp = function() return nil end
+	local none, whyNone = A.candidates()
+	check(#none == 0 and tostring(whyNone):find("skill-up", 1, true), "none gives a skill-up: nothing, and it says why: " .. tostring(whyNone))
+	check(ESH.buildMessage(ESH.LIST, "SAY") == nil, "and the bar's Say sends nothing")
+	W.click(EnchSellerHelperAutoSkill)
+	check(ESH.db.autoSkillOnly == false and #A.candidates() == 4, "unticked: every enchant again")
 	W.type(EnchSellerHelperAutoMax, "30s")
 	check(A.maxCost() == 3000 and ESH.db.autoMaxCost == 3000 and EnchSellerHelperAutoMax:GetText() == "30s", "30s typed: kept as the limit")
 	local list = A.candidates()

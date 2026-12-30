@@ -37,7 +37,7 @@ H.TOPICS = {
 		"The bar then reads \"Auto: 4 enchants (180/255)\", and the preview under the lines shows the line Say would send.\n\n" ..
 		"Auto mode wins over class whispers. An enchant's own Say, Yell, Trade and Whisper still send just that enchant. " ..
 		"Nothing goes out by itself: every line is still your click or key press.\n\n" ..
-		G .. "Max" .. W .. " (right of Loc): type 30s and enchants whose materials cost more are left out." },
+		G .. "Max" .. W .. ": type 30s and dearer enchants are left out. " .. G .. "Skill" .. W .. ": only skill-ups." },
 
 	-- (0.56.1, the owner's ask: explain the Auto line's words, with examples)
 	{ key = "autoline", title = "Auto line: words", text =

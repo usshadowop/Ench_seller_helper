@@ -453,7 +453,7 @@ do -- the title, the default message and its preview
 		-- (0.87.0, the owner's yes) the Auto row holds all of auto mode: Auto, its line's tick, the line, Loc / All / Cut,
 		-- then Price, Cut, Loc and Max (Auto.buildUI), so the line is shorter than the others
 		if isAuto then
-			edit:SetSize(270, 20)
+			edit:SetSize(220, 20) -- (0.88.0: 270, before the Skill tick)
 			edit:SetPoint("TOPLEFT", 94, y)
 		end
 		edit:SetAutoFocus(false)

@@ -49,6 +49,8 @@ end
 function A.on() return (ESH.db and ESH.db.autoOn) and true or false end
 function A.priceOn() return (ESH.db and ESH.db.autoPrice) and true or false end
 function A.cutOn() return (ESH.db and ESH.db.autoCut) and true or false end
+-- (0.88.0, the owner's yes) Skill ticked: only enchants that give a skill-up (orange, yellow or green) are offered
+function A.skillOnly() return (ESH.db and ESH.db.autoSkillOnly) and true or false end
 function A.set(key, on)
 	ESH.db[key] = on and true or false
 	-- (0.55.0) Loc and Cut put their word in the Auto line (or take it out)
@@ -90,6 +92,7 @@ function A.candidates(class)
 	local E = ESH.Enchants
 	local list, have, info = {}, 0, {}
 	local limit, over = A.maxCost(), 0
+	local skillOnly, flat = A.skillOnly(), 0
 	for id, e in pairs(ESH.char and ESH.char.enchants or {}) do
 		if e.enchant then
 			local n = E.count(id)
@@ -97,6 +100,9 @@ function A.candidates(class)
 				have = have + 1
 				local d, pts = E.skillUp(id)
 				local rank = d or 3
+				if skillOnly and not d then
+					flat = flat + 1 -- (0.88.0) no skill-up (or the arrows are not read yet): left out
+				else
 				local cost
 				if (rank <= 1 or limit) and ESH.Pricing then cost = ESH.Pricing.cost(id) end
 				if limit and cost and cost > limit then
@@ -105,6 +111,7 @@ function A.candidates(class)
 					if rank > 1 then cost = nil end -- (the order below prices only orange and yellow)
 					info[id] = { rank = rank, group = rank <= 1 and 0 or rank, cost = cost, pts = pts or 0, name = tostring(e.name or "") }
 					list[#list + 1] = id
+				end
 				end
 			end
 		end
@@ -140,7 +147,10 @@ function A.candidates(class)
 	if have == 0 then
 		return list, "auto mode found no enchant you have the materials for (the count beside each enchant)"
 	end
-	if over >= have then
+	if flat >= have then
+		return list, "auto mode found no enchant that gives a skill-up among those you have the materials for (the Skill tick beside Max; open Enchanting once so the arrows are read)"
+	end
+	if over + flat >= have then
 		return list, ("auto mode found no enchant at or under your cost limit of %s (the Max box beside Loc)"):format(ESH.Pricing.money(limit))
 	end
 	return list, ("auto mode found no enchant a %s wants that you have the materials for"):format(ESH.Classes.name(class) or class)
@@ -260,14 +270,14 @@ function A.buildUI()
 		"|cffffffff1.|r only enchants you have the materials for now,\n|cffffffff2.|r skill-ups first: orange and yellow, the cheapest first; then green, then none,\n" ..
 		"|cffffffff3.|r a whisper to someone whose class is known: only the enchants their class wants,\n|cffffffff4.|r only one version of an enchant: the better skill-up, else the better one (Boots - Lesser Agility over Boots - Minor Agility).\n\n" ..
 		"As many go in as fit in 255 characters. The words around them are the button's line, {enchant} being where they go. Auto mode wins over class whispers.", "autoOn")
-	local price = Tick("EnchSellerHelperAutoPrice", 480, "Price", function()
+	local price = Tick("EnchSellerHelperAutoPrice", 430, "Price", function()
 		return ("Auto mode puts each enchant's price right after it: \"[Boots - Minor Agility] 22s / ...\". It is {price}'s figure, so Settings' Price modifier decides whether your cut is on it (now %s). An enchant with no price for a material goes in without one."):format(A.cutOn() and "Cut is ticked, so the price at the cut goes in" or ((ESH.Pricing and ESH.Pricing.modifierOn()) and "on" or "off"))
 	end, "autoPrice")
-	local cut = Tick("EnchSellerHelperAutoCut", 536, "Cut", function()
+	local cut = Tick("EnchSellerHelperAutoCut", 486, "Cut", function()
 		return ("Auto mode puts each enchant's price at your universal cut (Settings) right after it, and the cut once after the list: \"... 16s (%s)\". With Cut ticked, Price's figure is the one at the cut."):format(ESH.Pricing and ESH.Pricing.cutNote() or "25% under AH mat cost")
 	end, "autoCut")
 	-- (0.54.0) Loc: not auto mode's, but it sits with these ticks (ESH.locPrefix, EnchSellerHelper.lua)
-	local loc = Tick("EnchSellerHelperLocCheck", 586, "Loc", function()
+	local loc = Tick("EnchSellerHelperLocCheck", 536, "Loc", function()
 		local code = ESH.locCode()
 		return ("Loc: every line you send (Say, Yell, Trade, whispers, auto, class whispers, the price line) starts with the city you are in, so buyers know where to come:\n\n" ..
 			"|cffffffffUC-|r Undercity, |cffffffffTB-|r Thunder Bluff, |cffffffffOrg-|r Orgrimmar.\n\nAnywhere else nothing is put in front.\n\n" ..
@@ -276,11 +286,11 @@ function A.buildUI()
 	end, "locOn")
 	-- (0.76.0) the cost limit
 	local maxLabel = body:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	maxLabel:SetPoint("TOPLEFT", 632, ROW_Y - 4)
+	maxLabel:SetPoint("TOPLEFT", 582, ROW_Y - 4)
 	maxLabel:SetText("Max")
 	local max = CreateFrame("EditBox", "EnchSellerHelperAutoMax", body, "InputBoxTemplate")
 	max:SetSize(52, 18)
-	max:SetPoint("TOPLEFT", 664, ROW_Y - 1)
+	max:SetPoint("TOPLEFT", 614, ROW_Y - 1)
 	max:SetAutoFocus(false)
 	local function Keep(self)
 		local text = ESH.trim(self:GetText())
@@ -294,7 +304,10 @@ function A.buildUI()
 	max:SetScript("OnEditFocusLost", function(self) Keep(self) end)
 	max:SetScript("OnEscapePressed", function(self) self:SetText(A.maxCost() and ESH.Pricing.money(A.maxCost()) or ""); self:ClearFocus() end)
 	ESH.tip(max, "Auto mode's cost limit: an enchant whose materials for one cast cost more than this is left out of the auto line. Type it as 30s (or 1g 20s, or 3000) and press Enter. Empty: no limit. It is the raw auction house mat cost, before your cut. An enchant with no price for one of its materials stays in.")
-	ui.auto = { on = auto, price = price, cut = cut, loc = loc, max = max, maxLabel = maxLabel }
+	-- (0.88.0) Skill: only the enchants that give a skill-up
+	local skill = Tick("EnchSellerHelperAutoSkill", 672, "Skill",
+		"Ticked: auto mode offers only enchants that give a skill-up (the orange, yellow or green arrow beside the name), still only those you have the materials for. One with no arrow is left out even when there is room.\n\nUnticked: skill-ups first, then the others fill the room that is left.\n\nThe arrows are read when the Enchanting window is open.", "autoSkillOnly")
+	ui.auto = { on = auto, price = price, cut = cut, loc = loc, max = max, maxLabel = maxLabel, skill = skill }
 end
 
 function A.paint()
@@ -305,7 +318,8 @@ function A.paint()
 	ui.auto.cut:SetChecked(A.cutOn())
 	ui.auto.loc:SetChecked(ESH.locOn())
 	local alpha = A.on() and 1 or 0.5
-	for _, k in ipairs({ "price", "cut" }) do
+	ui.auto.skill:SetChecked(A.skillOnly())
+	for _, k in ipairs({ "price", "cut", "skill" }) do
 		ui.auto[k]:SetAlpha(alpha)
 		ui.auto[k].label:SetAlpha(alpha)
 	end

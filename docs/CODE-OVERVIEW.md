@@ -121,7 +121,8 @@ part off it. Files load in `.toc` order.
   `db.autoOwnLines` when unticked, `ESH.setAutoOwnLines`): `ESH.autoLineUsed()` is then nil, so `Auto.messageFor` and
   `Effective` build on the button's own line, and that row's `$` tick counts (`Auto.ownPrice`). (0.87.0) The Auto,
   Price, Cut, Loc ticks and Max (`Auto.buildUI`) sit on this row (`ROW_Y`), not the list bar; the Auto edit box is 270
-  wide at x 94, its length at x 724.
+  wide at x 94 (0.88.0: 220), its length at x 724. (0.88.0) `db.autoSkillOnly` (the Skill tick, `Auto.skillOnly`):
+  `Auto.candidates` leaves out an enchant with no `Enchants.skillUp`.
 - **Loc** (0.54.0). `ESH.messageFor` is `ESH.withLoc(ESH.rawMessageFor(...))`: with `db.locOn` and
   `ESH.locCode()` (`GetRealZoneText()` in `ESH.LOC_CODES`, else `C_Map.GetBestMapForUnit("player")` in `ESH.LOC_MAPS`)
   the line starts "UC-" / "TB-" / "Org-" (no space, 0.54.1) (`ESH.locPrefix`), not twice. So every send, preview and length through

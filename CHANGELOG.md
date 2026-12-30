@@ -3,9 +3,24 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.87.0
+## 0.88.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+**Auto mode: a Skill tick, only enchants that give a skill-up (your yes of 2026-12-30).**
+
+- New: **Skill**, right of Max on the Auto row. Ticked, auto mode offers only enchants with a skill-up arrow (orange,
+  yellow or green) that you have the materials for. One with no arrow (Cloak - Minor Agility in your screenshot) is
+  left out even when the line has room. Off to start with: skill-ups first, the others fill the room, as before.
+- With Skill ticked and nothing to offer, the button does not send and the preview says why.
+- The arrows are read while the Enchanting window is open; an enchant whose arrow has not been read counts as none.
+- **Altered (layout):** to make room, the Auto line's box is 220 wide (was 270) and Price, Cut, Loc and Max sit 50
+  further left.
+- A /reload is enough. Not tested in game. Saved settings: one new one (`autoSkillOnly`).
+
+## 0.87.0
+
+Build: `1f1e491` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/1f1e491dab02e4a1aaa7a848561e62b30d56d325.zip))
 
 **All of auto mode on one row (your "do it" of 2026-12-30).**
 

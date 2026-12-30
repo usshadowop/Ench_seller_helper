@@ -88,6 +88,7 @@ local DEFAULTS = {
 	autoPrice = false,   -- (0.51.0) auto mode puts each enchant's price after it
 	autoCut = false,     -- (0.51.0) auto mode puts each enchant's price at the universal cut after it, and the cut once
 	autoLine = nil,      -- (0.55.0) the Auto line: every button's while Auto is ticked ({loc}, {enchant}, {cutnote}); set at load (ESH.defaultAutoLine)
+	autoSkillOnly = false, -- (0.88.0) auto mode offers only enchants that give a skill-up
 	autoOwnLines = false, -- (0.86.0) auto mode fills each button's own line (Say, Yell, Trade, Whisper, All) and the Auto line rests
 	locOn = false,       -- (0.54.0) the list bar's Loc tick: every line sent starts with the city you are in ("UC-"; ESH.locPrefix)
 	scale = 1,           -- (0.33.0) the main window's size (and the whisper list's, which is part of it), 0.7 to 1.5

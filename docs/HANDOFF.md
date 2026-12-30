@@ -2,7 +2,11 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.87.0, 30 December 2026)
+## Start here (left off at 0.88.0, 30 December 2026)
+
+30 Dec, last: 0.88.0 (owner's yes, after asking why a no-skill enchant was offered: it was the only cloak one with
+mats) the Skill tick right of Max (`db.autoSkillOnly`): `Auto.candidates` drops enchants with no skill-up. The Auto
+edit box is 220 wide. His screenshot showed 0.87.0's row without overlap [game]. 0.88.0 not seen in game.
 
 30 Dec, last: 0.87.0 (owner's "do it") the Auto, Price, Cut, Loc ticks and Max moved from the list bar onto the Auto
 line's row (`Auto.buildUI`, `ROW_Y`); the Auto edit box is 270 wide. Laid out by arithmetic only: not seen in game,
