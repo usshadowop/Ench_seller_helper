@@ -3,9 +3,21 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.92.2
+## 0.93.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- New (your ask of 2026-12-30): the Enchant requests window has an **I have it** column. "make 5": you have the enchant and
+  the materials for 5. "no mats": you have the enchant but not the materials. "not mine": this character does not know it.
+- New: a line in the lower list that asked for another rank of an enchant you have says so, such as "[I have Bracer -
+  Lesser Strength]" on "LF 9 strength bracers".
+- New (your question on slang): more words are understood, for auto invite too: armor or armour (Protection), absorb,
+  intelligence, stammy, insite, bp, chestpiece, breastplate, vambraces, armguards, wristguards, cloke, wrsit.
+- A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.92.2
+
+Build: `505560a` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/505560af508f04482e7e2090af86113410543a1c.zip))
 
 - Fixed (your screenshot of 2026-12-30): options were cut off at the right edge of the Settings window. It is 560 wide now
   (was 440), and the boxes for the whisper lines are longer.

@@ -96,9 +96,10 @@ end)
 -- slot words -> the slot as the variables have it (Enchants.varPrefix: "2H Weapon" -> "2hweapon")
 local SLOT_ALIAS = {
 	bracer = "bracer", bracers = "bracer", wrist = "bracer", wrists = "bracer", bracelet = "bracer", bracelets = "bracer", bracr = "bracer",
+	wrsit = "bracer", wirst = "bracer", vambrace = "bracer", vambraces = "bracer", wristguards = "bracer", armguards = "bracer", -- (0.93.0, with the others below)
 	boots = "boots", boot = "boots", feet = "boots", foot = "boots",
-	chest = "chest", robe = "chest",
-	cloak = "cloak", cape = "cloak", back = "cloak",
+	chest = "chest", robe = "chest", chestpiece = "chest", breastplate = "chest", bp = "chest",
+	cloak = "cloak", cape = "cloak", back = "cloak", cloke = "cloak",
 	gloves = "gloves", glove = "gloves", hands = "gloves", hand = "gloves",
 	shield = "shield", offhand = "shield",
 	weapon = "weapon", wep = "weapon", weap = "weapon", wpn = "weapon", ["1h"] = "weapon", mainhand = "weapon",
@@ -106,13 +107,14 @@ local SLOT_ALIAS = {
 }
 -- common short forms of effect words (anything else: the start of the word, or a near spelling)
 local EFFECT_ALIAS = {
-	sta = "stamina", stam = "stamina", stamn = "stamina",
-	str = "strength", agi = "agility", agil = "agility", int = "intellect", intel = "intellect", intelect = "intellect",
+	sta = "stamina", stam = "stamina", stamn = "stamina", stama = "stamina", stammy = "stamina",
+	str = "strength", agi = "agility", agil = "agility", int = "intellect", intel = "intellect", intelect = "intellect", intelligence = "intellect",
 	spi = "spirit", spr = "spirit", def = "defense", defence = "defense",
 	hp = "health", mp = "mana", ms = "speed", run = "speed", runspeed = "speed",
 	res = "resistance", resist = "resistance", fr = "resistance",
 	ap = "power", sp = "power", heal = "healing", heals = "healing",
 	lifesteal = "lifestealing", beastslaying = "beastslayer",
+	armor = "protection", armour = "protection", absorb = "absorption", absorbtion = "absorption", insite = "insight",
 }
 local GRADES = { minor = true, lesser = true, greater = true, superior = true, major = true, mighty = true }
 -- words that a slot-less match must not rest on: stats any slot can have

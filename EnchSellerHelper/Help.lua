@@ -244,6 +244,7 @@ H.TOPICS = {
 		"while you are in a capital city (Undercity, Thunder Bluff, Orgrimmar, Stormwind, Ironforge, Darnassus), with every window closed. " ..
 		"Settings: " .. G .. "Scan chats for enchant requests" .. W .. " turns it on or off, " .. G .. "... only in capital cities" .. W .. " (also in its window) untick to count everywhere.\n\n" ..
 		G .. "What counts" .. W .. ": a line that asks for one of your enchants, read the same way as auto invite (near spellings and short forms, the slot and the effect, a link). " ..
+		"Beside each: how many you can make now, or no mats. Lines that asked for another rank of one you have say which you have. " ..
 		"Lines that read like another seller (WTS, LF work ...) never count. The same person asking for the same enchant again within 15 minutes is one ask, so Trade spam is not counted over and over.\n\n" ..
 		G .. "The window" .. W .. " (/esh requests, or Open... beside its tick in Settings): pick Hour, Day, Week or All. " ..
 		"Each enchant shows how many asks, how many different people, and when it was last asked for, most asked first. Hover a row for the newest lines.\n\n" ..

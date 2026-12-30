@@ -3898,6 +3898,22 @@ do
 	check(ESH.db.requestsPeriod == "all" and R.period().key == "all", "the All button picks every ask")
 	R.paint()
 	check(R.ui.rows[1]:IsVisible() and R.ui.rows[1].n:GetText() == "3", "the window's top row: Crusader, 3 asks")
+	do -- (0.93.0) which of them you have
+		local oldE, oldCount = ESH.char.enchants, ESH.Enchants.count
+		local n = 5
+		ESH.char.enchants = { [901] = { name = "Enchant Cloak - Minor Protection", slot = "Cloak", enchant = true }, [902] = { name = "Enchant Bracer - Lesser Strength", slot = "Bracer", enchant = true },
+			[903] = { name = "Enchant Chest - Minor Absorption", slot = "Chest", enchant = true }, [904] = { name = "Enchant Weapon - Insight", slot = "Weapon", enchant = true } }
+		ESH.Enchants.count = function() return n end
+		check(R.mine(901):find("make 5", 1, true) and R.mine(999):find("not mine", 1, true), "(0.93.0) make 5, and not mine")
+		n = 0
+		check(R.mine(901):find("no mats", 1, true), "(0.93.0) no mats")
+		check(R.nearest("LF enchanter 9 strength bracers") == "Bracer - Lesser Strength" and R.nearest("LF Crusader Enchant") == nil, "(0.93.0) another rank of one you have is named, Crusader is not")
+		for text, id in pairs({ ["LF armor to cloak"] = 901, ["lf enchanter armour on cloke"] = 901, ["lf enchanter str on vambraces"] = 902, ["lf enchanter absorb bp"] = 903, ["lf insite wep"] = 904 }) do
+			local what, got = R.read(text)
+			check(what == "ask" and got == id, "(0.93.0) slang: " .. text)
+		end
+		ESH.char.enchants, ESH.Enchants.count = oldE, oldCount
+	end
 	check(R.ui.other[1]:IsVisible(), "and the line that named none of yours")
 	W.click(EnchSellerHelperRequestsOn)
 	check(ESH.db.requestsOn == false, "its tick turns tracking off")

@@ -428,7 +428,13 @@ do
 	ui.head = head
 	local cols = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	cols:SetPoint("TOPLEFT", 16, -106)
-	cols:SetText("asks   people   enchant                                                       last asked")
+	cols:SetText("asks   people   enchant")
+	local lastHead = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	lastHead:SetPoint("TOPRIGHT", body, "TOPRIGHT", -14, -106)
+	lastHead:SetText("last asked")
+	local mineHead = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	mineHead:SetPoint("TOPRIGHT", body, "TOPRIGHT", -110, -106)
+	mineHead:SetText("I have it")
 	for i = 1, ROWS do
 		local r = CreateFrame("Frame", nil, body)
 		r:SetSize(WIDTH - 28, 18)
@@ -448,10 +454,15 @@ do
 		last:SetJustifyH("RIGHT")
 		local name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		name:SetPoint("LEFT", 80, 0)
-		name:SetPoint("RIGHT", last, "LEFT", -6, 0)
+		-- (0.93.0, the owner's ask) whether this character has the enchant, and how many it can make now
+		local mine = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		mine:SetPoint("RIGHT", last, "LEFT", -6, 0)
+		mine:SetWidth(76)
+		mine:SetJustifyH("RIGHT")
+		name:SetPoint("RIGHT", mine, "LEFT", -6, 0)
 		name:SetJustifyH("LEFT")
 		name:SetWordWrap(false)
-		r.n, r.people, r.name, r.last = n, people, name, last
+		r.n, r.people, r.name, r.last, r.mine = n, people, name, last, mine
 		Tip(r, function() return r.s and LinesTip(r.s.label .. ": " .. r.s.n .. " asks from " .. r.s.people .. " people. Newest:", r.s.lines) end)
 		ui.rows[i] = r
 	end
@@ -473,9 +484,23 @@ do
 		t:SetJustifyH("LEFT")
 		t:SetWordWrap(false)
 		r.text = t
-		Tip(r, function() return r.o and LinesTip("Asked, not one of your enchants (or not read as one):", { r.o }) end)
+		Tip(r, function() return r.o and LinesTip(r.near and ("Asked for another rank. Yours: " .. r.near) or "Asked, not one of your enchants (or not read as one):", { r.o }) end)
 		ui.other[i] = r
 	end
+end
+
+-- (0.93.0) "make 5", "no mats", or "not mine" (another character's enchant: the counts are account-wide)
+function R.mine(id)
+	if not ESH.Enchants.get(id) then return "|cffff6060not mine|r" end
+	local n = ESH.Enchants.count(id)
+	if not n then return "|cff40ff40yes|r" end
+	return n > 0 and ("|cff40ff40make %d|r"):format(n) or "|cffffd100no mats|r"
+end
+
+-- (0.93.0) the enchant of yours nearest to a line of the lower list: the same slot and effect in another rank. nil: none
+function R.nearest(text)
+	local _, label = ESH.Invite.match(text)
+	return label and ESH.Given.short(label) or nil
 end
 
 function R.paint()
@@ -507,6 +532,7 @@ function R.paint()
 			r.people:SetText(tostring(s.people))
 			r.name:SetText(short and short(s.label) or s.label)
 			r.last:SetText(ESH.ago(time() - s.last))
+			r.mine:SetText(R.mine(s.id))
 			r:Show()
 		else
 			r:Hide()
@@ -518,7 +544,8 @@ function R.paint()
 		local o = others[i]
 		r.o = o
 		if o then
-			r.text:SetText(("|cffffd100%s|r |cffaaaaaa%s|r %s"):format(o.who, ESH.ago(time() - o.t), o.text))
+			r.near = R.nearest(o.text)
+			r.text:SetText(("|cffffd100%s|r |cffaaaaaa%s|r %s%s"):format(o.who, ESH.ago(time() - o.t), r.near and ("|cff40ff40[I have %s]|r "):format(r.near) or "", o.text))
 			r:Show()
 		else
 			r:Hide()
