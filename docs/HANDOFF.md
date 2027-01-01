@@ -2,7 +2,10 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.93.1, 30 December 2026)
+## Start here (left off at 0.94.0, 1 January 2027)
+
+1 Jan: 0.94.0 (owner's ask) the Restock window says when enchants not on screen have casts, with a Show them button
+(`R.offscreen`): he had bought 47 Soul Dust for casts he could not see. Not seen in game: the line's place.
 
 30 Dec, last: 0.93.1 the whisper list follows the ticks while open (`Whisper.picked`); 0.93.0 (owner's ask) an "I have it" column in the requests window (`Requests.mine`); 0.92.2 the settings window is 560 wide (his screenshot: options cut off at 440); 0.92.1 (owner's ask) a Default button beside the replace question in Settings (`ESH.DEFAULTS`).
 

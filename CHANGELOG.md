@@ -3,9 +3,20 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.93.1
+## 0.94.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- New (your ask of 2027-01-01, after Restock bought dust for casts you could not see): the Restock window says in orange,
+  under the enchants, when enchants that are not on screen have casts: "Not on screen: 4 more enchants with casts, 32
+  casts (1 above, 3 below)". Ones that Find leaves out are counted too.
+- New: a **Show them** button beside that line. Hover it for their names and numbers. Click it to list only the enchants
+  with a number; when more than 10 have one, each click shows the next ones. Untick Only with a number for the full list.
+- What is bought, and how, is unchanged. A /reload is enough. Not tested in game. Saved settings unchanged.
+
+## 0.93.1
+
+Build: `a09e820` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/a09e8201710c22f049dfc58be06e5e4d5684e35f.zip))
 
 - Fixed (your screenshot of 2026-12-30): the whisper list said "pick an enchant" and sent nothing although one was ticked. It
   looked at the ticks only when it opened, so one ticked after that did not count. It now follows the ticks.

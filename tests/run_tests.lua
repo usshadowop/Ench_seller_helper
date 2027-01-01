@@ -3066,6 +3066,51 @@ do
 		ESH.db.matPrices = {}
 	end
 
+	-- (0.94.0) casts on enchants that are not on screen
+	do
+		local kept, keptRestock = ESH.char.enchants, ESH.char.restock
+		ESH.char.enchants, ESH.char.restock = {}, {}
+		for i = 1, 30 do
+			ESH.char.enchants[i] = { name = ("Enchant Boots - Test %02d"):format(i), slot = "Boots", enchant = true, reagents = { { items = { 10940 }, need = 1 } } }
+		end
+		ESH.db.restockSlots = false
+		R.ui.find, R.ui.only, R.ui.enchOffset = "", false, 0
+		local text = function() return R.ui.off:GetText() or "" end
+		local wheel = function(d) R.ui.enchArea:GetScript("OnMouseWheel")(R.ui.enchArea, d) end
+		R.setCasts((R.enchantRows())[1].id, 3)
+		R.paint()
+		check(text() == "" and not R.ui.offButton:IsShown(), "casts on screen only: no line, no button")
+		local ids = {}
+		for i, r in ipairs((R.enchantRows())) do ids[i] = r.id end
+		R.setCasts(ids[R.ENCH_ROWS], 1)
+		R.paint()
+		check(text() == "", "the last row on screen counts as seen")
+		R.setCasts(ids[R.ENCH_ROWS + 1], 5)
+		R.setCasts(ids[30], 2)
+		R.paint()
+		check(text():find("2 more enchants with casts, 7 casts (2 below)", 1, true) ~= nil and R.ui.offButton:IsShown(), "casts further down: said, with how many: " .. text())
+		for _ = 1, 20 do wheel(-1) end
+		check(text():find("3 more enchants with casts, 9 casts (3 above)", 1, true) ~= nil, "scrolled to the end: the ones above are said: " .. text())
+		W.type(EnchSellerHelperRestockFind, "Test 30")
+		check(text():find("3 left out by Find", 1, true) ~= nil, "Find leaves some out: said: " .. text())
+		W.tooltipLines = {}
+		R.ui.offButton:GetScript("OnEnter")(R.ui.offButton)
+		check(#W.tooltipLines == 4 and table.concat(W.tooltipLines, "|"):find("5 x Boots - Test", 1, true) ~= nil, "the button's tooltip names them")
+		W.click(EnchSellerHelperRestockShowThem)
+		check(R.ui.only and R.ui.find == "" and EnchSellerHelperRestockOnly:GetChecked() and #R.enchantRows() == 4 and text() == "", "Show them: Find emptied, only the 4 with a number, all on screen")
+		for i = 1, 30 do R.setCasts(i, 1) end
+		R.paint()
+		check(R.ui.offButton:GetText() == "Next ones" and text():find("(20 below)", 1, true) ~= nil, "more than fit: " .. text())
+		W.click(EnchSellerHelperRestockShowThem)
+		check(text():find("(10 above, 10 below)", 1, true) ~= nil, "a click shows the next ten: " .. text())
+		W.click(EnchSellerHelperRestockShowThem)
+		W.click(EnchSellerHelperRestockShowThem)
+		check(R.ui.enchOffset == 0, "after the last ones, the first again")
+		ESH.char.enchants, ESH.char.restock = kept, keptRestock
+		R.ui.only, ESH.db.restockSlots = false, nil
+		R.paint()
+	end
+
 	-- Clear casts, and the slash words
 	W.click(EnchSellerHelperRestockClear)
 	check(next(ESH.char.restock) == nil and #R.lines() == 0, "Clear casts takes every number off")

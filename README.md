@@ -55,7 +55,8 @@ have whispered so you never whisper anyone twice by accident.
   for. The window lists what that takes, what you have (bags and bank), what is in the mail and what is short, and
   prices it when the auction house is open. **Buy** (or its key) buys the next short material, one purchase per
   press, never over **Pay at most** (a price you type per material, or the usual price plus the percent at the
-  bottom). It waits while Item Sniper scans.
+  bottom). It waits while Item Sniper scans. An orange line under the enchants says when
+  some that are not on screen have casts; **Show them** lists only those with a number.
 - **Macro buttons:** **Macros** (beside Open Enchanting) makes an action-bar macro for each kind of message: Whisper
   target, Say, Yell, Trade. **Make** puts it on your cursor; click an action bar slot to drop it there. They send your
   ticked list (one ticked enchant: its own message). **Whisper target:** target a player and press it: they are

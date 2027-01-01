@@ -673,6 +673,46 @@ function R.sortKey(sort, id)
 	return (Pr().cost(id))
 end
 
+-- (0.94.0, the owner's ask) the enchants with a number that the rows on screen do not show, and where they are:
+-- { { id, name, casts, where = "above" | "below" | "find" (Find leaves it out) } }, and their casts added up. Their
+-- materials are bought like any other's.
+function R.offscreen(rows)
+	local at = {}
+	for i, row in ipairs(rows or R.enchantRows()) do if row.id then at[row.id] = i end end
+	local out, casts = {}, 0
+	for id in pairs(Wants()) do
+		local e, n = ESH.Enchants.get(id), R.casts(id)
+		local i = at[id]
+		local where = not i and "find" or i <= ui.enchOffset and "above" or i > ui.enchOffset + R.ENCH_ROWS and "below" or nil
+		if e and n > 0 and where then
+			out[#out + 1] = { id = id, name = (tostring(e.name):gsub("^Enchant ", "")), casts = n, where = where, at = i or math.huge }
+			casts = casts + n
+		end
+	end
+	table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.name < b.name end)
+	return out, casts
+end
+function R.offscreenText(off, casts)
+	if #off == 0 then return "" end
+	local n = { above = 0, below = 0, find = 0 }
+	for _, o in ipairs(off) do n[o.where] = n[o.where] + 1 end
+	local parts = {}
+	if n.above > 0 then parts[#parts + 1] = n.above .. " above" end
+	if n.below > 0 then parts[#parts + 1] = n.below .. " below" end
+	if n.find > 0 then parts[#parts + 1] = n.find .. " left out by Find" end
+	return ("|cffff8000Not on screen: %d more enchant%s with casts, %d cast%s (%s)|r"):format(#off, #off == 1 and "" or "s", casts, casts == 1 and "" or "s", table.concat(parts, ", "))
+end
+-- the button beside that line: only the enchants with a number, Find emptied; when that is the list already, its next page
+function R.showOffscreen()
+	if ui.only and ui.find == "" then
+		local last = math.max(0, #R.enchantRows() - R.ENCH_ROWS)
+		ui.enchOffset = ui.enchOffset >= last and 0 or math.min(last, ui.enchOffset + R.ENCH_ROWS)
+	else
+		ui.only, ui.find, ui.enchOffset = true, "", 0
+	end
+	R.paint()
+end
+
 do
 	local title = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	title:SetPoint("TOPLEFT", 12, -10)
@@ -763,6 +803,24 @@ do
 	end
 	ui.enchEmpty = Text(body, nil, 14, ENCH_Y - 18)
 	ui.enchEmpty:SetPoint("RIGHT", box, "RIGHT", -14, 0)
+
+	-- (0.94.0) casts on enchants the list does not show right now: how many, where, and a button to see them
+	ui.off = Text(body, nil, 14, ENCH_Y - 14 - R.ENCH_ROWS * ROW_H - 7, 520)
+	local offB = ESH.button(body, "Show them", 84, "EnchSellerHelperRestockShowThem")
+	offB:SetPoint("TOPRIGHT", box, "TOPRIGHT", -14, ENCH_Y - 14 - R.ENCH_ROWS * ROW_H - 3)
+	offB:SetScript("OnClick", function() Blur(); R.showOffscreen() end)
+	offB:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText("Enchants with casts that are not on screen. Their materials are in the list below and are bought too. Click: lists only the enchants that have a number (untick Only with a number for all of them); when they are more than fit, each click shows the next ones.", 1, 1, 1, 1, true)
+		local off = R.offscreen()
+		for i, o in ipairs(off) do
+			if i > 20 then GameTooltip:AddLine(("and %d more"):format(#off - 20)) break end
+			GameTooltip:AddLine(("%d x %s"):format(o.casts, o.name), 1, 0.5, 0)
+		end
+		GameTooltip:Show()
+	end)
+	offB:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	ui.offButton = offB
 
 	-- the materials
 	local mheads = { { "Material", 14 }, { "Need", 200 }, { "Have", 244 }, { "Mail", 288 }, { "To buy", 330 }, { "Lowest", 384 }, { "Pay at most", 450 }, { "", 540 } }
@@ -915,6 +973,10 @@ function R.paint(keepFocus)
 			r.cost:SetText(cost and Pr().money(cost) or "|cff808080no price|r")
 		end
 	end
+	local off, offCasts = R.offscreen(rows)
+	ui.off:SetText(R.offscreenText(off, offCasts))
+	ui.offButton:SetShown(#off > 0)
+	ui.offButton:SetText(ui.only and ui.find == "" and "Next ones" or "Show them")
 	local _, all = ESH.Enchants.rows(false, "")
 	ui.enchCount:SetText(#rows > R.ENCH_ROWS and ("%d-%d of %d"):format(ui.enchOffset + 1, math.min(#rows, ui.enchOffset + R.ENCH_ROWS), #rows) or "")
 	ui.enchEmpty:SetText(shown == 0 and ((all or 0) == 0 and "No enchants known yet: open your Enchanting window once." or (ui.only and "No enchant has a number yet: untick Only with a number and type one." or "No enchant has that in its name.")) or "")
