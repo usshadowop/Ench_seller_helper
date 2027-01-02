@@ -762,8 +762,13 @@ do
 		b.label = def[2]
 		ui.sortButtons[def[1]] = b
 	end
-	local heads = { { "Enchant, [you can cast now], classes (the wheel scrolls)", 14 }, { "Casts", 444 }, { "Mats for one", 506 } }
-	for _, c in ipairs(heads) do Text(body, "GameFontNormalSmall", c[2], ENCH_Y + 2):SetText(c[1]) end
+	local heads = { { "Enchant, [you can cast now], classes (the wheel scrolls)", 14, 420 }, { "Casts", 444, 56 }, { "Mats for one", 506, 74 } }
+	local hs = {}
+	for i, c in ipairs(heads) do hs[i] = Text(body, "GameFontNormalSmall", c[2], ENCH_Y + 2, c[3]); hs[i]:SetText(c[1]) end
+	-- (0.95.0, S34) show and hide columns. Mats for one leaves its room empty: the count of the list stands over it
+	local enchColumns = select(2, ...).Columns.New({ id = "restock", name = "Restock: enchants", win = body, x = 2, y = ENCH_Y + 2, cols = {
+		{ key = "name", label = "Enchant", x = 32, w = 400 }, { key = "casts", label = "Casts", x = 440, w = 50 }, { key = "cost", label = "Mats for one", x = 498, w = 140, fixed = true } } })
+	enchColumns:Head({ name = hs[1], casts = hs[2], cost = hs[3] })
 	ui.enchCount = Text(body, "GameFontDisableSmall", 580, ENCH_Y + 2, 70)
 	local area = CreateFrame("Frame", "EnchSellerHelperRestockEnchants", body)
 	area:SetPoint("TOPLEFT", 8, ENCH_Y - 14)
@@ -799,6 +804,7 @@ do
 		r.casts:SetScript("OnEnterPressed", function(self) Keep(self); self:ClearFocus() end)
 		r.casts:SetScript("OnEditFocusLost", function(self) if painting then return end Keep(self); R.paint() end)
 		r.cost = Text(area, nil, 498, y - 3, 140)
+		enchColumns:Row({ name = r.name, casts = r.casts, cost = r.cost })
 		ui.ench[i] = r
 	end
 	ui.enchEmpty = Text(body, nil, 14, ENCH_Y - 18)
@@ -824,7 +830,17 @@ do
 
 	-- the materials
 	local mheads = { { "Material", 14 }, { "Need", 200 }, { "Have", 244 }, { "Mail", 288 }, { "To buy", 330 }, { "Lowest", 384 }, { "Pay at most", 450 }, { "", 540 } }
-	for _, c in ipairs(mheads) do Text(body, "GameFontNormalSmall", c[2], MAT_Y + 2):SetText(c[1]) end
+	local mcols = { { key = "name", label = "Material", x = 6, w = 184 }, { key = "need", label = "Need", x = 192, w = 40 }, { key = "have", label = "Have", x = 236, w = 40 },
+		{ key = "mail", label = "Mail", x = 280, w = 40 }, { key = "left", label = "To buy", x = 322, w = 50 }, { key = "low", label = "Lowest", x = 376, w = 62 },
+		{ key = "cap", label = "Pay at most", x = 446, w = 78 }, { key = "status", label = "Status", x = 532, w = 116 } }
+	local mhs = {}
+	for i, c in ipairs(mheads) do
+		local h = Text(body, "GameFontNormalSmall", c[2], MAT_Y + 2, mcols[i].key == "name" and 180 or mcols[i].w)
+		h:SetText(c[1])
+		mhs[mcols[i].key] = h
+	end
+	local matColumns = select(2, ...).Columns.New({ id = "restockMats", name = "Restock: materials", win = body, x = 2, y = MAT_Y + 2, cols = mcols })
+	matColumns:Head(mhs)
 	local marea = CreateFrame("Frame", "EnchSellerHelperRestockMaterials", body)
 	marea:SetPoint("TOPLEFT", 8, MAT_Y - 14)
 	marea:SetSize(WIDTH - 16, R.MAT_ROWS * ROW_H)
@@ -864,6 +880,7 @@ do
 		r.cap:SetScript("OnEnterPressed", function(self) Keep(self); self:ClearFocus() end)
 		r.cap:SetScript("OnEditFocusLost", Keep)
 		r.status = Text(marea, nil, 532, y - 3, 116)
+		matColumns:Row(r)
 		ui.mats[i] = r
 	end
 	ui.matEmpty = Text(body, nil, 14, MAT_Y - 18)

@@ -2,7 +2,9 @@
 
 Where the last chat left off. Bring it up to date when you end a stretch of work.
 
-## Start here (left off at 0.94.0, 1 January 2027)
+## Start here (left off at 0.95.0, 1 January 2027)
+
+1 Jan, last: 0.95.0 (owner's ask, S34) show and hide columns in every list (`Columns.lua`, `/esh columns`). Not seen in game.
 
 1 Jan: 0.94.0 (owner's ask) the Restock window says when enchants not on screen have casts, with a Show them button
 (`R.offscreen`): he had bought 47 Soul Dust for casts he could not see. Not seen in game: the line's place.

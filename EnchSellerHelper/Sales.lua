@@ -237,6 +237,7 @@ do
 	ui.total:SetPoint("TOPLEFT", 16, -60)
 	ui.total:SetWidth(WIDTH - 32)
 	ui.total:SetJustifyH("LEFT")
+	local byKey = {}
 	for i, c in ipairs(S.COLUMNS) do
 		local b = CreateFrame("Button", "EnchSellerHelperReportHead" .. i, body)
 		b:SetSize(c.w, 16)
@@ -247,13 +248,17 @@ do
 		b:SetScript("OnClick", function() ESH.db.reportSort = c.key; ui.offset = 0; S.paint() end)
 		Tip(b, c.tip .. "\n\nClick to sort by it.")
 		ui.heads[i] = b
+		byKey[c.key] = b
 	end
+	local columns = select(2, ...).Columns.New({ id = "sales", name = "Sales report", win = body, x = 2, y = -99, cols = S.COLUMNS })
+	columns:Head(byKey)
 	for i = 1, ROWS do
 		local r = CreateFrame("Frame", nil, body)
 		r:SetSize(WIDTH - 24, 18)
 		r:SetPoint("TOPLEFT", 0, -116 - (i - 1) * 18)
 		r:EnableMouse(true)
 		r.cells = {}
+		local cells = {}
 		for k, c in ipairs(S.COLUMNS) do
 			local t = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 			t:SetPoint("LEFT", c.x, 0)
@@ -261,7 +266,9 @@ do
 			t:SetJustifyH(k == 1 and "LEFT" or "RIGHT")
 			t:SetWordWrap(false)
 			r.cells[k] = t
+			cells[c.key] = t
 		end
+		columns:Row(cells)
 		Tip(r, function(self) return RowTip(self.r) end)
 		ui.rows[i] = r
 	end

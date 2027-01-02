@@ -3,9 +3,23 @@
 Newest first. Each entry: what changed, what to watch for, what was not tested in game, whether saved settings
 changed. The `Build:` line is the commit to download to go back to that version (see `CLAUDE.md`).
 
-## 0.94.0
+## 0.95.0
 
 Build: newest on main ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/refs/heads/main.zip))
+
+- New (your ask of 2027-01-01, for every addon; the standard is S34): **show and hide the columns of every list**. Click the
+  three small yellow bars left of a list, or right-click one of its headings: a menu opens with a tick per column, and "Show
+  all columns". The room of a hidden column goes to the name, which always shows.
+- Where: the main window's rows (Cast, tick box, skill-up arrow, variable, Price, Say, Yell, Trade, Whisper, Msg), Restock
+  (enchants and materials), AH material prices, Sales report, Enchant requests. The Enchant requests list has a heading over
+  each column now; the columns stand where they stood.
+- A hidden column is only out of sight: what is ticked, typed and bought stays as it is.
+- `/esh columns` says what is hidden, `/esh columns reset` shows everything.
+- Nothing is hidden to start with. A /reload is enough. Not tested in game. Saved settings: one new table (`columns`).
+
+## 0.94.0
+
+Build: `cca3d13` ([zip](https://github.com/usshadowop/Ench_seller_helper/archive/cca3d13a604537bb0b158b411ad550e4a4b84459.zip))
 
 - New (your ask of 2027-01-01, after Restock bought dust for casts you could not see): the Restock window says in orange,
   under the enchants, when enchants that are not on screen have casts: "Not on screen: 4 more enchants with casts, 32

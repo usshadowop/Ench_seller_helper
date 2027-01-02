@@ -426,43 +426,39 @@ do
 	head:SetPoint("RIGHT", body, "RIGHT", -16, 0)
 	head:SetJustifyH("LEFT")
 	ui.head = head
-	local cols = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	cols:SetPoint("TOPLEFT", 16, -106)
-	cols:SetText("asks   people   enchant")
-	local lastHead = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	lastHead:SetPoint("TOPRIGHT", body, "TOPRIGHT", -14, -106)
-	lastHead:SetText("last asked")
-	local mineHead = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-	mineHead:SetPoint("TOPRIGHT", body, "TOPRIGHT", -110, -106)
-	mineHead:SetText("I have it")
+	-- (0.95.0, S34) every column a heading of its own, to show and hide; the cells stand where they stood
+	local rowW = WIDTH - 28
+	local cols = { { key = "n", label = "asks", x = 0, w = 30, right = true }, { key = "people", label = "people", x = 34, w = 36, right = true },
+		{ key = "name", label = "enchant", x = 80, w = rowW - 90 - 6 - 76 - 6 - 80 }, { key = "mine", label = "I have it", x = rowW - 90 - 6 - 76, w = 76, right = true },
+		{ key = "last", label = "last asked", x = rowW - 90, w = 90, right = true } }
+	local heads = {}
+	for _, c in ipairs(cols) do
+		local h = body:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+		h:SetPoint("TOPLEFT", 14 + c.x, -106)
+		h:SetWidth(c.w)
+		h:SetJustifyH(c.right and "RIGHT" or "LEFT")
+		h:SetWordWrap(false)
+		h:SetText(c.label)
+		heads[c.key] = h
+	end
+	local columns = select(2, ...).Columns.New({ id = "requests", name = "Enchant requests", win = body, x = 2, y = -106, cols = cols, flex = "name" })
+	columns:Head(heads)
 	for i = 1, ROWS do
 		local r = CreateFrame("Frame", nil, body)
 		r:SetSize(WIDTH - 28, 18)
 		r:SetPoint("TOPLEFT", 14, -120 - (i - 1) * 18)
 		r:EnableMouse(true)
-		local n = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		n:SetPoint("LEFT", 0, 0)
-		n:SetWidth(30)
-		n:SetJustifyH("RIGHT")
-		local people = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		people:SetPoint("LEFT", 34, 0)
-		people:SetWidth(36)
-		people:SetJustifyH("RIGHT")
-		local last = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-		last:SetPoint("RIGHT", 0, 0)
-		last:SetWidth(90)
-		last:SetJustifyH("RIGHT")
-		local name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		name:SetPoint("LEFT", 80, 0)
-		-- (0.93.0, the owner's ask) whether this character has the enchant, and how many it can make now
-		local mine = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		mine:SetPoint("RIGHT", last, "LEFT", -6, 0)
-		mine:SetWidth(76)
-		mine:SetJustifyH("RIGHT")
-		name:SetPoint("RIGHT", mine, "LEFT", -6, 0)
-		name:SetJustifyH("LEFT")
-		name:SetWordWrap(false)
-		r.n, r.people, r.name, r.last, r.mine = n, people, name, last, mine
+		-- (mine: 0.93.0, the owner's ask: whether this character has the enchant, and how many it can make now)
+		local font = { n = "GameFontHighlight", last = "GameFontDisableSmall" }
+		for _, c in ipairs(cols) do
+			local fs = r:CreateFontString(nil, "OVERLAY", font[c.key] or "GameFontHighlightSmall")
+			fs:SetPoint("LEFT", c.x, 0)
+			fs:SetWidth(c.w)
+			fs:SetJustifyH(c.right and "RIGHT" or "LEFT")
+			if c.key == "name" then fs:SetWordWrap(false) end
+			r[c.key] = fs
+		end
+		columns:Row(r)
 		Tip(r, function() return r.s and LinesTip(r.s.label .. ": " .. r.s.n .. " asks from " .. r.s.people .. " people. Newest:", r.s.lines) end)
 		ui.rows[i] = r
 	end

@@ -65,9 +65,33 @@ Frame.__index = function(t, k)
 	if type(k) == "string" and k:match("^%u") then return function() end end
 	return nil
 end
+-- Geometry, as the game keeps it (0.95.0, for the column tests): GetNumPoints and GetPoint(i) with the parent named; a
+-- second SetPoint for the same point replaces the first; a parent that can change. (GetPoint() with no number answers
+-- as the older tests here expect: the last SetPoint as it was called.)
+local Geo = {}
+function Geo.Add(self, point, rel, relPoint, x, y)
+	if rel == nil or type(rel) == "number" then rel, relPoint, x, y = rawget(self, "_parent"), point, rel, relPoint
+	elseif type(relPoint) == "number" then relPoint, x, y = point, relPoint, x end
+	local pts = rawget(self, "_npts") or {}
+	rawset(self, "_npts", pts)
+	local n = { point, rel, relPoint or point, x or 0, y or 0 }
+	for i, q in ipairs(pts) do if q[1] == point then pts[i] = n return end end
+	pts[#pts + 1] = n
+end
+function Geo.All(self, rel) rel = rel or rawget(self, "_parent"); rawset(self, "_npts", { { "TOPLEFT", rel, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", rel, "BOTTOMRIGHT", 0, 0 } }) end
+function Geo.Num(self) return #(rawget(self, "_npts") or {}) end
+function Geo.Get(self, i) local q = (rawget(self, "_npts") or {})[i]; if q then return unpack(q, 1, 5) end end
 local function NewRegion(parent)
 	return setmetatable({ _text = "", _parent = parent, _shown = true }, {
 		__index = function(t, k)
+			if k == "SetPoint" then return function(self, ...) rawset(self, "_points", { { ... } }); Geo.Add(self, ...) end end
+			if k == "SetAllPoints" then return Geo.All end
+			if k == "ClearAllPoints" then return function(self) rawset(self, "_npts", nil) end end
+			if k == "GetNumPoints" then return Geo.Num end
+			if k == "GetPoint" then return Geo.Get end
+			if k == "SetParent" then return function(self, p) rawset(self, "_parent", p) end end
+			if k == "SetWidth" then return function(self, w) rawset(self, "_w", w) end end
+			if k == "GetWidth" then return function(self) return rawget(self, "_w") or 0 end end
 			if k == "SetText" then return function(self, s) self._text = s end end
 			if k == "GetText" then return function(self) return self._text end end
 			if k == "Show" then return function(self) self._shown = true end end
@@ -148,9 +172,12 @@ function Frame:SetWidth(w) self._w = w end
 function Frame:SetHeight(h) Locked(self, "SetHeight"); self._h = h end
 function Frame:GetWidth() return self._w or 0 end
 function Frame:GetHeight() return self._h or 0 end
-function Frame:SetPoint(...) self._points = self._points or {}; self._points[#self._points + 1] = { ... } end
-function Frame:GetPoint() local p = self._points and self._points[#self._points]; if p then return p[1], p[2], p[3], p[4], p[5] end end
-function Frame:ClearAllPoints() self._points = nil end
+function Frame:SetPoint(...) self._points = self._points or {}; self._points[#self._points + 1] = { ... }; Geo.Add(self, ...) end
+function Frame:GetPoint(i) if i then return Geo.Get(self, i) end; local p = self._points and self._points[#self._points]; if p then return p[1], p[2], p[3], p[4], p[5] end end
+function Frame:ClearAllPoints() self._points, self._npts = nil, nil end
+Frame.SetAllPoints, Frame.GetNumPoints = Geo.All, Geo.Num
+function Frame:SetParent(p) self._parent = p end
+function Frame:GetObjectType() return self._kind end
 -- text: a button's label, an edit box's contents (setting an edit box's text fires OnTextChanged, as in the game)
 function Frame:SetText(s)
 	self._text = s

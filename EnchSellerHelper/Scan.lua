@@ -366,12 +366,18 @@ do
 	ui.order:SetPoint("RIGHT", box, "RIGHT", -14, 0)
 	ui.order:SetText("Prices are used in this order: a price you typed (Price box), this scan (up to a day old), Disenchant Flips, an older scan, TSM.")
 
-	local cols = { { "Material", 14 }, { "Each", 250 }, { "Price used from", 340 }, { "Recipes", 556 } }
+	local cols = { { key = "name", label = "Material", x = 14, w = 232 }, { key = "each", label = "Each", x = 250, w = 86 }, { key = "from", label = "Price used from", x = 340, w = 212 },
+		{ key = "uses", label = "Recipes", x = 556, w = 50 } }
+	local heads = {}
 	for _, c in ipairs(cols) do
 		local h = Text(body, "GameFontNormalSmall")
-		h:SetPoint("TOPLEFT", c[2], -68)
-		h:SetText(c[1])
+		h:SetPoint("TOPLEFT", c.x, -68)
+		h:SetWidth(c.w)
+		h:SetText(c.label)
+		heads[c.key] = h
 	end
+	ui.columns = select(2, ...).Columns.New({ id = "matPrices", name = "AH material prices", win = body, x = 2, y = -68, cols = cols })
+	ui.columns:Head(heads)
 	ui.empty = Text(body)
 	ui.empty:SetPoint("TOPLEFT", 14, -90)
 	ui.empty:SetPoint("RIGHT", box, "RIGHT", -14, 0)
@@ -401,6 +407,7 @@ local function Row(i)
 	r.each = Text(body); r.each:SetPoint("TOPLEFT", 250, y); r.each:SetWidth(86)
 	r.from = Text(body, "GameFontDisableSmall"); r.from:SetPoint("TOPLEFT", 340, y); r.from:SetWidth(212)
 	r.uses = Text(body); r.uses:SetPoint("TOPLEFT", 556, y); r.uses:SetWidth(50)
+	ui.columns:Row(r)
 	ui.rows[i] = r
 	return r
 end

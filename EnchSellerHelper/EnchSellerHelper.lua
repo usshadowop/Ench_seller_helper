@@ -35,7 +35,7 @@
 	* Never the whisper ("pst") sound: the owner's rule for every addon (the tests fail if a file names it).
 ]]
 
-local ADDON_NAME = ...
+local ADDON_NAME, ns = ...
 local ESH = {}
 _G.EnchSellerHelper = ESH
 ESH.name = type(ADDON_NAME) == "string" and ADDON_NAME or "EnchSellerHelper"
@@ -185,6 +185,9 @@ ESH.on("ADDON_LOADED", function(name)
 		for _, k in ipairs({ "ALL", "SAY", "YELL", "TRADE", "WHISPER" }) do ESH.db.priceAfter[k] = true end
 	end
 	ESH.db.priceAfterLink = nil
+	ESH.db.columns = type(ESH.db.columns) == "table" and ESH.db.columns or {} -- (0.95.0, S34) Columns.lua
+	function ns.Columns.store() return ESH.db.columns end
+	ns.Columns.Load()
 	ESH.loaded = true
 	if ESH.Whisper and ESH.Whisper.prune then ESH.Whisper.prune() end
 end)
@@ -733,6 +736,7 @@ local function Help()
 	ESH.print("  /esh restock [clear|mail] - the Restock window: casts to hold materials for, what is short, Buy at the auction house")
 	ESH.print("  /esh pricepct <+n|-n>      - the price, in percent over or under the mat cost, for enchants without their own (now %s)", ESH.Pricing.pctText(ESH.db.priceDefault))
 	ESH.print("  /esh minimap [on|off]     - show or hide the minimap button")
+	ESH.print("  /esh columns [reset] - which columns are hidden; reset shows them all")
 	ESH.print("  /esh windows minimize|expand|close - fold every open window to its title bar, unfold them all, or close them all")
 	ESH.print("  /esh scale <percent>      - the main window's size, %d to %d (now %d%%)", math.floor(ESH.SCALE_MIN * 100 + 0.5), math.floor(ESH.SCALE_MAX * 100 + 0.5), math.floor(ESH.scale() * 100 + 0.5))
 	ESH.print("  /esh help [topic]         - feature explanations: how each feature works")
@@ -833,6 +837,8 @@ function ESH.slash(msg)
 		if ESH.Help then ESH.Help.slash(rest) end
 	elseif cmd == "log" then -- (0.68.0, S25) Log.lua
 		if ESH.Log then ESH.Log.slash(rest) end
+	elseif cmd == "columns" then -- (0.95.0, S34) Columns.lua
+		ns.Columns.Slash(rest, function(text) ESH.print("%s", text) end)
 	elseif cmd == "version" then
 		ESH.print("version %s", ESH.version())
 	else

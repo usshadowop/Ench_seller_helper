@@ -733,6 +733,13 @@ end
 -- The rows
 -------------------------------------------------------------------------------
 
+-- (0.95.0, S34) show and hide the parts of a row: each is anchored to the one beside it, and the name takes the room
+local columns = select(2, ...).Columns.New({ id = "main", name = "Enchants", win = body, x = 1, y = ROWS_Y - 5, chain = true, flex = "name",
+	redraw = function() ESH.refresh() end, cols = {
+		{ key = "cast", label = "Cast", w = 44 }, { key = "tick", label = "Tick box", w = 22 }, { key = "skill", label = "Skill-up arrow", w = 26 }, { key = "name", label = "Enchant", w = NAME_W },
+		{ key = "var", label = "{variable}", w = 64 }, { key = "price", label = "Price", w = 56 }, { key = "SAY", label = "Say", w = 46 }, { key = "YELL", label = "Yell", w = 46 },
+		{ key = "TRADE", label = "Trade", w = 52 }, { key = "whisper", label = "Whisper", w = 66 }, { key = "msg", label = "Msg", w = 44 } } })
+
 local function MakeRow(i)
 	local row = CreateFrame("Frame", nil, body)
 	row:SetSize(WIDTH - 40, ROW_H)
@@ -748,10 +755,12 @@ local function MakeRow(i)
 	header:SetPoint("LEFT", 2, 0)
 	row.header = header
 
+	local cast = Button(row, "Cast", 44)
+	cast:SetPoint("LEFT", 0, 0)
 	-- the tick box: in the ticked list or not
 	local tick = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
 	tick:SetSize(22, 22)
-	tick:SetPoint("LEFT", 48, 0) -- (0.24.0) right of Cast
+	tick:SetPoint("LEFT", cast, "RIGHT", 4, 0) -- (0.24.0) right of Cast
 	tick:SetScript("OnClick", function(self) ESH.Enchants.tick(self:GetParent().id, self:GetChecked() and true or false) end)
 	Tip(tick, "Tick to add this enchant to the ticked list: Say, Yell, Trade and Whisper above the list send every ticked enchant in one line, in the order you ticked them. The number on its icon is its place: {enchant1}, {enchant2} ... in a line.")
 	row.tick = tick
@@ -836,8 +845,6 @@ local function MakeRow(i)
 	row.price = price
 	prev = price
 	-- (0.21.0) Cast: the enchant, from here; (0.24.0) at the very left, before the tick box
-	local cast = Button(row, "Cast", 44)
-	cast:SetPoint("LEFT", 0, 0)
 	cast:SetScript("OnClick", function(self) ESH.Enchants.cast(self:GetParent().id) end)
 	Tip(cast, function(self)
 		local id = self:GetParent().id
@@ -931,6 +938,7 @@ local function MakeRow(i)
 	name:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	row.name = name
 
+	columns:Row({ cast = cast, tick = tick, skill = skill, name = name, var = var, price = price, SAY = row.send.SAY, YELL = row.send.YELL, TRADE = row.send.TRADE, whisper = whisper, msg = msg })
 	ui.rows[i] = row
 	return row
 end

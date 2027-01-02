@@ -1630,9 +1630,9 @@ do
 
 	-- the main window: Cast at the left, the variable left of Say
 	local row = rowFor(7867)
-	local tp, tx = row.tick:GetPoint()
+	local tp, tr, trp, tx = row.tick:GetPoint() -- (0.95.0: anchored to Cast, 44 wide, so that it moves up when Cast is hidden)
 	local cp, cx = row.cast:GetPoint()
-	check(tp == "LEFT" and tx == 48 and cp == "LEFT" and cx == 0, "Cast is at the very left of the row, the tick box after it")
+	check(tp == "LEFT" and tr == row.cast and trp == "RIGHT" and tx == 4 and row.cast:GetWidth() == 44 and cp == "LEFT" and cx == 0, "Cast is at the very left of the row, the tick box after it")
 	check(row.var:IsShown() and row.var:GetText() == "{boots2}", "the row's variable button: {boots2}")
 	check(not win.ui.rows[1].var:IsShown(), "slot headings have none")
 	W.tooltipLines = {}
@@ -4480,6 +4480,19 @@ do
 	closeWindows()
 	check(#bad == 0, "no button leaves its window open: " .. table.concat(bad, ", "))
 	check(toggled >= MIN, ("(%d buttons were seen to open and close a window)"):format(toggled))
+end
+
+do -- (0.95.0, S34) the columns of every list
+	W.combat = false
+	if ESH.paused then ESH.setPaused(false, true) end
+	assert(loadfile(HARNESS .. "/columns_tests.lua"))({ W = W, check = check, columns = namespace.Columns })
+	-- the main window: the name ends where the first part that shows begins, whatever is hidden
+	local t = namespace.Columns.tables.main
+	t:Set("SAY", false); t:Set("YELL", false)
+	local row = EnchSellerHelper.Window.ui.rows[1]
+	check(row.send.SAY:GetWidth() == 1 and row.send.SAY:GetParent() == namespace.Columns.park, "a hidden button gives up its room")
+	t:ShowAll()
+	check(row.send.SAY:GetWidth() == 46 and row.send.SAY:GetParent() == row, "and has it back")
 end
 
 print(failures == 0 and "\nALL TESTS PASSED" or ("\n" .. failures .. " FAILURE(S)"))
